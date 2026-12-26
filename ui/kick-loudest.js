@@ -33,6 +33,30 @@ export class Chooser {
   }
 }
 
+const limiter = (ctx) => { const c = ctx.createDynamicsCompressor(); Object.entries({ threshold: -3, knee: 3, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { c[k].value = v; }); c.connect(ctx.destination); return c; };
+
+// The loudness of one video, up to twice as loud as it is. Its sound is only taken over when that is asked for.
+export class Louder {
+  constructor(video) { this.video = video; }
+
+  async set(v) {
+    this.want = v;
+    if (!this.gain) {
+      this.video.volume = Math.min(1, v);
+      if (v <= 1) return;
+      this.ctx ||= new AudioContext({ latencyHint: 'balanced' });
+      await Promise.race([this.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+      if (this.ctx.state !== 'running' || this.closed || this.gain) return;
+      this.gain = this.ctx.createGain();
+      this.ctx.createMediaElementSource(this.video).connect(this.gain).connect(limiter(this.ctx));
+    }
+    this.video.volume = 1;
+    this.gain.gain.value = this.want;
+  }
+
+  close() { this.closed = true; this.ctx?.close().catch(() => {}); }
+}
+
 export class Loudest {
   constructor(decks) { this.decks = decks; this.choose = new Chooser(decks.length); this.data = new Float32Array(2048); this.ready = false; }
 
@@ -53,6 +77,14 @@ export class Loudest {
     });
     this.ready = true;
     return true;
+  }
+
+  // Above the loudness of the stream a limiter keeps loud moments from crackling.
+  boost(on) {
+    if (!this.ready || on === Boolean(this.boosted)) return;
+    this.boosted = on;
+    this.limit ||= limiter(this.ctx);
+    for (const { gain } of this.lines) { gain.disconnect(); gain.connect(on ? this.limit : this.ctx.destination); }
   }
 
   set(i, v) { this.lines[i].gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.06); }

@@ -3,6 +3,9 @@ import { invoke, listen, start, follows, kick, showPicture, newer } from './shim
 import { T, setLang, LANGS } from './strings.js';
 import { setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { AllLive, WITH_CHATS, LAYOUT_ICONS, COLORS, placeWithChats, putAt, esc, el } from './kick-allchat.js';
+import { Captions, captionPanel, captionLang } from './kick-captions.js';
+import { savePicture } from './kick-shot.js';
+import { Louder } from './kick-loudest.js';
 import { OverChat, overPanel, pref, setPref, levelFor, lowest } from './kick-extra.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
 import { start as startChat, CHOICES, opt, setOpt, hush } from './kick-chat.js';
@@ -609,6 +612,8 @@ class Live {
     this.tiles.push(tile);
     tile.up = new Upscaler(tile.video);
     tile.zoom = new Zoom(box, tile.video);
+    tile.louder = new Louder(tile.video);
+    tile.captions = new Captions(box, tile.video, () => (this.tiles[this.ear] === tile ? tile.hls : null));
     tile.pace = {};
     tile.watch = new Watcher(tile.video, (n) => { if (this.tiles[this.ear] === tile) this.missed(n); });
     this.play(tile);
@@ -634,7 +639,7 @@ class Live {
   level(tile) {
     if (!tile.hls?.levels?.length) return;
     tile.hls.currentLevel = this.soundOnly ? lowest(tile.hls.levels) : levelFor(tile.hls.levels, pref(tile.login).height);
-    tile.video.volume = (pref(tile.login).volume ?? 100) / 100;
+    tile.louder.set((pref(tile.login).volume ?? 100) / 100);
   }
 
   // Begins the stream again in another height: decoders of televisions seldom take a change on the way.
@@ -669,7 +674,7 @@ class Live {
     };
     const heights = [...new Set((tile.hls?.levels || []).map((l) => l.height))].sort((a, b) => b - a), p = pref(tile.login), wish = p.height ? heights.find((h) => h <= p.height) || heights.at(-1) : 0;
     row(T('Quality'), [[0, T('Automatic quality')], ...heights.map((h) => [h, `${h}p`])], wish, 'height');
-    row(T('Volume'), [100, 80, 60, 40, 20, 10].map((v) => [v, `${v}%`]), p.volume ?? 100, 'volume');
+    row(T('Volume'), [200, 150, 100, 80, 60, 40, 20, 10].map((v) => [v, `${v}%`]), p.volume ?? 100, 'volume');
     focusFirst(d);
   }
 
@@ -717,6 +722,8 @@ class Live {
   remove(tile) {
     tile.up.close();
     tile.zoom.close();
+    tile.captions.close();
+    tile.louder.close();
     tile.watch.close();
     tile.hls?.destroy();
     tile.box.remove();
@@ -740,6 +747,8 @@ class Live {
     for (const n of [30, 60, 90]) key(T('Replay {n} s', { n }), () => this.again(n));
     if (!many) key(T('From the beginning'), () => fromBeginning(this.tiles[0]));
     key(T('Quality and volume'), () => this.tune());
+    key(T('Captions'), () => { const d = dialog(T('Captions')); $('.box', d).append(captionPanel(() => this.tiles[this.ear].captions)); focusFirst(d); }, Boolean(captionLang()));
+    key(T('Take a picture'), () => savePicture(invoke, this.tiles.map((x) => x.video), this.tiles.map((x) => x.name).join(' + ')).then(showToast, (e) => showToast(plain(e))));
     key(T('Audio only'), () => this.onlySound(), this.soundOnly);
     key(T('Zoom'), () => zoomMode(this.tiles[this.ear].zoom), this.tiles[this.ear].zoom.k > 1);
     key(t('ps_sleep_timer'), () => sleepDialog(), Boolean(sleepAt));
@@ -814,7 +823,7 @@ class Live {
     this.off();
     this.resize.disconnect();
     this.chat.close();
-    this.tiles.forEach((x) => { x.up.close(); x.watch.close(); x.hls?.destroy(); });
+    this.tiles.forEach((x) => { x.up.close(); x.captions.close(); x.louder.close(); x.watch.close(); x.hls?.destroy(); });
     this.box.innerHTML = '';
     this.box.hidden = true;
   }
@@ -854,7 +863,7 @@ class Clips {
     const c = this.list[i];
     this.hls?.destroy();
     this.hls = null;
-    this.video.volume = (pref(c.broadcaster_login).volume ?? 100) / 100;
+    this.video.volume = Math.min(1, (pref(c.broadcaster_login).volume ?? 100) / 100);
     this.draw();
     const url = await invoke('resolve_clip_url', { slug: c.slug }).catch(() => null);
     if (this.closed || this.i !== i) return;

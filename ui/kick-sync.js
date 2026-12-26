@@ -9,6 +9,8 @@ import { writeTogether, readLink } from './kick-find.js';
 import { Room, readCode, showCode } from './kick-room.js';
 import { Loudest } from './kick-loudest.js';
 import { matchSound } from './kick-hear.js';
+import { Captions, captionPanel } from './kick-captions.js';
+import { savePicture } from './kick-shot.js';
 import { Zoom, STEPS, step, setStep, after, loopPanel } from './kick-watch.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel } from './kick-upscale.js';
 import { T as tr } from './strings.js';
@@ -163,6 +165,7 @@ class Deck {
     this.video = this.box.querySelector('video');
     this.up = new Upscaler(this.video);
     this.zoom = new Zoom(this.box, this.video);
+    this.captions = new Captions(this.box, this.video, () => (owner.spoken === this && this.seg ? this.hls : null));
     this.off = this.box.querySelector('.sy-off');
     this.wait = this.box.querySelector('.sy-wait');
     this.box.onclick = () => owner.listen(i);
@@ -209,7 +212,7 @@ class Deck {
 
   ready() { return Boolean(this.trouble) || (this.video.readyState >= 3 && !this.video.seeking); }
 
-  close() { this.zoom.close(); this.up.close(); this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
+  close() { this.captions.close(); this.zoom.close(); this.up.close(); this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
 }
 
 // ------------------------------------------------------------------ the player
@@ -290,6 +293,10 @@ class Player {
     if (this.decks.length > 1 && !this.decks.some((d) => d.segs.some((x) => x.live))) ahead();
   }
 
+  // the stream whose captions are shown: the one that is heard
+  get spoken() { return this.decks[this.ear < 0 ? this.big : this.ear]; }
+  get loudMost() { return this.loud > 100 || state.config?.player?.audio_boost_200 ? 200 : 100; }
+
   get start() { return this.from ?? this.first; }
   get end() { return Math.max(...this.decks.flatMap((d) => d.segs.map((s) => s.wall + live(s) * 1000 - d.adjust))); }
 
@@ -308,13 +315,13 @@ class Player {
           <button data-do="play" class="sy-play" title="Space"></button>
           <button data-do="on10" ></button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><button data-do="live" hidden>${tr('Back to live')}</button><span class="sy-time"></span></div>
           <div class="sy-group sy-ears"></div>
-          <input type="range" class="sy-loud" min="0" max="100" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div>
+          <input type="range" class="sy-loud" min="0" max="${this.loudMost}" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div>
         <div class="sy-keys"><div class="sy-group sy-views" role="group"></div>
           <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
             <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="best">${tr('Strongest shared moment')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
-            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="friends">${tr('Watch with friends')}</button><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="film">${tr('Video of the best moments')}</button><button data-do="save">${tr('Download clip')}</button></div></span></div>
+            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="captions">${tr('Captions')}</button><button data-do="shot">${tr('Take a picture')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="louder"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="friends">${tr('Watch with friends')}</button><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="film">${tr('Video of the best moments')}</button><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
       </div></div>`;
@@ -330,7 +337,7 @@ class Player {
     q('.sy-q').value = String(this.height);
     q('.sy-q').onchange = (e) => { this.height = Number(e.target.value); this.decks.forEach((d) => setPref(d.info.login, { height: this.height })); this.newHeight(); };
     q('.sy-r').onchange = (e) => this.setRate(Number(e.target.value));
-    q('.sy-loud').oninput = (e) => { this.loud = Number(e.target.value); this.sound(); this.keep(); };
+    q('.sy-loud').oninput = (e) => { this.loud = Number(e.target.value); this.showLoud(); this.sound(); this.keep(); };
     this.decks.forEach((d, i) => q('.sy-ears').append(this.button(d.info.name, () => this.listen(i), String(i + 1))));
     q('.sy-ears').append(this.button(tr('All sounds'), () => this.listen(-1), '0'));
     if (this.decks.length > 1) { const b = this.button(tr('Loudest'), () => this.automatic(!this.loudest), 'A'); b.title = `${tr('Goes by itself to the stream that gets loud')} (A)`; b.dataset.auto = ''; b.setAttribute('aria-pressed', 'false'); q('.sy-ears').append(b); }
@@ -348,10 +355,13 @@ class Player {
       sleep: () => rafiq.sleepDialog(),
       zoom: () => { const z = this.zoomed(); if (rafiq.zoomMode) { rafiq.zoomMode(z); return; } z.next(); showToast(`${tr('Zoom')}: ${z.k}× · ${tr('Ctrl + wheel to zoom, drag to move')}`); }, back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
       from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), film: () => this.film(), full: () => this.full(),
-      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), best: () => this.best(), friends: () => this.friends(), share: () => this.share(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
+      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), best: () => this.best(), friends: () => this.friends(), share: () => this.share(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), captions: () => this.dialog(tr('Captions'), captionPanel(() => this.spoken.captions)),
+      shot: () => savePicture(invoke, this.decks.filter((d) => d.on).map((d) => d.video), this.decks.map((d) => d.info.name).join(' + ')).then(showToast, (e) => showToast(plain(e))),
+      louder: () => { this.loud = this.loud < 150 ? 150 : this.loud < 200 ? 200 : 100; this.showLoud(); this.sound(); this.keep(); showToast(`${tr('Louder sound')}: ${this.loud}%`); }, sound: () => this.onlySound(),
       clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
     this.showClear();
     this.showStep();
+    this.showLoud();
     q('[data-do="zoom"]').textContent = tr('Zoom');
     q('[data-do="live"]').hidden = !this.decks.some((d) => d.segs.some((s) => s.live));
     root.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { acts[b.dataset.do](); b.blur(); }; });
@@ -634,13 +644,20 @@ class Player {
   }
 
   sound() {
+    let top = 0;
     this.decks.forEach((d, i) => {
       const on = this.ear === i || this.ear === -1;
-      const v = (this.loud / 100) * (d.volume / 100);
-      if (this.wires?.ready) { d.video.muted = false; d.video.volume = 1; this.wires.set(i, on ? v : 0); } else { d.video.muted = !on; d.video.volume = v; }
+      const v = Math.min(2, (this.loud / 100) * (d.volume / 100));
+      top = Math.max(top, on ? v : 0);
+      if (this.wires?.ready) { d.video.muted = false; d.video.volume = 1; this.wires.set(i, on ? v : 0); } else { d.video.muted = !on; d.video.volume = Math.min(1, v); }
       d.box.classList.toggle('sy-heard', on);
       d.box.querySelector('.sy-ear').textContent = on ? tr('Listening') : '';
     });
+    this.wires?.boost(top > 1);
+    if (top > 1 && !this.wires?.ready && !this.opening) {
+      this.opening = true;
+      (this.wires ||= new Loudest(this.decks)).open().then((ok) => { this.opening = false; if (ok && !this.closed) this.sound(); }, () => { this.opening = false; });
+    }
     root.querySelectorAll('.sy-ears button:not([data-auto])').forEach((b, i) => b.classList.toggle('on', i === (this.ear === -1 ? this.decks.length : this.ear)));
   }
 
@@ -784,8 +801,7 @@ class Player {
       if (!body.isConnected) return;
       box.innerHTML = this.peakList.length ? '' : `<p>${tr('No clear peaks in this chat')}</p>`;
       for (const p of this.peakList) {
-        const row = peakRow(p, clock((p.at - this.start) / 1000), this.decks.length > 1 ? p.deck.info.name : ''), at = p.deck.at(p.at);
-        if (at.seg && !at.seg.live) row.prepend(el(`<img src="${esc(at.seg.pictures)}${Math.floor(at.file / 60)}.jpg" alt="">`));
+        const row = peakRow(p, clock((p.at - this.start) / 1000), this.decks.length > 1 ? p.deck.info.name : '');
         row.onclick = () => { if (this.from && p.at < this.from) this.from = null; close(); this.seek(p.at); };
         box.append(row);
       }
@@ -891,6 +907,14 @@ class Player {
   }
 
   // the picture meant by "zoom": the large one, else the one that is heard
+  showLoud() {
+    const s = root.querySelector('.sy-loud'), b = root.querySelector('[data-do="louder"]');
+    s.max = this.loudMost;
+    s.value = this.loud;
+    s.title = `${tr('Volume')}: ${this.loud}%`;
+    b.textContent = `${tr('Louder sound')}: ${this.loud > 100 ? `${this.loud}%` : tr('Off')}`;
+  }
+
   zoomed() { return this.decks[(this.layout === 'one' || this.layout === 'big' ? this.big : this.ear) ?? 0]?.zoom || this.decks[0].zoom; }
 
   looper() {

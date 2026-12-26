@@ -6,7 +6,8 @@ import { toolBox } from './kick-tools.js';
 
 const isOn = (k) => localStorage.getItem(k) !== 'off';
 export const OPTIONS = [
-  ['rafiq_pairs', 'Tell me when two I follow are live together', 'When the title of one names the other'],
+  ['rafiq_pairs', 'Tell me when two I follow are live together', 'When the title of one names the other', true],
+  ['rafiq_mention', 'Notices when someone mentions me', 'A notice of Windows, when your name is written in the chat while another window is in front', true],
   ['rafiq_copied', 'Offer to open a Kick link I copied', 'When you come back to Streamlign after copying it'],
 ];
 const BOOKMARK = "javascript:location.href='streamlign:'+location.href";
@@ -72,7 +73,7 @@ export function start(rafiq, listen) {
 
 // ---- the rows in the settings
 
-export const rows = (row, bell, link) => OPTIONS.map(([k, name, about], i) => row(i ? link : bell, i ? 'tone-accent' : 'tone-amber', esc(T(name)), esc(T(about)), `<button class="switch ${isOn(k) ? 'on' : ''}" data-kf="${k}" aria-label="${esc(T(name))}"></button>`, k)).join('')
+export const rows = (row, bell, link) => OPTIONS.map(([k, name, about, note]) => row(note ? bell : link, note ? 'tone-amber' : 'tone-accent', esc(T(name)), esc(T(about)), `<button class="switch ${isOn(k) ? 'on' : ''}" data-kf="${k}" aria-label="${esc(T(name))}"></button>`, k)).join('')
   + row(link, 'tone-green', esc(T('A button in your browser')), esc(T('Copy this, make it the address of a new bookmark, then press that bookmark on any Kick page.')), `<button class="btn secondary small" data-kf="bookmark">${esc(T('Copy'))}</button>`, 'kf_bookmark')
   + row(link, 'tone-purple', esc(T('Move follows and settings to or from the TV')), esc(T('Nothing is removed on either side.')), `<button class="btn secondary small" data-kf="move">${esc(T('Open'))}</button>`, 'kf_move')
   + row(link, 'tone-green', esc(T('Tool for saving videos (ffmpeg)')), esc(T('Joins, cuts and shrinks videos and clips.')), '<span data-kf="tool"></span>', 'kf_tool');

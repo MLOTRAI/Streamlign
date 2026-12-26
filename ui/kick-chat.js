@@ -44,6 +44,29 @@ function freeze(img) {
   img.replaceWith(c);
 }
 
+// ---- someone writes to the viewer
+
+const pattern = (names) => new RegExp(`@(?:${names.map((n) => n.replace(/[^\p{L}\p{N}_-]/gu, '.')).join('|')})(?![\\p{L}\\p{N}_-])`, 'iu');
+let whose = '', mine = null;
+// The name in a message is written as the person writes it, the address of the channel may differ: a_b and a-b.
+export function namesMe(m, account) {
+  const names = [account?.login, account?.display_name].filter(Boolean).map((n) => n.toLowerCase());
+  if (!names.length || names.includes((m.sender_login || '').toLowerCase())) return false;
+  if (whose !== names.join()) { whose = names.join(); mine = pattern(names); }
+  return mine.test(m.text || '') || names.includes((m.reply_parent_user || '').toLowerCase());
+}
+const told = new Set();
+let quiet = 0;
+// A notice of Windows, only while another window is in front.
+export function noticeMention(m, channel) {
+  if (localStorage.getItem('rafiq_mention') === 'off' || window.Device || told.has(m.id)) return;
+  told.add(m.id);
+  if (told.size > 500) told.delete(told.values().next().value);
+  if ((!document.hidden && document.hasFocus()) || Date.now() < quiet) return;
+  quiet = Date.now() + 5000;
+  invoke('send_windows_notification', { title: T('{name} mentioned you in the chat of {channel}', { name: m.sender_display, channel }), body: m.text }).catch(() => {});
+}
+
 // ---- repeats
 
 const same = (m) => String(m.text || '').toLowerCase().replace(/\s+/g, ' ').trim();

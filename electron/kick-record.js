@@ -93,6 +93,16 @@ module.exports = {
       finished.delete(login);
       return { on: false, ...end };
     },
+    // a picture of the player, beside the other pictures
+    async picture_save({ name, data }) {
+      const dir = path.join(app.getPath('pictures'), 'Streamlign'), base = path.basename(String(name)).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 120) || 'Streamlign';
+      await fs.promises.mkdir(dir, { recursive: true });
+      for (let i = 0; i < 50; i++) {
+        const file = `${base}${i ? ` (${i + 1})` : ''}.png`;
+        try { await fs.promises.writeFile(path.join(dir, file), Buffer.from(String(data), 'base64'), { flag: 'wx' }); return file; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+      }
+      return null;
+    },
     record_folder: async () => { await shell.openPath(folder()); return null; },
   },
   stop() { for (const j of jobs.values()) { j.quit = j.stop = true; j.wake?.(); } },

@@ -5,13 +5,15 @@ import { el, esc } from './kick-allchat.js';
 import { Upscaler, LEVELS, upscaleLevel, setUpscale, onTooSlow, onChange } from './kick-upscale.js';
 import { start as startChat, speak, quickPanel, searchPanel } from './kick-chat.js';
 import { toolBox } from './kick-tools.js';
+import { Captions, captionPanel, captionLang } from './kick-captions.js';
+import { savePicture } from './kick-shot.js';
 import { OverChat, overPanel, overSettings, peakRow, readPeaks } from './kick-extra.js';
 import { Zoom, STEPS, step, setStep, after, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, loopPanel } from './kick-watch.js';
 
 const $ = (id) => document.getElementById(id);
 const clock = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const plain = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
-let app, over, zoom, watcher, clips = null, replay = null, saving = false, loop = null, rec = null, asking = 0;
+let app, over, captions, zoom, watcher, clips = null, replay = null, saving = false, loop = null, rec = null, asking = 0;
 
 // ---- a small menu over one of the player's buttons
 
@@ -100,6 +102,7 @@ export function playerRows(m) {
   };
   row(T('Zoom'), () => `${Math.round(zoom.k * 10) / 10}×`, () => { zoom.next(); if (zoom.k === 1.5) app.showToast(T('Ctrl + wheel to zoom, drag to move')); });
   row(T('Skip buttons'), () => T('{n} s', { n: step(30) }), () => { setStep(after(STEPS, step(30))); drawSteps(); });
+  row(T('Volume up to 200%'), () => T(app.state.config.player.audio_boost_200 ? 'On' : 'Off'), () => app.boost());
   if (app.state.isVod) return;
   row(T('After a stutter'), () => T(STUTTER.find(([k]) => k === stutter())[1]), () => setStutter(after(STUTTER.map(([k]) => k), stutter())));
   row(T('Catch up with live gently'), () => T(catching() ? 'On' : 'Off'), () => setCatching(!catching()));
@@ -266,9 +269,13 @@ export function sharpen(on) { if (on !== upscaleLevel() > 0) setUpscale(on ? 1 :
 export function setup(given) {
   app = given;
   startChat(app.invoke);
-  const v = $('mainVideo');
-  over = new OverChat($('videoStage'), { list: false });
   const press = (id, fill) => { $(id).onclick = (e) => { e.stopPropagation(); menu($(id), fill); }; };
+  const v = $('mainVideo');
+  captions = new Captions($('videoStage'), v, () => (app.state.view === 'watch' && !app.state.msActive && !app.state.inMiniPlayer ? app.state.hls : null));
+  press('btnCaptions', (m) => m.append(el(`<b class="kx-title">${esc(T('Captions'))}</b>`), captionPanel(() => captions)));
+  $('btnCaptions').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M10.500 10.200a2 2 0 1 0 0 3.600M17 10.200a2 2 0 1 0 0 3.600"/></svg>';
+  $('btnScreenshot').onclick = () => { if (v.videoWidth) savePicture(app.invoke, [v], app.state.activeStream?.channel_name || app.state.activeStream?.channel_login || 'Streamlign').then(app.showToast, (e) => app.showToast(plain(e))); };
+  over = new OverChat($('videoStage'), { list: false });
   press('btnReplay', (m) => { m.append(el(`<b class="kx-title">${esc(T('Replay the last seconds'))}</b>`)); for (const n of [30, 60, 90]) { const b = el(`<button type="button" class="kx-row">${esc(T('Replay {n} s', { n }))}</button>`); b.onclick = () => again(n); m.append(b); } });
   press('btnFlow', showOver);
   press('btnRecord', showRecord);
@@ -296,8 +303,11 @@ export function setup(given) {
     $('btnReplay').classList.toggle('hidden', !watching || s.isVod);
     $('btnPeaks').classList.toggle('hidden', !watching || !app.vodId());
     $('btnClear').classList.toggle('active', upscaleLevel() > 0);
+    $('btnCaptions').classList.toggle('hidden', !watching || !captions.tracks.length);
+    $('btnCaptions').classList.toggle('active', Boolean(captionLang()));
     $('btnFlow').classList.toggle('hidden', clip);
     $('btnFlow').classList.toggle('active', overSettings().mode === 'flow');
+    $('videoStage').classList.toggle('kx-tight', $('videoStage').clientWidth < 820);
     over.hold(v.paused || v.readyState < 3);
     watchReplay();
     drawSteps();

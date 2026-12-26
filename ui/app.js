@@ -2,7 +2,7 @@ import { Icons } from './icons.js';
 import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { T, setLang } from './strings.js';
 import { setup as setupPlayer, feedOver, clipOpened, sharpen, playerRows, skipIcon, catchUp } from './kick-player.js';
-import { translate, noteField, noteMark, squeeze, choicesPanel, CHOICES } from './kick-chat.js';
+import { translate, noteField, noteMark, squeeze, choicesPanel, CHOICES, namesMe, noticeMention } from './kick-chat.js';
 import { start as startLinks, openLink, lookForPairs, rows as linkRows, entries as linkEntries, wire as wireLinks } from './kick-links.js';
 import { readLink } from './kick-find.js';
 import { step, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
@@ -2817,7 +2817,7 @@ function watchCards() {
 if (typeof document !== 'undefined') setTimeout(watchCards, 0);
 export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, watchTogether, joinRoom, multi: (g) => launchMultiGroupSafely(g) };
 if (typeof window !== 'undefined') window.__rafiq = rafiq;
-setupPlayer({ persist: () => persistConfig(), write: (text) => { insertTextAtChatCursor(text); }, written: () => getChatInputText(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
+setupPlayer({ persist: () => persistConfig(), write: (text) => { insertTextAtChatCursor(text); }, written: () => getChatInputText(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), boost: () => { const p = state.config.player; p.audio_boost_200 = !p.audio_boost_200; if (!p.audio_boost_200 && Number(p.volume_percent) > 100) p.volume_percent = 100; persistConfig(); applyAudioSettings(); }, vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
 
 function navigate(view) {
   stopCardHoverPreview();
@@ -14901,6 +14901,7 @@ async function syncAllChats(sources) {
     $('chatMessages').after(holder);
     allChats = new AllLive(holder, invoke, CHILD_SESSION_ID || '');
     allChats.over = new OverChat($('msGrid'));
+    allChats.onNew = (m, s) => { if (s.login !== state.chatChannelLogin && namesMe(m, getActiveAccount())) mentionedNow(m, s.name); };
     allChats.overPanel = overPanel;
     const close = allChats.close.bind(allChats);
     allChats.close = () => { close(); holder.remove(); };
@@ -18406,6 +18407,12 @@ function playMentionChime() {
   } catch (_) {}
 }
 
+function mentionedNow(m, channel = state.chatChannelDisplay || state.chatChannelName || state.chatChannelLogin || '') {
+  if (m.is_historical) return;
+  if (state.config?.chat?.sound_on_mention) playMentionChime();
+  noticeMention(m, channel);
+}
+
 function applyChatVisualOptions() {
   const cc = state.config?.chat;
   if (!cc) return;
@@ -20146,16 +20153,11 @@ function renderChatMessageBatch(batch, opts = {}) {
         } else {
           const threadRootId = m.reply_thread_parent_msg_id || m.reply_parent_msg_id || m.id || '';
           recordChatThreadAndLookup(m, threadRootId);
-          if (!state.chatReplay?.active && cc.sound_on_mention && !m._isLocalEcho) {
-            const lowUser = (m.sender_login || '').toLowerCase();
+          if (!state.chatReplay?.active && !m._isLocalEcho) {
             const lowText = (m.text || '').toLowerCase();
-            const isDirectMention =
-              Boolean(selfLogin) &&
-              lowUser !== selfLogin &&
-              (lowText.includes(`@${selfLogin}`) ||
-                (m.reply_parent_user && m.reply_parent_user.toLowerCase() === selfLogin));
+            const isDirectMention = namesMe(m, activeAcc);
             const isCustomHl = customKws.some((kw) => lowText.includes(kw));
-            if (isDirectMention || isCustomHl) playMentionChime();
+            if (isDirectMention || isCustomHl) mentionedNow(m);
           }
         }
       }
@@ -20188,16 +20190,11 @@ function renderChatMessageBatch(batch, opts = {}) {
       } else {
         const threadRootId = m.reply_thread_parent_msg_id || m.reply_parent_msg_id || m.id || '';
         recordChatThreadAndLookup(m, threadRootId);
-        if (!state.chatReplay?.active && cc.sound_on_mention && !m._isLocalEcho) {
-          const lowUser = (m.sender_login || '').toLowerCase();
+        if (!state.chatReplay?.active && !m._isLocalEcho) {
           const lowText = (m.text || '').toLowerCase();
-          const isDirectMention =
-            Boolean(selfLogin) &&
-            lowUser !== selfLogin &&
-            (lowText.includes(`@${selfLogin}`) ||
-              (m.reply_parent_user && m.reply_parent_user.toLowerCase() === selfLogin));
+          const isDirectMention = namesMe(m, activeAcc);
           const isCustomHl = customKws.some((kw) => lowText.includes(kw));
-          if (isDirectMention || isCustomHl) playMentionChime();
+          if (isDirectMention || isCustomHl) mentionedNow(m);
         }
       }
       state.chatPausedBuffer.push(m);
@@ -20361,11 +20358,7 @@ function renderChatMessageBatch(batch, opts = {}) {
     } else {
       const alt = cc.split_chat && state.chatRowParity % 2 === 1;
       state.chatRowParity++;
-      const isDirectMention =
-        Boolean(selfLogin) &&
-        lowUser !== selfLogin &&
-        (lowText.includes(`@${selfLogin}`) ||
-          (m.reply_parent_user && m.reply_parent_user.toLowerCase() === selfLogin));
+      const isDirectMention = namesMe(m, activeAcc);
       const isCustomHl = customKws.some((kw) => lowText.includes(kw));
       const isUserHl = highlightedUsersSet.has(lowUser);
       let cls = alt ? 'chat-row split-alt' : 'chat-row';
@@ -20385,8 +20378,8 @@ function renderChatMessageBatch(batch, opts = {}) {
       if (isCustomHl && !(isDirectMention && cc.highlight_mentions_red !== false) && cc.highlight_color) {
         row.style.borderLeftColor = cc.highlight_color;
       }
-      if (!isRerender && !fromPausedBuffer && !state.chatReplay?.active && (isDirectMention || isCustomHl) && cc.sound_on_mention && !m._isLocalEcho) {
-        playMentionChime();
+      if (!isRerender && !fromPausedBuffer && !state.chatReplay?.active && (isDirectMention || isCustomHl) && !m._isLocalEcho) {
+        mentionedNow(m);
       }
 
       // Track message & isolated conversation thread (Twitch-Guard style: zero duplicates, zero branch mixing!)
@@ -31015,19 +31008,6 @@ function bindEvents() {
     },
     { passive: false }
   );
-
-  $('btnScreenshot').onclick = () => {
-    if (!video.videoWidth) return;
-    const c = document.createElement('canvas');
-    c.width = video.videoWidth;
-    c.height = video.videoHeight;
-    c.getContext('2d').drawImage(video, 0, 0);
-    const a = document.createElement('a');
-    a.href = c.toDataURL('image/png');
-    a.download = `streamlign_${state.activeStream?.channel_login || 'capture'}_${Date.now()}.png`;
-    a.click();
-    showToast(t('toast_screenshot_saved'));
-  };
 
   // VOD-only Chapters button on HUD
   $('btnVodChapters')?.addEventListener('click', (e) => {

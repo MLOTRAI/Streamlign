@@ -40,7 +40,8 @@ export function chatLine(m, assets, from) {
   return row;
 }
 
-function drawLine(m, assets, from) {
+// The words of a message with its emotes as pictures.
+export function wordsOf(m, assets) {
   const chars = [...m.text], marks = new Map((m.twitch_emotes || []).map((x) => [x.start, x]));
   const picture = (url, name) => `<img class="sy-emote" src="${esc(url)}" alt="${esc(name)}" title="${esc(name)}">`;
   let html = '', plain = '';
@@ -53,6 +54,11 @@ function drawLine(m, assets, from) {
     if (e) { flush(); html += picture(`https://files.kick.com/emotes/${encodeURIComponent(e.id)}/fullsize`, chars.slice(i, e.end + 1).join('')); i = e.end; } else plain += chars[i];
   }
   flush();
+  return html;
+}
+
+function drawLine(m, assets, from) {
+  const html = wordsOf(m, assets);
   const tag = from ? `<button type="button" class="sy-from" style="--c:${from.color}"><bdi>${esc(from.name)}</bdi></button>` : '';
   if (m.is_notice) return el(`<div dir="auto" class="sy-notice">${tag}<b>${esc(m.notice_header)}</b> ${html}</div>`);
   const badges = (m.badge_pairs || []).map(([k, v]) => (v.startsWith('https://') ? v : assets?.badges?.[`${k}/${v}`]?.image_url)).filter(Boolean).map((u) => `<img class="sy-badge" src="${esc(u)}" alt="">`).join('');
@@ -273,7 +279,7 @@ export class AllLive {
     for (const x of now) {
       this.kept.push(x);
       if (this.over?.box && !x.old && (this.over.shown === 'list' || edge - x.m.timestamp_ms < 8000)) this.over.add(x.m, this.assets[x.login], this.sources.length > 1 ? this.sources.find((q) => q.login === x.login) : null);
-      if (!x.old && edge - x.m.timestamp_ms < 8000) speak(x.m);
+      if (!x.old && edge - x.m.timestamp_ms < 8000) { speak(x.m); if (!x.m.is_historical) this.onNew?.(x.m, this.sources.find((q) => q.login === x.login) || { login: x.login, name: x.login }); }
       x.old = true;
       const box = this.boxes[x.login], s = this.sources.find((q) => q.login === x.login);
       if (!box) continue;

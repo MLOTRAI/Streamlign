@@ -344,6 +344,15 @@ Watch with friends
 You are in the room {code}
 Notices are not allowed for this app. Allow them in the settings of the phone.
 The phone is not in a home network
+Captions
+This stream has no captions
+Kick makes the captions by itself from the speech, so they contain mistakes. Arabic speech is not recognised yet.
+Take a picture
+Louder sound
+Volume up to 200%
+{name} mentioned you in the chat of {channel}
+Notices when someone mentions me
+A notice of Windows, when your name is written in the chat while another window is in front
 `);
 
 const PACKS = {
@@ -687,6 +696,15 @@ OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 أنت في الغرفة {code}
 الإشعارات غير مسموحة لهذا التطبيق. اسمح بها من إعدادات الهاتف.
 الهاتف ليس على شبكة منزلية
+الترجمة النصية
+لا توجد ترجمة نصية لهذا البث
+يصنع Kick الترجمة تلقائيًا من الكلام، لذلك فيها أخطاء. ولا يتعرف بعد على الكلام العربي.
+التقاط صورة
+رفع الصوت
+الصوت حتى 200%
+ذكرك {name} في دردشة {channel}
+إشعار عندما يذكرني أحد
+إشعار من ويندوز عندما يُكتب اسمك في الدردشة وأنت في نافذة أخرى
 `,
 fr: `
 Regarder ensemble
@@ -1028,6 +1046,15 @@ Regarder avec des amis
 Vous êtes dans la salle {code}
 Les notifications ne sont pas autorisées pour cette appli. Autorisez-les dans les réglages du téléphone.
 Le téléphone n’est pas sur un réseau domestique
+Sous-titres
+Ce stream n’a pas de sous-titres
+Kick crée les sous-titres automatiquement à partir de la parole, ils contiennent donc des erreurs. L’arabe parlé n’est pas encore reconnu.
+Prendre une photo
+Son plus fort
+Volume jusqu’à 200 %
+{name} vous a mentionné dans le chat de {channel}
+Notification quand on me mentionne
+Une notification Windows quand votre nom est écrit dans le chat et qu’une autre fenêtre est devant
 `,
 de: `
 Gemeinsam ansehen
@@ -1369,6 +1396,15 @@ Mit Freunden schauen
 Du bist im Raum {code}
 Benachrichtigungen sind für diese App nicht erlaubt. Erlaube sie in den Einstellungen des Handys.
 Das Handy ist nicht in einem Heimnetz
+Untertitel
+Dieser Stream hat keine Untertitel
+Kick erstellt die Untertitel automatisch aus der Sprache, daher enthalten sie Fehler. Gesprochenes Arabisch wird noch nicht erkannt.
+Bild aufnehmen
+Lauterer Ton
+Lautstärke bis 200 %
+{name} hat dich im Chat von {channel} erwähnt
+Hinweis, wenn mich jemand erwähnt
+Ein Windows-Hinweis, wenn dein Name im Chat steht und ein anderes Fenster vorne ist
 `,
 es: `
 Ver juntos
@@ -1710,6 +1746,15 @@ Ver con amigos
 Estás en la sala {code}
 Los avisos no están permitidos para esta aplicación. Permítelos en los ajustes del teléfono.
 El teléfono no está en una red doméstica
+Subtítulos
+Este directo no tiene subtítulos
+Kick crea los subtítulos automáticamente a partir de la voz, por eso contienen errores. El árabe hablado aún no se reconoce.
+Hacer una captura
+Sonido más alto
+Volumen hasta el 200 %
+{name} te ha mencionado en el chat de {channel}
+Avisar cuando alguien me mencione
+Un aviso de Windows cuando escriben tu nombre en el chat y tienes otra ventana delante
 `,
 it: `
 Guarda insieme
@@ -2051,6 +2096,15 @@ Guarda con gli amici
 Sei nella stanza {code}
 Le notifiche non sono consentite per questa app. Consentile nelle impostazioni del telefono.
 Il telefono non è in una rete domestica
+Sottotitoli
+Questa diretta non ha sottotitoli
+Kick crea i sottotitoli automaticamente dal parlato, quindi contengono errori. L’arabo parlato non è ancora riconosciuto.
+Scatta un’immagine
+Audio più forte
+Volume fino al 200%
+{name} ti ha menzionato nella chat di {channel}
+Avviso quando qualcuno mi menziona
+Un avviso di Windows quando il tuo nome compare in chat e hai davanti un’altra finestra
 `,
 'pt-BR': `
 Assistir juntos
@@ -2392,6 +2446,15 @@ Assistir com amigos
 Você está na sala {code}
 As notificações não são permitidas para este app. Permita nas configurações do celular.
 O celular não está em uma rede doméstica
+Legendas
+Esta live não tem legendas
+O Kick cria as legendas automaticamente a partir da fala, por isso elas têm erros. A fala em árabe ainda não é reconhecida.
+Capturar imagem
+Som mais alto
+Volume até 200%
+{name} mencionou você no chat de {channel}
+Avisar quando alguém me mencionar
+Um aviso do Windows quando seu nome é escrito no chat e outra janela está na frente
 `,
 ru: `
 Смотреть вместе
@@ -2733,6 +2796,15 @@ OK: крупнее, стрелки: сдвиг, Назад: готово
 Вы в комнате {code}
 Уведомления для этого приложения запрещены. Разрешите их в настройках телефона.
 Телефон не в домашней сети
+Субтитры
+У этой трансляции нет субтитров
+Kick создаёт субтитры автоматически по речи, поэтому в них есть ошибки. Арабская речь пока не распознаётся.
+Сделать снимок
+Громче
+Громкость до 200 %
+{name} упоминает вас в чате {channel}
+Уведомлять, когда меня упоминают
+Уведомление Windows, когда ваше имя пишут в чате, а впереди открыто другое окно
 `,
 pl: `
 Oglądaj razem
@@ -3074,6 +3146,15 @@ Oglądaj ze znajomymi
 Jesteś w pokoju {code}
 Powiadomienia są niedozwolone dla tej aplikacji. Zezwól na nie w ustawieniach telefonu.
 Telefon nie jest w sieci domowej
+Napisy
+Ta transmisja nie ma napisów
+Kick tworzy napisy automatycznie na podstawie mowy, więc zawierają błędy. Mowa arabska nie jest jeszcze rozpoznawana.
+Zrób zrzut obrazu
+Głośniejszy dźwięk
+Głośność do 200%
+{name} wspomina o tobie na czacie {channel}
+Powiadamiaj, gdy ktoś o mnie wspomni
+Powiadomienie Windows, gdy twoje imię pojawi się na czacie, a na wierzchu jest inne okno
 `,
 tr: `
 Birlikte izle
@@ -3415,6 +3496,15 @@ Arkadaşlarla izle
 {code} odasındasınız
 Bu uygulama için bildirimlere izin verilmiyor. Telefonun ayarlarından izin verin.
 Telefon bir ev ağında değil
+Altyazılar
+Bu yayında altyazı yok
+Kick altyazıları konuşmadan otomatik oluşturur, bu yüzden hatalar içerir. Arapça konuşma henüz tanınmıyor.
+Görüntü al
+Daha yüksek ses
+Ses en fazla %200
+{name}, {channel} sohbetinde senden bahsetti
+Biri benden bahsedince bildir
+Başka bir pencere öndeyken sohbette adın yazılınca gelen Windows bildirimi
 `,
 gl: `
 Ver xuntos
@@ -3756,6 +3846,15 @@ Ver con amigos
 Estás na sala {code}
 Os avisos non están permitidos para esta aplicación. Permíteos nos axustes do teléfono.
 O teléfono non está nunha rede doméstica
+Subtítulos
+Este directo non ten subtítulos
+Kick crea os subtítulos automaticamente a partir da voz, por iso conteñen erros. O árabe falado aínda non se recoñece.
+Facer unha captura
+Son máis alto
+Volume ata o 200 %
+{name} mencionoute no chat de {channel}
+Avisar cando alguén me mencione
+Un aviso de Windows cando escriben o teu nome no chat e tes outra ventá diante
 `,
 id: `
 Tonton bersama
@@ -4097,6 +4196,15 @@ Tonton bersama teman
 Kamu berada di ruang {code}
 Notifikasi tidak diizinkan untuk aplikasi ini. Izinkan di pengaturan ponsel.
 Ponsel tidak berada di jaringan rumah
+Teks
+Siaran ini tidak memiliki teks
+Kick membuat teks secara otomatis dari ucapan, jadi ada kesalahan di dalamnya. Ucapan bahasa Arab belum dikenali.
+Ambil gambar
+Suara lebih keras
+Volume hingga 200%
+{name} menyebut Anda di chat {channel}
+Beri tahu saat seseorang menyebut saya
+Pemberitahuan Windows saat nama Anda ditulis di chat dan jendela lain ada di depan
 `,
 ja: `
 同時視聴
@@ -4438,6 +4546,15 @@ ffmpeg を入手 ({n} MB)
 ルーム {code} に参加中です
 このアプリの通知は許可されていません。スマホの設定で許可してください。
 スマホが家庭内ネットワークに接続されていません
+字幕
+この配信には字幕がありません
+字幕は Kick が音声から自動で作成するため、間違いが含まれます。アラビア語の音声はまだ認識されません。
+画像を保存
+音を大きく
+音量を 200% まで
+{name} さんが {channel} のチャットであなたに言及しました
+自分への言及を通知
+別のウィンドウを使っているときに、チャットに自分の名前が書かれると Windows の通知が出ます
 `,
 'zh-CN': `
 同步观看
@@ -4779,6 +4896,15 @@ Streamlign 保存和合并视频所需的免费工具。它来自 GitHub，即 f
 你在房间 {code} 中
 此应用的通知未获允许。请在手机设置中允许。
 手机不在家庭网络中
+字幕
+此直播没有字幕
+字幕由 Kick 根据语音自动生成，因此会有错误。目前还不能识别阿拉伯语。
+截取画面
+提高音量
+音量最高 200%
+{name} 在 {channel} 的聊天中提到了你
+有人提到我时通知
+当你在使用其他窗口而聊天中出现你的名字时，Windows 会发出通知
 `,
 'zh-TW': `
 同步觀看
@@ -5120,6 +5246,15 @@ Streamlign 儲存與合併影片所需的免費工具。它來自 GitHub，即 f
 你在房間 {code} 中
 此應用程式的通知未獲允許。請在手機設定中允許。
 手機不在家用網路中
+字幕
+此直播沒有字幕
+字幕由 Kick 根據語音自動產生，因此會有錯誤。目前還無法辨識阿拉伯語。
+擷取畫面
+提高音量
+音量最高 200%
+{name} 在 {channel} 的聊天中提到了你
+有人提到我時通知
+當你在使用其他視窗而聊天中出現你的名字時，Windows 會發出通知
 `,
 };
 

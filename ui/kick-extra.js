@@ -1,7 +1,7 @@
 // Used by the synced player, the multi-view, the ordinary player and the TV app:
 // what is remembered for each channel, and the chat shown over the picture (as a list, or flowing across it).
 import { T } from './strings.js';
-import { el, esc, messageBox, place, trim, chatLine, pageDir } from './kick-allchat.js';
+import { el, esc, messageBox, place, trim, chatLine, pageDir, wordsOf } from './kick-allchat.js';
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
 
@@ -139,5 +139,9 @@ export async function readPeaks(invoke, ids, line) {
 }
 
 export function peakRow(p, time, name = '') {
-  return el(`<button type="button" class="pk-one"><b dir="ltr">${esc(time)}</b>${name ? `<bdi>${esc(name)}</bdi>` : ''}<span>${esc(T('{n}× busier', { n: p.times }))}</span></button>`);
+  const says = (p.says || []).map((x) => `<span class="pk-say"><bdi>${wordsOf(x)}</bdi>${x.n > 1 ? `<b dir="ltr">×${x.n}</b>` : ''}</span>`).join('');
+  const row = el(`<button type="button" class="pk-one">${p.picture ? `<img src="${esc(p.picture)}" alt="" loading="lazy">` : ''}<span class="pk-text"><span class="pk-head"><b dir="ltr">${esc(time)}</b>${name ? `<bdi>${esc(name)}</bdi>` : ''}<span>${esc(T('{n}× busier', { n: p.times }))}</span></span>${says}</span></button>`);
+  const img = row.querySelector(':scope > img');
+  if (img) img.onerror = () => img.remove();
+  return row;
 }

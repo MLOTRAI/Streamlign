@@ -261,6 +261,29 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void remoteAnswer(String id, String text) { Remote.answer(id, text); }
 
+        /** Puts a picture beside the other pictures of the device and gives its name; empty when that failed. */
+        @JavascriptInterface
+        public String savePicture(String name, String data) {
+            String file = name.replaceAll("[\\\\/:*?\"<>|]", " ") + ".png";
+            byte[] picture = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+            try {
+                if (android.os.Build.VERSION.SDK_INT < 29) {        // older devices ask for a permission elsewhere, but not in the folder of the app
+                    java.io.File to = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), file);
+                    try (java.io.OutputStream out = new java.io.FileOutputStream(to)) { out.write(picture); }
+                    return file;
+                }
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file);
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/Streamlign");
+                Uri to = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (to == null) return "";
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(to)) { out.write(picture); }
+                catch (Exception e) { getContentResolver().delete(to, null, null); return ""; }
+                return file;
+            } catch (Exception e) { return ""; }
+        }
+
         /** Hands a text to another app of the phone. */
         @JavascriptInterface
         public void share(String text) {

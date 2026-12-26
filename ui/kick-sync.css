@@ -209,8 +209,13 @@ html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-g
 .pk-list { display: grid; gap: 7px; }
 .pk-one { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--border, #39424c); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: start; }
 .pk-one:hover { border-color: var(--accent, #1fae4b); }
-.pk-one span { margin-inline-start: auto; color: var(--text-dim, #a3adb6); }
-.pk-one img { width: 96px; height: 54px; flex-shrink: 0; object-fit: cover; border-radius: 6px; }
+.pk-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.pk-head { display: flex; align-items: center; gap: 12px; }
+.pk-head span { margin-inline-start: auto; color: var(--text-dim, #a3adb6); }
+.pk-say { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .92em; color: var(--text-dim, #a3adb6); }
+.pk-say b { margin-inline-start: 6px; color: var(--accent, #1fae4b); }
+.pk-say .sy-emote { width: auto; height: 1.4em; border-radius: 0; vertical-align: middle; }
+.pk-one > img { width: 96px; height: 54px; flex-shrink: 0; object-fit: cover; border-radius: 6px; }
 
 /* sound without the picture */
 .sy-sound .sy-tile video { visibility: hidden; }
@@ -312,3 +317,17 @@ html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-g
 .sy-join .sy-input { width: 170px; text-transform: uppercase; }
 .sy-join .sy-input::placeholder { text-transform: none; }
 .sy-code { margin: 4px 0; font-size: 34px; font-weight: 700; letter-spacing: 3px; text-align: center; user-select: text; }
+
+/* captions */
+.cp-box { position: absolute; z-index: 5; inset-inline: 0; bottom: 9%; display: flex; justify-content: center; padding: 0 4%; pointer-events: none; container-type: inline-size; }
+.cp-box[hidden] { display: none; }
+.cp-box span { max-width: 100%; padding: .15em .5em; border-radius: 6px; background: rgba(0, 0, 0, .74); color: #fff; font-size: clamp(12px, calc(2.3cqw * var(--cp, 1)), 52px); line-height: 1.35; white-space: pre-line; text-align: start; }
+.cp-box[data-size="1"] { --cp: .72; }
+.cp-box[data-size="3"] { --cp: 1.4; }
+
+/* every button of the player stays reachable in a narrow window: smaller first, then in a second line */
+.hud-controls, .hud-right { flex-wrap: wrap; }
+.hud-right { margin-inline-start: auto; justify-content: flex-end; }
+.kx-tight .hud-right { gap: 0; }
+.kx-tight .hud-right .hud-btn { width: 28px; min-width: 0; padding-inline: 0; }
+.kx-tight .hud-right .hud-btn svg { width: 17px; height: 17px; }

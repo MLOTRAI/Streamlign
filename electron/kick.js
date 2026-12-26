@@ -719,14 +719,38 @@ const peakShare = {}, reading = new Map();
 // asked twice at once, a recording is read once
 function peaks(rawId, share = 1) {
   const id = parseLink(rawId);
-  if (store.peaks[id]?.usual) return Promise.resolve(store.peaks[id]);
-  if (!reading.has(id)) reading.set(id, readPeaks(id, share).finally(() => reading.delete(id)));
+  if (!reading.has(id)) reading.set(id, (store.peaks[id]?.usual ? Promise.resolve(store.peaks[id]) : readPeaks(id, share)).then((r) => dress(id, r)).finally(() => reading.delete(id)));
   return reading.get(id);
+}
+
+// What people wrote most in these five seconds: the same said by many counts as one.
+function said(rec, page) {
+  const all = new Map();
+  for (const m of page) {
+    const { text, twitch_emotes: marks } = toMessage(m, rec.channel_id), key = plainly(text).replace(/(\S+)(\s+\1)+/g, '$1').replace(/(.)\1{2,}/gu, '$1').replace(/\s+/g, ' ').trim();
+    if (!key || key[0] === '!') continue;
+    const x = all.get(key);
+    if (x) { x.n++; continue; }
+    const chars = [...text], end = chars.length <= 90 ? chars.length : (marks.find((e) => e.start < 90 && e.end >= 90)?.start ?? 90);
+    all.set(key, { n: 1, text: chars.slice(0, end).join('') + (end < chars.length ? '…' : ''), twitch_emotes: marks.filter((e) => e.end < end) });
+  }
+  const words = (x) => (x.twitch_emotes.length ? 0 : Math.min(40, x.text.length));
+  return [...all.values()].sort((a, b) => b.n - a.n || words(b) - words(a)).slice(0, 3);
+}
+
+// The picture of each moment, and what was said in it. Moments read by an older version get their words now.
+async function dress(id, r) {
+  const rec = await recording(id), bare = r.peaks.filter((p) => !p.says);
+  if (bare.length) {
+    await pool(bare, 3, async (p) => { const page = await askChat(rec, p.wall + 12000).catch(() => null); if (page) p.says = said(rec, page); });
+    if (store.peaks[id] === r) save();
+  }
+  return { ...r, peaks: r.peaks.map((p) => ({ ...p, picture: rec.live ? '' : `${rec.master.replace(/hls\/master\.m3u8.*$/, 'thumbnails/thumb')}${Math.floor(p.file / 60)}.jpg` })) };
 }
 async function readPeaks(id, share) {
   const rec = await recording(id), ends = rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs);
   let failed = 0, asked = 0;
-  const count = (t) => askChat(rec, t).then((l) => l.length, () => { failed++; return null; });
+  const pages = new Map(), count = (t) => askChat(rec, t).then((l) => { pages.set(t, l); return l.length; }, () => { failed++; return null; });
   const span = ends - rec.start_ms, n = Math.max(20, Math.min(Math.round(share > 1 ? 110 / share : 90), Math.floor(span / 20000)));
   const at = Array.from({ length: n }, (_, i) => rec.start_ms + ((i + 0.5) * span) / n), found = await pool(at, 4, (t) => { peakShare[id] = asked++ / (n + 24); return count(t); });
   if (failed > n / 2) throw new Error(T('Something went wrong'));
@@ -736,7 +760,7 @@ async function readPeaks(id, share) {
   const list = await pool(picks, 3, async (i) => {
     const steps = [-10000, -5000, 0, 5000].map((d) => at[i] + d), c = await Promise.all(steps.map((t, k) => (k === 2 ? found[i] : t < rec.start_ms || t > ends ? 0 : (peakShare[id] = Math.min(1, asked++ / (n + 24)), count(t)))));
     const top = c.indexOf(Math.max(...c.map((x) => x || 0))), wall = Math.max(rec.start_ms, steps[top] - 12000);       // people write a little after it happened
-    return { wall: Math.round(wall), file: Math.max(0, Math.round(fileOf(rec, wall))), times: Math.round((c[top] / usual) * 10) / 10 };
+    return { wall: Math.round(wall), file: Math.max(0, Math.round(fileOf(rec, wall))), times: Math.round((c[top] / usual) * 10) / 10, ...(pages.has(steps[top]) ? { says: said(rec, pages.get(steps[top])) } : {}) };
   });
   const out = { usual, peaks: list.sort((a, b) => a.wall - b.wall) };
   if (!rec.live && failed < n / 10) { store.peaks[id] = out; for (const k of Object.keys(store.peaks).slice(0, -60)) delete store.peaks[k]; save(); }
@@ -849,7 +873,7 @@ async function servePlaylist(req, res) {
         if (!c.playback_url) return done(404, 'offline');
         text = await request(c.playback_url, { text: true });
       }
-      return done(200, tidy(text, c.playback_url, low));
+      return done(200, tidy(text, c.playback_url, low || u.searchParams.has('preview'), null, low));
     }
     if ((m = u.pathname.match(/^\/vod\/([0-9a-f-]{36})\.m3u8$/i))) {
       const id = m[1].toLowerCase();
@@ -886,8 +910,11 @@ async function servePlaylist(req, res) {
   }
 }
 
-function tidy(text, base, low, through) {
-  const lines = text.split(/\r?\n/).filter((l) => !/^#EXT-X-MEDIA:TYPE=SUBTITLES/.test(l)).map((l) => l.replace(/,SUBTITLES="[^"]*"/, ''));
+function tidy(text, base, bare, through, low = bare) {
+  // captions are left out where nobody can choose them
+  let lines = text.split(/\r?\n/);
+  if (bare) lines = lines.filter((l) => !/^#EXT-X-MEDIA:TYPE=SUBTITLES/.test(l)).map((l) => l.replace(/,SUBTITLES="[^"]*"/, ''));
+  else lines = lines.map((l) => (/^#EXT-X-MEDIA:.*URI="/.test(l) ? l.replace(/URI="([^"]+)"/, (_, x) => { const href = new URL(x, base).href; return `URI="${through ? through(href) : href}"`; }) : l));
   const out = [];
   const levels = [];
   for (let i = 0; i < lines.length; i++) {

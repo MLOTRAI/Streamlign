@@ -159,3 +159,7 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 .qr-box { justify-self: center; width: 250px; }
 .qr { width: 100%; display: block; border-radius: 10px; }
 .address { text-align: center; margin: 0; font-size: 19px; font-weight: 600; user-select: text; }
+
+/* captions stay clear of the buttons */
+@media (min-aspect-ratio: 1/1) { body.playing:not(.idle) .lv-wall .cp-box { bottom: 34%; } }
+.oc-panel .kx-dim { font-size: 15px; opacity: .75; margin: 0; }

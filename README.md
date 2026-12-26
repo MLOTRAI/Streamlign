@@ -21,7 +21,10 @@ When friends play together and each of them streams it, Streamlign finds the rec
 - **Every chat at once:** merged into one list, side by side, under each video, beside it, or at the sides. In recordings the chat is replayed at the right moment and stays when you seek.
 - **Layouts:** grid, one large, one only, and three with chats around the videos.
 - **Chat over the video:** as a clear list, or as comments that cross the picture.
-- **Go back 30, 60 or 90 seconds** in a live stream and return by itself; jump to the moments when the chat was busiest.
+- **Go back 30, 60 or 90 seconds** in a live stream and return by itself; jump to the moments when the chat was busiest, each with its picture and what people wrote.
+- **Captions** where Kick makes them, in live streams and recordings, in the language and size you choose. Kick does not recognise Arabic speech yet.
+- **Take a picture** of the video, or of all videos together, and make quiet streams **up to twice as loud**.
+- **A notice** when someone mentions you in the chat while you are in another window (Windows).
 - **After a stutter** it offers what you missed, or continues from the same moment, and catches up with live gently.
 - **Repeat a part** of a recording, **zoom** into the picture (Ctrl + wheel, or the remote), and choose how far the skip buttons go.
 - **Watch later**, and marks on the videos you have already watched.
