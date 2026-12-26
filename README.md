@@ -27,7 +27,9 @@ When friends play together and each of them streams it, Streamlign finds the rec
 
 ## Install
 
-**Windows 10 or 11 (64-bit):** download `Streamlign-Windows-….zip`, extract it to a folder with a short path, and run `Streamlign.exe`. Your settings are kept in the `data` folder beside it; to update, replace everything except `data`. The program is not signed, so Windows may ask before it opens the first time.
+**Windows 10 or 11 (64-bit):** download and run `Streamlign-Setup-….exe`. It needs no administrator; to update, run the newer one, and your settings stay. It is not signed, so Windows may ask before it opens.
+
+Without installing: extract `Streamlign-Windows-….zip` to a folder with a short path and run `Streamlign.exe`. Your settings are in the `data` folder beside it; to update, replace everything except `data`.
 
 **Google TV / Android TV (Android 8 or newer):** download `Streamlign-TV-….apk` on a computer and install it with `adb install Streamlign-TV-….apk`, or open it on the TV with a file manager after allowing apps from unknown sources. Everything works with the remote: arrows and OK; Back hides the controls and then closes the player.
 
@@ -40,6 +42,8 @@ npm install
 npm run build:backend
 npm run build:windows
 ```
+
+The installer also needs [NSIS 3](https://nsis.sourceforge.io) and Pillow (`pip install pillow`): `npm run build:installer`.
 
 The TV app needs only Python, a JDK (`JAVA_HOME`) and the Android SDK with build-tools and a platform (`ANDROID_HOME`): `npm run build:tv`.
 
