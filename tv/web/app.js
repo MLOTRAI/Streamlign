@@ -5,6 +5,7 @@ import { setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { AllLive, WITH_CHATS, LAYOUT_ICONS, COLORS, placeWithChats, putAt, esc, el } from './kick-allchat.js';
 import { OverChat, overPanel, pref, setPref, levelFor, lowest } from './kick-extra.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
+import { Zoom, STEPS, step, setStep, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 import { move, focusFirst, focusOn } from './remote.js';
 
 const $ = (s, from = document) => from.querySelector(s);
@@ -33,7 +34,7 @@ function backToLive(decks) {
   before = keep;
   return true;
 }
-export const rafiq = { freshOnHeight: true, backToLive, state, showToast, invoke, sharedDeps: { invoke, showToast, follows: () => follows().map((f) => f.login) } };
+export const rafiq = { freshOnHeight: true, backToLive, zoomMode: (z) => zoomMode(z), sleepDialog: () => sleepDialog(), state, showToast, invoke, sharedDeps: { invoke, showToast, follows: () => follows().map((f) => f.login) } };
 
 const few = (n) => new Intl.NumberFormat(getAppLanguage(), { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const span = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -107,8 +108,8 @@ function part(title, load, draw, { grid = false, empty = '' } = {}) {
 // pictures are fetched when their card comes near
 const near = new IntersectionObserver((list) => { for (const x of list) if (x.isIntersecting) { near.unobserve(x.target); showPicture($('.pic img', x.target), x.target._picture); } }, { rootMargin: '400px' });
 
-function card(picture, title, name, extra, { avatar = '', left = '', right = '', live: on = false, seen = 0 } = {}) {
-  const c = el(`<button class="card"><span class="pic"><img alt="">${on ? `<b class="live">${esc(T('Live now'))}</b>` : ''}${left ? `<i class="l">${esc(left)}</i>` : ''}${right ? `<i class="r">${esc(right)}</i>` : ''}${seen ? `<u style="width:${Math.min(100, Math.max(3, seen * 100))}%"></u>` : ''}</span>
+function card(picture, title, name, extra, { avatar = '', left = '', right = '', live: on = false, seen = 0, done = false } = {}) {
+  const c = el(`<button class="card"><span class="pic"><img alt="">${on ? `<b class="live">${esc(T('Live now'))}</b>` : ''}${left ? `<i class="l">${esc(left)}</i>` : ''}${right ? `<i class="r">${esc(right)}</i>` : ''}${done ? `<b class="done">${esc(T('Watched'))}</b>` : ''}${seen ? `<u style="width:${Math.min(100, Math.max(3, seen * 100))}%"></u>` : ''}</span>
     <span class="text">${avatar ? `<img src="${esc(avatar)}" alt="">` : ''}<span><b dir="auto">${esc(title)}</b><em hidden></em><small dir="auto">${esc(name)}</small><small dir="auto">${esc(extra)}</small></span></span></button>`);
   c._picture = picture;
   near.observe(c);
@@ -124,9 +125,9 @@ function liveCard(s) {
 
 function videoCard(v) {
   const at = v.resume_position_secs || 0;
-  const c = card(v.thumbnail_url, v.title || v.channel_name, v.channel_name, v.game_name, { avatar: v.avatar_url, left: ago(v.created_at), right: at ? span(at) + (v.length_seconds ? ` / ${span(v.length_seconds)}` : '') : span(v.length_seconds), live: v.is_live, seen: at && v.length_seconds ? at / v.length_seconds : 0 });
+  const c = card(v.thumbnail_url, v.title || v.channel_name, v.channel_name, v.game_name, { avatar: v.avatar_url, left: ago(v.created_at), right: at ? span(at) + (v.length_seconds ? ` / ${span(v.length_seconds)}` : '') : span(v.length_seconds), live: v.is_live, seen: at && v.length_seconds ? at / v.length_seconds : 0, done: !v.is_live && marks.seen.has(v.id) });
   c._with = { id: v.id, login: v.channel_login };
-  c.onclick = () => options(c, { login: v.channel_login, name: v.channel_name, id: v.id, at });
+  c.onclick = () => options(c, { login: v.channel_login, name: v.channel_name, id: v.id, at, live: v.is_live });
   return c;
 }
 
@@ -167,10 +168,12 @@ async function withWhom(box) {
   });
 }
 
+const kept = (list) => list.map((v) => ({ ...v, thumbnail_url: v.thumbnail_url || `http://127.0.0.1/video-picture/${v.id}`, length_seconds: v.duration_secs, resume_position_secs: v.position_secs }));
 function showHome() {
   const lang = localStorage.getItem('streams_lang') || '', languages = lang ? [lang] : [];
   if (follows().length) part(t('nav_following'), () => invoke('fetch_followed_live'), liveCard);
-  part(T('Continue watching'), async () => (await invoke('fetch_viewed_videos', { limit: 12 })).map((v) => ({ ...v, thumbnail_url: v.thumbnail_url || `http://127.0.0.1/video-picture/${v.id}`, length_seconds: v.duration_secs, resume_position_secs: v.position_secs })), videoCard);
+  part(T('Continue watching'), async () => kept(await invoke('fetch_viewed_videos', { limit: 12 })), videoCard);
+  if (marks.later.size) part(T('Watch later'), async () => kept(await invoke('later_list')), videoCard);
   part(t('dash_row_popular'), async () => (await invoke('fetch_top_streams_page', { limit: 24, languages })).streams, liveCard, { grid: true });
 }
 
@@ -269,6 +272,9 @@ function showSettings() {
   choices(T('Language'), [['auto', t('lang_auto')], ...Object.entries(LANGS)], localStorage.getItem('lang') || 'auto', async (id) => { localStorage.setItem('lang', id); await language(); go('settings'); });
   const own = (c) => new Intl.DisplayNames([c], { type: 'language' }).of(c);
   choices(`${t('dash_row_popular')}: ${t('lang_label')}`, [['', t('lang_all')], ...STREAM_LANGS.map((c) => [c, own(c)])], localStorage.getItem('streams_lang') || '', (id) => { localStorage.setItem('streams_lang', id); go('settings'); });
+  choices(T('Skip buttons'), STEPS.map((n) => [n, T('{n} s', { n })]), step(), (n) => { setStep(n); go('settings'); });
+  choices(T('After a stutter'), STUTTER.map(([k, name]) => [k, T(name)]), stutter(), (k) => { setStutter(k); go('settings'); });
+  choices(T('Catch up with live gently'), [[true, T('On')], [false, T('Off')]], catching(), (on) => { setCatching(on); go('settings'); });
   const auto = localStorage.getItem('updates') !== 'off', check = el(`<section class="part"><h2>Streamlign ${esc(Device.version())}</h2><div class="chips"><button class="${auto ? 'on' : ''}">${esc(t('set_sys_auto_update'))}</button><button>${esc(t('about_check_update'))}</button></div></section>`), [sw, now] = check.querySelectorAll('button');
   sw.onclick = () => { localStorage.setItem('updates', auto ? 'off' : 'on'); go('settings'); };
   now.onclick = () => lookForUpdate(true);
@@ -322,6 +328,11 @@ function options(c, s) {
   if (s.id) add(s.at ? T('From the beginning') : t('ch_watch_lbl'), () => openRecording(one, 'start'), s.at ? '' : 'main');
   else { add(t('ch_watch_lbl'), () => openLive([s]), 'main'); add(T('From the beginning'), () => fromBeginning(s)); }
   add(T('Watch with those who were live at the same time'), () => chooseShared(s));
+  if (s.id && !s.live) {
+    const later = marks.later.has(s.id), seen = marks.seen.has(s.id), again = () => { const y = page.scrollTop; go(here.id, here.arg, true); setTimeout(() => { page.scrollTop = y; }, 600); };
+    add(T(later ? 'Remove from Watch later' : 'Watch later'), async () => { await setLater(invoke, s.id, !later); showToast(T(later ? 'Removed from Watch later' : 'Added to Watch later')); if (here.id === 'home') again(); });
+    add(t(seen ? 'fvod_mark_unwatched' : 'fvod_mark_watched'), async () => { await setSeen(invoke, s.id, !seen); if (!seen) marks.later.delete(s.id); again(); });
+  }
   if (here.id !== 'channel' || here.arg !== s.login) add(s.name, () => go('channel', s.login));
   box.append(followButton(s.login));
   focusFirst(d);
@@ -372,8 +383,9 @@ new MutationObserver(() => {
   if (on && !document.body.classList.contains('playing')) { document.body.classList.add('playing'); wake(); focusOn($('#view-sync .sy-play')); }
 }).observe($('#view-sync'), { childList: true });
 
-function closeSync() {
+async function closeSync() {
   window.__rafiqSync.player?.close();
+  await freshMarks();
   document.body.classList.remove('playing', 'idle');
   const p = before.pop();
   if (p && p.id !== 'sync') { $('#view-sync').innerHTML = ''; go(p.id, p.arg, true); return; }
@@ -400,6 +412,7 @@ class Live {
     this.resize.observe(this.wall);
     streams.forEach((s) => this.add(s, false));
     this.draw();
+    this.keeper = setInterval(() => this.keepUp(), 500);
   }
 
   add(s, draw = true) {
@@ -409,14 +422,17 @@ class Live {
     this.wall.append(box);
     this.tiles.push(tile);
     tile.up = new Upscaler(tile.video);
+    tile.zoom = new Zoom(box, tile.video);
+    tile.pace = {};
+    tile.watch = new Watcher(tile.video, (n) => { if (this.tiles[this.ear] === tile) this.missed(n); });
     this.play(tile);
     if (draw) this.draw();
   }
 
   async play(tile, tries = 0) {
-    const off = $('.sy-off', tile.box), again = () => { if (!this.closed && tile.box.isConnected && tries < 6) setTimeout(() => this.play(tile, tries + 1), 1500 * (tries + 1)); };
+    const off = $('.sy-off', tile.box), again = () => { tile.watch.wait(); if (!this.closed && tile.box.isConnected && tries < 6) setTimeout(() => this.play(tile, tries + 1), 1500 * (tries + 1)); };
     tile.hls?.destroy();
-    const h = (tile.hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 9, maxBufferLength: 20, backBufferLength: this.tiles.length > 1 ? 45 : 100, abrEwmaDefaultEstimate: 8e6 }));
+    const h = (tile.hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: stutter() === 'live' ? 9 : Infinity, maxBufferLength: 20, backBufferLength: this.tiles.length > 1 ? 45 : 100, abrEwmaDefaultEstimate: 8e6 }));
     tile.video.onplaying = () => { off.hidden = true; tries = 0; };
     h.on(Hls.Events.MANIFEST_PARSED, () => { this.level(tile); tile.video.play().catch(() => {}); });
     h.on(Hls.Events.ERROR, (_e, d) => {
@@ -436,7 +452,26 @@ class Live {
   }
 
   // Begins the stream again in another height: decoders of televisions seldom take a change on the way.
-  fresh(tile) { if (this.replay) { clearInterval(this.replay.timer); this.replay = null; this.chat.setDelay(0); this.draw(); } this.play(tile); }
+  // after a stutter: a little faster until the stream is the present again, and what was jumped over is noticed
+  keepUp() {
+    for (const x of this.tiles) {
+      if (this.replay || x.video.paused) { x.watch.moved(); if (x.video.playbackRate !== 1) x.video.playbackRate = 1; continue; }
+      x.watch.tick(x.hls);
+      const r = catchRate(x.pace, x.hls, x.video);
+      if (x.video.playbackRate !== r) x.video.playbackRate = r;
+    }
+  }
+
+  missed(n) {
+    if (stutter() === 'live') return;
+    if (stutter() === 'stay') { this.again(n + 2); return; }
+    this.lost = n + 2;
+    note(T('You missed {n} s. Press OK to watch them.', { n }), 12000);
+    clearTimeout(this.lostTimer);
+    this.lostTimer = setTimeout(() => { this.lost = 0; }, 12000);
+  }
+
+  fresh(tile) { tile.watch.moved(); if (this.replay) { clearInterval(this.replay.timer); this.replay = null; this.chat.setDelay(0); this.draw(); } this.play(tile); }
 
   // picture height and loudness of the stream that is heard, kept for this channel
   tune() {
@@ -457,6 +492,7 @@ class Live {
   // The last seconds once more, then on with the newest moment. Played from what is still in memory,
   // else from the recording that Kick makes meanwhile.
   async again(seconds) {
+    this.lost = 0;
     const main = this.tiles[this.ear], reach = (x) => { const b = x.video.buffered, at = x.video.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= at + 0.5 && b.end(i) >= at - 0.5) return at - b.start(i); return 0; };
     if (reach(main) < seconds - 4) {
       const all = (await Promise.all(this.tiles.map((x) => whole(x.login)))).filter(Boolean);
@@ -485,7 +521,8 @@ class Live {
     this.chat.setDelay(0);
     for (const x of this.tiles) {
       if (!x.hls) continue;
-      Object.assign(x.hls.config, { liveMaxLatencyDurationCount: 9, maxBufferLength: 20, maxMaxBufferLength: 60 });
+      x.watch.moved();
+      Object.assign(x.hls.config, { liveMaxLatencyDurationCount: stutter() === 'live' ? 9 : Infinity, maxBufferLength: 20, maxMaxBufferLength: 60 });
       if (x.hls.liveSyncPosition) x.video.currentTime = x.hls.liveSyncPosition;
       x.video.play().catch(() => {});
     }
@@ -493,6 +530,8 @@ class Live {
 
   remove(tile) {
     tile.up.close();
+    tile.zoom.close();
+    tile.watch.close();
     tile.hls?.destroy();
     tile.box.remove();
     this.tiles = this.tiles.filter((x) => x !== tile);
@@ -515,6 +554,8 @@ class Live {
     if (!many) key(T('From the beginning'), () => fromBeginning(this.tiles[0]));
     key(T('Quality and volume'), () => this.tune());
     key(T('Audio only'), () => this.onlySound(), this.soundOnly);
+    key(T('Zoom'), () => zoomMode(this.tiles[this.ear].zoom), this.tiles[this.ear].zoom.k > 1);
+    key(t('ps_sleep_timer'), () => sleepDialog(), Boolean(sleepAt));
     key(T('Chat over the video'), () => { const d = dialog(T('Chat over the video')); $('.box', d).append(overPanel()); focusFirst(d); }, this.chat.over.mode !== 'off');
     const clear = `${T('Clearer picture')}: `;
     key(clear, () => { setUpscale(nextLevel()); this.draw(); }, upscaleLevel() > 0);
@@ -582,10 +623,11 @@ class Live {
   close() {
     this.closed = true;
     clearInterval(this.replay?.timer);
+    clearInterval(this.keeper);
     this.off();
     this.resize.disconnect();
     this.chat.close();
-    this.tiles.forEach((x) => { x.up.close(); x.hls?.destroy(); });
+    this.tiles.forEach((x) => { x.up.close(); x.watch.close(); x.hls?.destroy(); });
     this.box.innerHTML = '';
     this.box.hidden = true;
   }
@@ -671,6 +713,7 @@ function openClips(list, i) {
   focusFirst($('.lv-keys', live.box));
 }
 
+const freshMarks = () => loadMarks(invoke);
 function closeLive() {
   live.close();
   live = null;
@@ -691,19 +734,68 @@ function wake() {
 
 const scope = () => [...document.querySelectorAll('.over')].at(-1) || $('.sy-dialog') || $('.sy-more:not([hidden])') || (live ? $('.lv-panel') : playing() ? $('#view-sync .sy-player') : document.body);
 
+// ---- moving about in an enlarged picture
+
+let zooming = null;
+const zoomNote = () => note(`${Math.round(zooming.k * 10) / 10}× · ${T('OK: larger, arrows: move, Back: done')}`, 0);
+function zoomMode(z) {
+  zooming = z;
+  if (z.k === 1) z.next();
+  document.activeElement?.blur();
+  document.body.classList.add('idle');
+  zoomNote();
+}
+function zoomEnd() { zooming = null; note(''); if (live?.draw) live.draw(); wake(); focusOn(live ? $('.lv-keys button', live.box) : $('#view-sync .sy-play')); }
+
+// ---- sleep timer
+
+let sleepAt = 0, sleepTold = false;
+function sleepDialog() {
+  const d = dialog(t('ps_sleep_timer')), chips = el('<div class="chips"></div>'), left = Math.ceil((sleepAt - Date.now()) / 60000);
+  if (sleepAt) $('.box', d).append(el(`<p class="dim">${esc(T('Playback stops in {n} min', { n: left }))}</p>`));
+  for (const n of [0, 15, 30, 45, 60, 90, 120]) {
+    const b = el(`<button class="${!n && !sleepAt ? 'on' : ''}">${esc(n ? T('{n} min', { n }) : T('Off'))}</button>`);
+    b.onclick = () => { sleepAt = n ? Date.now() + n * 60000 : 0; sleepTold = false; d._close(); if (live?.draw) live.draw(); if (n) showToast(T('Playback stops in {n} min', { n })); };
+    chips.append(b);
+  }
+  $('.box', d).append(chips);
+  focusFirst(d);
+}
+setInterval(() => {
+  if (!sleepAt) return;
+  if (!playing()) { if (Date.now() > sleepAt) sleepAt = 0; return; }
+  if (!sleepTold && sleepAt - Date.now() < 60000) { sleepTold = true; showToast(T('Playback stops in {n} min', { n: 1 })); }
+  if (Date.now() < sleepAt) return;
+  sleepAt = 0;
+  document.querySelectorAll('.over').forEach((d) => d._close());
+  zooming = null;
+  note('');
+  if (live) closeLive(); else closeSync();
+  Device.awake(false);          // the television may now go to sleep
+}, 1000);
+addEventListener('keydown', () => Device.awake(true), true);
+
 addEventListener('keydown', (e) => {
   const now = document.activeElement, typing = now?.matches('input:not([type=range]):not([type=checkbox])');
   const player = playing() && !live && window.__rafiqSync?.player;
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
   const way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  if (zooming && playing()) {
+    if (way) zooming.move(way === 'right' ? 0.12 : way === 'left' ? -0.12 : 0, way === 'down' ? 0.12 : way === 'up' ? -0.12 : 0);
+    else if (e.key === 'Enter') zooming.next();
+    stop();
+    zoomNote();
+    return;
+  }
   if (playing()) {
     const idle = document.body.classList.contains('idle');
-    if (idle && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 30000 : 10000)); hint(player); return; }
+    if (idle && live?.lost && e.key === 'Enter') { stop(); note(''); live.again(live.lost); return; }
+    if (idle && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? Math.max(30, step()) : step()) * 1000); hint(player); return; }
     wake();
     if (idle && (way || e.key === 'Enter')) { stop(); focusOn(live ? $('.lv-names button.on', live.box) || $('.lv-keys button', live.box) : $('#view-sync .sy-play')); return; }
   }
   if (way) {
-    if (now?.matches('.sy-line') && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 60000 : 10000)); return; }
+    if (now?.matches('.sy-line') && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 60 : step()) * 1000); return; }
     if (now?.matches('input[type=range]') && (way === 'left' || way === 'right')) { e.stopImmediatePropagation(); return; }
     if (typing && (way === 'left' || way === 'right') && now.value) { const at = now.selectionStart; if (way === 'left' ? at > 0 : at < now.value.length) { e.stopImmediatePropagation(); return; } }
     stop();
@@ -716,19 +808,22 @@ addEventListener('focusout', (e) => { e.target._typing = false; });
 
 // while the controls are hidden: only the time, for a moment
 let hintTimer;
-function hint(p) {
+const hint = (p) => note(`${span((p.T - p.start) / 1000)} / ${span((p.end - p.start) / 1000)}`, 1500);
+function note(text, time) {
   let b = $('#hint');
   if (!b) { b = el('<div id="hint"></div>'); document.body.append(b); }
-  b.textContent = `${span((p.T - p.start) / 1000)} / ${span((p.end - p.start) / 1000)}`;
-  b.hidden = false;
+  b.textContent = text;
+  b.hidden = !text;
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { b.hidden = true; }, 1500);
+  if (time) hintTimer = setTimeout(() => { b.hidden = true; }, time);
 }
 
 // keys sent by the app; false: nothing left to close
 window.tvKey = (k) => {
   const player = playing() && !live && window.__rafiqSync?.player;
+  Device.awake(true);
   if (k === 'Back') {
+    if (zooming && playing()) { zoomEnd(); return true; }
     const over = [...document.querySelectorAll('.over')].at(-1);
     if (over) { over._close(); return true; }
     if ($('.sy-dialog')) { player?.closeDialog?.(); focusOn($('#view-sync [data-more]')); return true; }
@@ -766,6 +861,7 @@ document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG' && !e
 onTooSlow(showToast);
 await language();
 await start();
+await loadMarks(invoke);
 go('home');
 setTimeout(() => import('./kick-sync.js').then((m) => { sync ??= m; }), 1500);
 if (localStorage.getItem('updates') !== 'off') setTimeout(() => lookForUpdate(false), 5000);

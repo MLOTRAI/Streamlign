@@ -17,6 +17,10 @@ When friends play together and each of them streams it, Streamlign finds the rec
 - **Layouts:** grid, one large, one only, and three with chats around the videos.
 - **Chat over the video:** as a clear list, or as comments that cross the picture.
 - **Go back 30, 60 or 90 seconds** in a live stream and return by itself; jump to the moments when the chat was busiest.
+- **After a stutter** it offers what you missed, or continues from the same moment, and catches up with live gently.
+- **Repeat a part** of a recording, **zoom** into the picture (Ctrl + wheel, or the remote), and choose how far the skip buttons go.
+- **Watch later**, and marks on the videos you have already watched.
+- **Record** a live stream while watching it (Windows): your own channel without a limit, up to 3 minutes of others.
 - **Clearer picture:** the graphics card enlarges and sharpens low-quality streams.
 - **Clips** play one after another, and can be saved in the quality you choose (Windows).
 - **Search** channels, categories, titles and recordings; browse categories; follow channels without an account.

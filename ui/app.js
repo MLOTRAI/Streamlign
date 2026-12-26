@@ -1,7 +1,8 @@
 import { Icons } from './icons.js';
 import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { T, setLang } from './strings.js';
-import { setup as setupPlayer, feedOver, clipOpened, sharpen } from './kick-player.js';
+import { setup as setupPlayer, feedOver, clipOpened, sharpen, playerRows, skipIcon, catchUp } from './kick-player.js';
+import { step, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 const tr = t;
 
 const _xtraUrlParams = new URLSearchParams(window.location.search);
@@ -1224,8 +1225,6 @@ function mountStaticIcons() {
   $('btnResetStatsTop').innerHTML = Icons.trash(16);
   $('btnPlayPause').innerHTML = Icons.pause(20);
   $('btnMute').innerHTML = Icons.volume(20);
-  $('btnSeekBack').innerHTML = Icons.rewind30(20);
-  $('btnSeekFwd').innerHTML = Icons.forward30(20);
   if ($('btnHudSpeed')) $('btnHudSpeed').innerHTML = `${Icons.speed(14)}<span>1x</span>`;
   if ($('btnVodChapters')) $('btnVodChapters').innerHTML = `${Icons.menu(13)}<span>${escapeHtml(t('vod_chapters_btn'))}</span>`;
   $('btnReplay').innerHTML = Icons.rewind30(20);
@@ -2710,6 +2709,7 @@ function markCards() {
   clearTimeout(withTimer);
   withTimer = setTimeout(async () => {
     if (document.hidden) return;
+    loadLater().then(drawMarks);
     let extra = [];
     try { extra = JSON.parse(localStorage.getItem('rafiq_shared_people')) || []; } catch (_) {}
     const recent = (await invoke('sync_recent').catch(() => [])).flatMap((r) => r.streams.map((s) => s.login));
@@ -2734,6 +2734,51 @@ function markCards() {
     for (const c of document.querySelectorAll('.stream-card')) { const hit = withWhom.get(cardKey(c)); if (hit) showWith(c, hit.found); }
     if (withWhom.size > 1500) withWhom.clear();
   }, 350);
+}
+
+// ---- videos kept for later, and seen
+
+async function loadLater() {
+  await loadMarks(invoke);
+  const [list, seen] = await Promise.all([invoke('later_list').catch(() => []), invoke('fetch_viewed_videos', { limit: 24 }).catch(() => null)]);
+  const sign = () => [state.laterVods, state.viewedVods].map((l) => (l || []).map((v) => v.id + v.position_secs).join()).join('|'), was = sign();
+  state.laterVods = list;
+  if (seen) { state.viewedVods = seen.filter((v) => !state.dismissedVodIds.has(String(v.id))); state.viewedVodsLoaded = true; }
+  if (was === sign()) return;
+  if (state.view === 'dashboard') renderHomeDashboardDom();
+  else if (state.view === 'following') renderContinueWatchingGrid();
+}
+
+async function changeLater(id, on) {
+  await setLater(invoke, id, on);
+  await loadLater();
+  drawMarks();
+  showToast(T(on ? 'Added to Watch later' : 'Removed from Watch later'));
+}
+
+function drawMarks() {
+  for (const c of document.querySelectorAll('.stream-card[data-tv]')) {
+    const id = c.dataset.tv, box = c.querySelector('.thumb-wrap'), on = marks.later.has(id), seen = marks.seen.has(id);
+    if (!box || !id) continue;
+    let b = box.querySelector('.later-btn');
+    if (!b && !box.querySelector('.cw-remove-btn')) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'later-btn';
+      b.onclick = (e) => { e.stopPropagation(); e.preventDefault(); changeLater(id, !marks.later.has(id)); };
+      box.append(b);
+    }
+    if (b && b.dataset.on !== String(on)) {
+      b.dataset.on = String(on);
+      b.classList.toggle('on', on);
+      b.title = T(on ? 'Remove from Watch later' : 'Watch later');
+      b.setAttribute('aria-label', b.title);
+      b.innerHTML = on ? Icons.check(14) : Icons.clock(14);
+    }
+    const sign = box.querySelector('.seen-sign');
+    if (seen && !sign && !box.querySelector('.vod-watched-btn')) { const n = document.createElement('span'); n.className = 'seen-sign'; n.textContent = T('Watched'); box.append(n); } else if (!seen) sign?.remove();
+    c.classList.toggle('is-vod-watched', seen || Boolean(box.querySelector('.vod-watched-btn.active')));
+  }
 }
 
 function watchCards() {
@@ -4978,12 +5023,6 @@ function renderStreamGrid(container, streams, append = false) {
 }
 
 async function loadContinueWatchingVods(force = false) {
-  if (!getActiveAccount()) {
-    state.viewedVods = [];
-    state.viewedVodsLoaded = true;
-    renderContinueWatchingGrid();
-    return;
-  }
   if (state.viewedVodsLoaded && !force) {
     renderContinueWatchingGrid();
     return;
@@ -5038,7 +5077,7 @@ function toggleVodWatchedStatus(videoId) {
   if (!id) return false;
   const set = getWatchedVodIdsSet();
   let nowWatched;
-  if (set.has(id)) {
+  if (set.has(id) || marks.seen.has(id)) {
     set.delete(id);
     nowWatched = false;
   } else {
@@ -5048,6 +5087,8 @@ function toggleVodWatchedStatus(videoId) {
   try {
     localStorage.setItem('xtra_watched_vods_v1', JSON.stringify(Array.from(set).slice(-500)));
   } catch (_) {}
+  marks.seen[nowWatched ? 'add' : 'delete'](id);
+  setSeen(invoke, id, nowWatched);
   return nowWatched;
 }
 
@@ -5056,7 +5097,7 @@ function getVodWatchStatus(v) {
   const dur = Number(v?.length_seconds || v?.duration_secs || 0);
   const viewed = getViewedVodProgress(id);
   const watchedSet = getWatchedVodIdsSet();
-  if (watchedSet.has(id) || (viewed && dur > 0 && viewed.position_secs >= dur * 0.9)) {
+  if (watchedSet.has(id) || marks.seen.has(id) || (viewed && dur > 0 && viewed.position_secs >= dur * 0.9)) {
     return 'watched';
   }
   if (viewed && viewed.position_secs >= 10) {
@@ -5081,14 +5122,6 @@ function renderContinueWatchingGrid() {
   if ($('ftCountContinue')) $('ftCountContinue').textContent = String(list.length);
   const grid = $('followingContinueGrid');
   if (!grid) return;
-  if (!getActiveAccount()) {
-    grid.innerHTML = `<div class="empty-state-card">
-      <div class="empty-state-ico">${Icons.user(22)}</div>
-      <div class="empty-state-title">${escapeHtml(t('empty_cw_signin_title'))}</div>
-      <div class="empty-state-desc">${escapeHtml(t('empty_cw_signin_desc'))}</div>
-    </div>`;
-    return;
-  }
   if (!list.length) {
     grid.innerHTML = `<div class="empty-state-card">
       <div class="empty-state-ico">${Icons.clock(22)}</div>
@@ -6409,7 +6442,7 @@ function showSeekOsd(deltaSec) {
   // If user reverses direction quickly, start fresh from the new direction; otherwise accumulate!
   const total = prev !== 0 && Math.sign(prev) === Math.sign(deltaSec) ? prev + deltaSec : deltaSec;
   state.seekOsdAccum = total;
-  const iconHtml = total < 0 ? Icons.rewind30(18) : Icons.forward30(18);
+  const iconHtml = skipIcon(total < 0, '', 18);
   const abs = Math.abs(Math.round(total));
   const prefix = total < 0 ? '-' : '+';
   let txt;
@@ -9266,10 +9299,11 @@ function tickLiveLatencyController() {
     ctrl.lowDwellSinceMs = 0;
     ctrl.highDwellSinceMs = 0;
     ctrl.starvationTicks = 0;
-    ctrl.speed = 1.0;
+    ctrl.speed = catchUp(video, hls);        // 1, or a little more after the stream fell behind
     try {
-      if (Math.abs((video.playbackRate || 1.0) - 1.0) >= 0.004) {
-        video.playbackRate = 1.0;
+      if (Math.abs((video.playbackRate || 1.0) - ctrl.speed) >= 0.004) {
+        ensureVideoPreservesPitch(video);
+        video.playbackRate = ctrl.speed;
       }
     } catch (_) {}
     flushBufferDiagSummaryIfDue(ctrl, video, chTag, nowMs);
@@ -10599,6 +10633,7 @@ function renderPlayerSettingsMenu() {
       <button class="ps-row" id="psOpenShortcuts"><span>${escapeHtml(t('kbd_title'))}</span><span class="ps-val-wrap">${Icons.keyboard(14)}${Icons.chevronRight(14)}</span></button>`;
 
     $('psCloseMenu').onclick = (e) => { e.stopPropagation(); setPlayerSettingsOpen(false); };
+    playerRows(menu);
     menu.querySelectorAll('[data-ps]').forEach((b) => {
       b.onclick = (e) => { e.stopPropagation(); state.playerMenuSub = b.dataset.ps; renderPlayerSettingsMenu(); };
     });
@@ -28768,7 +28803,7 @@ async function onSecondTick() {
               ? t('tt_end_vod')
               : t('tt_already_live')
           : state.isVod || state.isInLiveDvrPlayback || state.liveVodActive
-            ? t('tt_seek_fwd')
+            ? T('Forward {n} s', { n: step(30) })
             : t('tt_seek_fwd_live');
       }
 
@@ -29022,7 +29057,7 @@ function bindTauriEvents() {
     renderContinueWatchingGrid();
     loadFollowedLive();
     loadSidebarExtras();
-    if (getActiveAccount()) loadContinueWatchingVods(true);
+    loadContinueWatchingVods(true);
     refreshGlobalDrops(state.chatChannelLogin || '');
     refreshWhisperThreads();
     if (state.view === 'dashboard') renderHomeDashboard(true);
@@ -30681,22 +30716,23 @@ function bindEvents() {
 
   // Real DVR -30s / +30s skip buttons (instant cursor feedback + accumulating OSD overlay + safe archive-tail margin!)
   $('btnSeekBack').onclick = () => {
-    showSeekOsd(-30);
+    const by = step(30);
+    showSeekOsd(-by);
     const b = getDvrBounds();
     if (!state.isVod && !state.isInLiveDvrPlayback && state.liveDvrInfo?.available && b) {
       if (typeof state.pendingSeekSecs === 'number') {
-        const next = Math.max(0, state.pendingSeekSecs - 30);
+        const next = Math.max(0, state.pendingSeekSecs - by);
         state.pendingSeekSecs = next;
         if (b.duration > 0) setDvrCursorPercent(((next - b.start) / b.duration) * 100);
         state.dvrSeekLockUntil = Date.now() + 1200;
       } else {
         // Account for ~20s live archive lag so -30s reliably lands ~35-45s behind live edge instead of overflowing VOD tail
-        const target = Math.max(0, b.end - 45);
+        const target = Math.max(0, b.end - 15 - by);
         seekLiveDvrTo(target);
       }
     } else {
       const baseTime = typeof state.pendingSeekSecs === 'number' ? state.pendingSeekSecs : video.currentTime;
-      const next = Math.max(0, baseTime - 30);
+      const next = Math.max(0, baseTime - by);
       if (state.liveVodActive && !state.isVod) state.liveVodManualRewind = true;
       if (b && b.duration > 0) setDvrCursorPercent(((next - b.start) / b.duration) * 100);
       state.dvrSeekLockUntil = Date.now() + 1200;
@@ -30706,32 +30742,33 @@ function bindEvents() {
   };
   $('btnSeekFwd').onclick = () => {
     if ($('btnSeekFwd').disabled) return;
-    showSeekOsd(30);
+    const by = step(30);
+    showSeekOsd(by);
     const b = getDvrBounds();
     const baseTime = typeof state.pendingSeekSecs === 'number' ? state.pendingSeekSecs : video.currentTime;
     if (state.liveVodActive && !state.isVod) {
       // Adblock VOD: ALWAYS stay strictly inside the VOD with its 22s safety margin (matching Android 18s trough floor)!
       const rawEnd = video.seekable?.length ? video.seekable.end(video.seekable.length - 1) : b?.end || baseTime;
       const safeEdge = Math.max(0, rawEnd - 22);
-      const next = Math.min(safeEdge, baseTime + 30);
+      const next = Math.min(safeEdge, baseTime + by);
       if (rawEnd - next <= 32) state.liveVodManualRewind = false;
       if (b && b.duration > 0) setDvrCursorPercent(((next - b.start) / b.duration) * 100);
       state.dvrSeekLockUntil = Date.now() + 1200;
       if (typeof state.pendingSeekSecs === 'number') state.pendingSeekSecs = next;
       video.currentTime = next;
     } else if (state.isInLiveDvrPlayback) {
-      if (b && baseTime + 30 >= b.end - 10) {
+      if (b && baseTime + by >= b.end - 10) {
         returnToLiveEdge();
       } else {
-        const next = Math.min((b?.end || baseTime + 30) - 5, baseTime + 30);
+        const next = Math.min((b?.end || baseTime + by) - 5, baseTime + by);
         if (b && b.duration > 0) setDvrCursorPercent(((next - b.start) / b.duration) * 100);
         state.dvrSeekLockUntil = Date.now() + 1200;
         if (typeof state.pendingSeekSecs === 'number') state.pendingSeekSecs = next;
         video.currentTime = next;
       }
     } else if (state.isVod) {
-      const maxEnd = b ? b.end : video.seekable?.length ? video.seekable.end(video.seekable.length - 1) : baseTime + 30;
-      const next = Math.min(maxEnd, baseTime + 30);
+      const maxEnd = b ? b.end : video.seekable?.length ? video.seekable.end(video.seekable.length - 1) : baseTime + by;
+      const next = Math.min(maxEnd, baseTime + by);
       if (b && b.duration > 0) setDvrCursorPercent(((next - b.start) / b.duration) * 100);
       state.dvrSeekLockUntil = Date.now() + 1200;
       video.currentTime = next;
@@ -33383,7 +33420,7 @@ function bindEvents() {
           e.preventDefault();
           const v = $('mainVideo');
           if (!v) return;
-          const delta = e.key === 'ArrowLeft' ? -10 : 10;
+          const delta = e.key === 'ArrowLeft' ? -step(10) : step(10);
           const b = getDvrBounds();
           const baseTime = typeof state.pendingSeekSecs === 'number' ? state.pendingSeekSecs : v.currentTime || 0;
           let next = Math.max(0, baseTime + delta);
@@ -33538,6 +33575,7 @@ const DEFAULT_HOME_ROWS = [
   { id: 'recommended', enabled: true },
   { id: 'popular', enabled: true },
   { id: 'recent_channels', enabled: true },
+  { id: 'later', enabled: true },
   { id: 'followed_videos', enabled: true },
   { id: 'followed_clips', enabled: false },
   { id: 'games', enabled: true },
@@ -33547,7 +33585,10 @@ const DEFAULT_HOME_ROWS = [
 
 function getConfiguredHomeRows() {
   const rows = state.config?.ui?.home_rows;
-  if (Array.isArray(rows) && rows.length) return rows;
+  if (Array.isArray(rows) && rows.length) {
+    if (!rows.some((r) => r.id === 'later')) rows.splice(rows.findIndex((r) => r.id === 'resume') + 1, 0, { id: 'later', enabled: true });
+    return rows;
+  }
   return DEFAULT_HOME_ROWS.map((r) => ({ ...r }));
 }
 
@@ -33579,6 +33620,7 @@ function getHomeRowMeta(id) {
     favorites: { title: t('dash_row_favorites'), icon: () => Icons.star(15), seeAll: () => { state.followingTab = 'live'; navigate('following'); } },
     multistreams: { title: t('dash_row_multistreams'), icon: () => Icons.grid(15) },
     resume: { title: t('dash_row_resume'), icon: () => Icons.clock(15), seeAll: () => { state.followingTab = 'continue'; navigate('following'); } },
+    later: { title: T('Watch later'), icon: () => Icons.clock(15) },
     recommended: { title: t('dash_row_recommended'), icon: () => Icons.sparkles ? Icons.sparkles(15) : Icons.zap(15) },
     popular: { title: t('dash_row_popular'), icon: () => Icons.flame(15), seeAll: () => navigate('home') },
     recent_channels: { title: t('dash_row_recent_channels'), icon: () => Icons.tv(15) },
@@ -33636,7 +33678,7 @@ async function fetchDashboardAsyncData(force = false) {
       );
     }
   }
-  if (loggedIn && enabledIds.has('followed_videos') && (force || !state.dashRecentVods.length)) {
+  if (enabledIds.has('followed_videos') && (force || !state.dashRecentVods.length)) {
     const logins = [
       ...(state.followedLive || []).map((s) => s.channel_login),
       ...(state.followedOffline || []).map((f) => f.login),
@@ -33649,7 +33691,7 @@ async function fetchDashboardAsyncData(force = false) {
       );
     }
   }
-  if (loggedIn && enabledIds.has('followed_clips') && (force || !state.dashTopClips.length)) {
+  if (enabledIds.has('followed_clips') && (force || !state.dashTopClips.length)) {
     const logins = [
       ...(state.followedLive || []).map((s) => s.channel_login),
       ...(state.followedOffline || []).map((f) => f.login),
@@ -33662,7 +33704,7 @@ async function fetchDashboardAsyncData(force = false) {
       );
     }
   }
-  if (loggedIn && enabledIds.has('resume') && force) {
+  if (enabledIds.has('resume') && force) {
     tasks.push(loadContinueWatchingVods(true));
   }
   if (enabledIds.has('popular') && (force || !state.topStreams.length)) {
@@ -33713,17 +33755,8 @@ function renderHomeDashboardDom() {
   const wrap = $('dashboardRows');
   if (!wrap) return;
   const loggedIn = Boolean(getActiveAccount());
-  const accountOnlyRows = new Set([
-    'followed',
-    'favorites',
-    'multistreams',
-    'resume',
-    'recent_channels',
-    'followed_videos',
-    'followed_clips',
-    'offline_channels',
-    'stats',
-  ]);
+  // the rest is kept on this device and needs no account
+  const accountOnlyRows = new Set(['recent_channels', 'stats']);
   const rows = getConfiguredHomeRows().filter((r) => r.enabled && (loggedIn || !accountOnlyRows.has(r.id)));
   const langKey = getAppLanguage();
 
@@ -33850,8 +33883,8 @@ function renderHomeDashboardDom() {
         sec.appendChild(grid);
         return sec;
       });
-    } else if (id === 'resume') {
-      const list = (state.viewedVods || []).slice(0, 6);
+    } else if (id === 'resume' || id === 'later') {
+      const list = id === 'later' ? state.laterVods || [] : (state.viewedVods || []).slice(0, 6);
       if (!list.length) continue;
       const sig = `${langKey}|` + list.map((v) => `${v.id}:${v.position_secs}:${v.duration_secs}`).join(',');
       const liveByLoginResume = new Map((state.followedLive || []).map((s) => [(s.channel_login || '').toLowerCase(), s]));
@@ -33868,9 +33901,9 @@ function renderHomeDashboardDom() {
             return `<article class="stream-card vod-card" data-dash-vod="${idx}" data-tv="${escapeHtml(String(v.id))}" data-tl="${escapeHtml(v.channel_login || '')}">
               <div class="thumb-wrap">
                 ${thumbUrl ? `<img class="thumb-img dash-vod-img" src="${escapeHtml(thumbUrl)}" data-fallback-av="${escapeHtml(av)}" loading="lazy" decoding="async" alt="" />` : blurredAvatarPlaceholderHtml(av)}
-                <button type="button" class="cw-remove-btn" data-dash-cw-rm="${escapeHtml(String(v.id))}" title="${escapeHtml(t('cw_remove_tip'))}">${Icons.x(13)}</button>
-                <div class="thumb-badge-br"><span class="badge-dark">${fmtDurationSecs(v.position_secs)} / ${fmtDurationSecs(v.duration_secs)}</span></div>
-                <div class="vod-resume-bar"><div class="vod-resume-fill" style="width:${pct.toFixed(1)}%"></div></div>
+                <button type="button" class="cw-remove-btn" data-dash-cw-rm="${escapeHtml(String(v.id))}" title="${escapeHtml(id === 'later' ? T('Remove from Watch later') : t('cw_remove_tip'))}">${Icons.x(13)}</button>
+                <div class="thumb-badge-br"><span class="badge-dark">${v.position_secs ? `${fmtDurationSecs(v.position_secs)} / ` : ''}${fmtDurationSecs(v.duration_secs)}</span></div>
+                ${v.position_secs ? `<div class="vod-resume-bar"><div class="vod-resume-fill" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
               </div>
               <div class="card-body">
                 ${av ? `<img class="card-avatar" src="${escapeHtml(av)}" alt="" />` : '<div class="card-avatar"></div>'}
@@ -33892,7 +33925,8 @@ function renderHomeDashboardDom() {
         grid.querySelectorAll('[data-dash-cw-rm]').forEach((btn) => {
           btn.onclick = async (e) => {
             e.stopPropagation();
-            await removeViewedVideoEverywhere(btn.dataset.dashCwRm);
+            if (id === 'later') await changeLater(btn.dataset.dashCwRm, false);
+            else await removeViewedVideoEverywhere(btn.dataset.dashCwRm);
           };
         });
         grid.querySelectorAll('[data-dash-vod]').forEach((card) => {
@@ -34184,7 +34218,7 @@ function openHomeCustomizeModal() {
   if (!Array.isArray(state.config.ui.home_rows) || !state.config.ui.home_rows.length) {
     state.config.ui.home_rows = DEFAULT_HOME_ROWS.map((r) => ({ ...r }));
   }
-  const rows = state.config.ui.home_rows;
+  const rows = getConfiguredHomeRows();
 
   body.innerHTML = `
     <div class="dash-cust-add-bar">

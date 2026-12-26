@@ -4,8 +4,10 @@ import { SharedPanel, hour, day, long } from './kick-shared.js';
 import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHATS, LAYOUT_ICONS, placeWithChats, putAt, pageDir } from './kick-allchat.js';
 
 import { OverChat, overPanel, peakRow, readPeaks, pref, setPref, levelFor, lowest } from './kick-extra.js';
+import { Zoom, STEPS, step, setStep, after, loopPanel } from './kick-watch.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel } from './kick-upscale.js';
 import { T as tr } from './strings.js';
+import { t } from './i18n.js';
 
 const { state, invoke, showToast } = rafiq;
 const root = document.getElementById('view-sync');
@@ -151,6 +153,7 @@ class Deck {
       <div class="sy-name"><i></i><bdi>${esc(info.name)}</bdi><span class="sy-ear"></span></div></div>`);
     this.video = this.box.querySelector('video');
     this.up = new Upscaler(this.video);
+    this.zoom = new Zoom(this.box, this.video);
     this.off = this.box.querySelector('.sy-off');
     this.wait = this.box.querySelector('.sy-wait');
     this.box.onclick = () => owner.listen(i);
@@ -197,7 +200,7 @@ class Deck {
 
   ready() { return Boolean(this.trouble) || (this.video.readyState >= 3 && !this.video.seeking); }
 
-  close() { this.up.close(); this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
+  close() { this.zoom.close(); this.up.close(); this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
 }
 
 // ------------------------------------------------------------------ the player
@@ -271,17 +274,17 @@ class Player {
       <div class="sy-panel">
         <div class="sy-line" dir="ltr" tabindex="0" role="slider" aria-label="${tr('Position')}"><canvas></canvas><div class="sy-tip" hidden></div></div>
         <div class="sy-keys"><div class="sy-group" dir="ltr">
-          <button data-do="back60" title="${tr('1 minute back')} (Shift + ←)">‹‹ 1:00</button><button data-do="back10" title="${tr('10 seconds back')} (←)">‹ 10</button>
+          <button data-do="back60" title="${tr('1 minute back')} (Shift + ←)">‹‹ 1:00</button><button data-do="back10" ></button>
           <button data-do="play" class="sy-play" title="Space"></button>
-          <button data-do="on10" title="${tr('10 seconds forward')} (→)">10 ›</button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><button data-do="live" hidden>${tr('Back to live')}</button><span class="sy-time"></span></div>
+          <button data-do="on10" ></button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><button data-do="live" hidden>${tr('Back to live')}</button><span class="sy-time"></span></div>
           <div class="sy-group sy-ears"></div>
           <input type="range" class="sy-loud" min="0" max="100" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div>
         <div class="sy-keys"><div class="sy-group sy-views" role="group"></div>
           <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
-            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
-            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
+            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
+            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
       </div></div>`;
@@ -309,11 +312,15 @@ class Player {
     const chat = q('.sy-chat select');
     chat.innerHTML = `<option value="all">${tr('All chats merged')}</option><option value="split">${tr('All chats side by side')}</option>` + this.decks.map((d, i) => `<option value="${i}">${tr('Chat of {name}', { name: esc(d.info.name) })}</option>`).join('');
     chat.onchange = () => { this.chatMode = chat.value; this.drawChat(); this.keep(); };
-    const acts = { home: () => showHome(), play: () => this.play(!this.playing), back10: () => this.seek(this.T - 1e4), on10: () => this.seek(this.T + 1e4), back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
+    const acts = { home: () => showHome(), play: () => this.play(!this.playing), back10: () => this.seek(this.T - step() * 1000), on10: () => this.seek(this.T + step() * 1000), step: () => { setStep(after(STEPS, step())); this.showStep(); showToast(tr('Skip buttons: {n} s', { n: step() })); }, loop: () => this.dialog(tr('Repeat a part'), loopPanel(this.looper(), 'btn secondary')),
+      sleep: () => rafiq.sleepDialog(),
+      zoom: () => { const z = this.zoomed(); if (rafiq.zoomMode) { rafiq.zoomMode(z); return; } z.next(); showToast(`${tr('Zoom')}: ${z.k}× · ${tr('Ctrl + wheel to zoom, drag to move')}`); }, back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
       from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full(),
       live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
       clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
     this.showClear();
+    this.showStep();
+    q('[data-do="zoom"]').textContent = tr('Zoom');
     q('[data-do="live"]').hidden = !this.decks.some((d) => d.segs.some((s) => s.live));
     root.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { acts[b.dataset.do](); b.blur(); }; });
     this.acts = acts;
@@ -385,6 +392,7 @@ class Player {
     const waiting = on.filter((d) => !d.ready());
     let worst = 0;
     if (this.playing) {
+      if (this.loop?.b && !this.held && T >= this.loop.b && T < this.loop.b + 2000) { this.seek(this.loop.a); return; }
       if (T >= this.end - 1000) { this.play(false); return; }
       if (this.held) {
         if (!waiting.length) {
@@ -496,6 +504,7 @@ class Player {
         if (now > a) g.fillRect(a, y, now - a, h);
       }
     });
+    if (this.loop) { const a = x(this.loop.a); g.fillStyle = 'rgba(255,255,255,.34)'; g.fillRect(a, 0, this.loop.b ? x(this.loop.b) - a : 2, r.height); }
     g.fillStyle = '#f2c14e';
     for (const m of this.marks) if (m.at >= this.start) { g.beginPath(); g.arc(x(m.at), 4.5, 3.5, 0, 7); g.fill(); }
     for (const p of this.peakList) if (p.at >= this.start) { g.fillStyle = COLORS[p.deck.i]; g.beginPath(); g.moveTo(x(p.at) - 4, 0); g.lineTo(x(p.at) + 4, 0); g.lineTo(x(p.at), 7.5); g.fill(); }
@@ -767,6 +776,23 @@ class Player {
 
   // ---- the rest
 
+  showStep() {
+    const q = (n) => root.querySelector(`[data-do="${n}"]`), n = step();
+    q('back10').textContent = `‹ ${n}`;
+    q('back10').title = `${tr('Back {n} s', { n })} (←)`;
+    q('on10').textContent = `${n} ›`;
+    q('on10').title = `${tr('Forward {n} s', { n })} (→)`;
+    q('step').textContent = tr('Skip buttons: {n} s', { n });
+  }
+
+  // the picture meant by "zoom": the large one, else the one that is heard
+  zoomed() { return this.decks[(this.layout === 'one' || this.layout === 'big' ? this.big : this.ear) ?? 0]?.zoom || this.decks[0].zoom; }
+
+  looper() {
+    const me = this;
+    return { now: () => me.T, seek: (T) => me.seek(T), clock: (T) => clock((T - me.start) / 1000), get loop() { return me.loop; }, set loop(l) { me.loop = l; me.paint(); } };
+  }
+
   showClear() { const b = root.querySelector('[data-do="clear"]'); b.textContent = `${tr('Clearer picture')}: ${levelName()}`; b.classList.toggle('on', upscaleLevel() > 0); }
 
   onlySound() {
@@ -867,6 +893,7 @@ class Player {
     d.querySelector('.sy-dhead button').onclick = close;
     this.closeDialog = close;
     this.box.append(d);
+    if (rafiq.freshOnHeight) body.querySelector('button, input, select')?.focus({ preventScroll: true });      // a remote control starts there
     return close;
   }
 
@@ -888,7 +915,7 @@ class Player {
     invoke('sync_remember', { key: this.key, data: this.record() }).catch(() => {});
     if (this.decks.length > 1) return;
     const p = this.decks[0].at(this.T);        // one recording: also the place where the lists continue it
-    if (this.T > this.end - 45000 && !p.seg?.live) invoke('remove_viewed_video', { video_id: this.decks[0].segs.at(-1).id }).catch(() => {});
+    if (this.T > this.end - 45000 && !p.seg?.live) invoke('remove_viewed_video', { video_id: this.decks[0].segs.at(-1).id, finished: true }).catch(() => {});
     else if (p.seg && this.T - this.first > 30000) invoke('update_viewed_video_position', { video_id: p.seg.id, position_secs: p.file }).catch(() => {});
   }
 
@@ -902,8 +929,8 @@ class Player {
     if (e.ctrlKey || e.altKey || e.metaKey) return false;
     const far = e.shiftKey;
     if (e.code === 'Space') this.acts.play();
-    else if (e.key === 'ArrowLeft') this.seek(this.T - (far ? 6e4 : 1e4));
-    else if (e.key === 'ArrowRight') this.seek(this.T + (far ? 6e4 : 1e4));
+    else if (e.key === 'ArrowLeft') this.seek(this.T - (far ? 6e4 : step() * 1000));
+    else if (e.key === 'ArrowRight') this.seek(this.T + (far ? 6e4 : step() * 1000));
     else if (e.code === 'KeyM') this.mark();
     else if (e.code === 'KeyF') this.full();
     else if (e.code === 'KeyC') this.toggleChat();

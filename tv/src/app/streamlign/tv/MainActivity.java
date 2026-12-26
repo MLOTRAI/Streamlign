@@ -136,6 +136,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void wireClose(String id) { writer.execute(() -> { Wire w = wires.get(id); if (w != null) w.close(); }); }
 
+        // false: the television may show its screen saver or switch off
+        @JavascriptInterface
+        public void awake(boolean on) {
+            if (on == awake) return;
+            awake = on;
+            runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+        }
+        private volatile boolean awake = true;
+
         @JavascriptInterface
         public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }

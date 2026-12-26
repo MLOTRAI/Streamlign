@@ -1013,9 +1013,10 @@ const commands = {
     return { ...off, available: true, video_id: v.id, duration_secs: Math.round(rec.duration_secs), started_at: new Date(rec.start_ms).toISOString(), low_res_preview_url: `${url}?preview=1`, direct_dvr_url: url };
   },
   async fetch_viewed_videos(a) {
-    return Object.entries(store.positions).sort((x, y) => y[1].when - x[1].when).slice(0, arg(a, 'limit') || 24).filter(([id]) => store.videos[id]).map(([id, p]) => {
+    const over = (id, p) => { const v = store.videos[id]; return !v || p.at < 10 || (v.duration > 0 && p.at >= v.duration * 0.95); };
+    return Object.entries(store.positions).filter(([id, p]) => !over(id, p)).sort((x, y) => y[1].when - x[1].when).slice(0, arg(a, 'limit') || 24).map(([id, p]) => {
       const v = store.videos[id];
-      return { id, title: v.title, channel_id: v.channel_id || '', channel_login: v.login, channel_name: v.name, avatar_url: v.avatar || '', game_name: v.game || '', thumbnail_url: v.thumb || '',
+      return { id, title: v.title, channel_id: v.channel_id || '', channel_login: v.login, channel_name: v.name, avatar_url: v.avatar || '', game_name: v.game || '', thumbnail_url: v.thumb || `http://127.0.0.1:${port}/video-picture/${id}`,
         created_at: v.start, duration_secs: v.duration, position_secs: p.at, updated_at: new Date(p.when).toISOString(), broadcast_type: 'ARCHIVE' };
     });
   },
@@ -1023,10 +1024,35 @@ const commands = {
     const id = String(arg(a, 'video_id'));
     if (!store.videos[id]) return false;
     store.positions[id] = { at: Math.round(arg(a, 'position_secs') || 0), when: Date.now() };
+    const v = store.videos[id];
+    if (!v.live && v.duration > 0 && store.positions[id].at >= v.duration * 0.95) finished(id);
     save();
     return true;
   },
-  async remove_viewed_video(a) { delete store.positions[String(arg(a, 'video_id'))]; save(); return true; },
+  async remove_viewed_video(a) { const id = String(arg(a, 'video_id')); delete store.positions[id]; if (arg(a, 'finished')) finished(id); save(); return true; },
+
+  // kept for later, and seen
+  video_marks: async () => ({ later: Object.keys(store.later), seen: Object.keys(store.seen) }),
+  async later_set(a) {
+    const id = String(arg(a, 'id'));
+    delete store.later[id];
+    if (arg(a, 'on')) { if (!store.videos[id]) return false; store.later[id] = { ...store.videos[id], when: Date.now() }; }
+    save();
+    return true;
+  },
+  async seen_set(a) {
+    const id = String(arg(a, 'id'));
+    if (arg(a, 'on')) { finished(id); delete store.positions[id]; } else delete store.seen[id];
+    save();
+    return true;
+  },
+  async later_list() {
+    return Object.entries(store.later).sort((x, y) => y[1].when - x[1].when).map(([id, kept]) => {
+      const v = (store.videos[id] ??= { ...kept });
+      return { id, title: v.title, channel_id: v.channel_id || '', channel_login: v.login, channel_name: v.name, avatar_url: v.avatar || '', game_name: v.game || '', thumbnail_url: v.thumb || `http://127.0.0.1:${port}/video-picture/${id}`,
+        created_at: v.start, duration_secs: v.duration, position_secs: store.positions[id]?.at || 0, broadcast_type: 'ARCHIVE' };
+    });
+  },
   get_vod_chapters: list,
 
   // chat
@@ -1098,6 +1124,13 @@ const commands = {
 };
 const clipUrls = new Map();
 
+// Seen to the end: no longer among those kept for later.
+function finished(id) {
+  store.seen[id] = Date.now();
+  delete store.later[id];
+  for (const k of Object.entries(store.seen).sort((x, y) => y[1] - x[1]).slice(2000)) delete store.seen[k[0]];
+}
+
 async function handle(cmd, args) {
   if (commands[cmd]) return commands[cmd](args || {});
   if (LOCAL.has(cmd)) return rust(cmd, args);
@@ -1109,7 +1142,7 @@ async function start({ rustCall, emitEvent, dataDir }) {
   emit = emitEvent;
   storeFile = path.join(dataDir, 'kick.json');
   try { store = JSON.parse(fs.readFileSync(storeFile, 'utf8')); } catch (_) { store = {}; }
-  for (const k of ['videos', 'positions', 'games', 'channels', 'sync', 'recs', 'peaks']) store[k] ??= {};
+  for (const k of ['videos', 'positions', 'games', 'channels', 'sync', 'recs', 'peaks', 'later', 'seen']) store[k] ??= {};
   // Kick's live servers do not say other pages may read them; this lets our own player do so.
   session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://*.live-video.net/*', 'https://*.kick.com/*'] }, (d, done) => {
     const h = Object.fromEntries(Object.entries(d.responseHeaders || {}).filter(([k]) => k.toLowerCase() !== 'access-control-allow-origin'));
@@ -1121,4 +1154,4 @@ async function start({ rustCall, emitEvent, dataDir }) {
   return port;
 }
 
-module.exports = { start, handle, commands, flush, finishLogin, request, recording, videosOf, channel, brief, replay, wallOf, fileOf, parseLink, pool, emotesOf, AUTH_PARTITION, get store() { return store; }, save };
+module.exports = { start, handle, commands, flush, finishLogin, request, recording, videosOf, channel, brief, replay, wallOf, fileOf, parseLink, pool, emotesOf, accounts, AUTH_PARTITION, get store() { return store; }, save };

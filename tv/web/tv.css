@@ -109,7 +109,7 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 .sy-group > button svg { width: 21px; height: 21px; }
 .sy-panel select { padding: 8px 12px; border-radius: 9px; border: 1px solid #39424c; background: var(--panel); font-size: 16px; }
 .sy-loud, .sy-grip, .ac-tools, [data-do='align'], [data-do='save'], [data-do='full'], .sy-more hr:last-of-type, .sy-shots:empty { display: none !important; }
-.sy-dialog { font-size: 17px; }
+.sy-dialog { z-index: 30; font-size: 17px; }
 .sy-chat > select { font-size: 15px; padding: 6px; border-radius: 8px; border: 1px solid #39424c; background: var(--panel); }
 .sy-row { font-size: 16px; }
 .sh-panel { max-width: none; }
@@ -133,3 +133,9 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 .oc-one { font-size: calc(24px * var(--oc-size, 1)); }
 .oc-list.sy-msgs { font-size: calc(18px * var(--oc-size, 1)); }
 .pk-list { max-height: 62vh; overflow: hidden auto; scrollbar-width: none; padding: 4px; }
+
+/* enlarged picture, watched, repeated part */
+.zm-chip { display: none; }
+.pic .done { position: absolute; top: 9px; right: 9px; padding: 2px 9px; border-radius: 6px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 14px; font-weight: 600; }
+.lp-box { display: grid; gap: 10px; }
+.lp-box button { display: flex; justify-content: space-between; gap: 24px; font-size: 18px; padding: 12px 18px; }

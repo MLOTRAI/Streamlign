@@ -132,6 +132,7 @@ fs.mkdirSync(path.join(DATA_DIR, 'browser'), { recursive: true });
 app.setPath('userData', path.join(DATA_DIR, 'browser'));
 const kick = require('./kick');
 const kickSync = require('./kick-sync');
+const kickRecord = require('./kick-record');
 
 const gotLock = SMOKE_TEST ? true : app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -2756,6 +2757,7 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
       return callRustRpc(cmd, args);
     default:
       if (kickSync.commands[cmd]) return kickSync.commands[cmd](args || {}, ev.sender);
+      if (kickRecord.commands[cmd]) return kickRecord.commands[cmd](args || {});
       return kick.handle(cmd, args);
   }
 });
@@ -2776,6 +2778,7 @@ app.on('before-quit', () => {
   quittingApp = true;
   kick.flush();
   kickSync.stop();
+  kickRecord.stop();
   setPowerSaveBlock(false);
   destroyTray();
   if (backendPort) {

@@ -4,11 +4,12 @@ import { T } from './strings.js';
 import { el, esc } from './kick-allchat.js';
 import { Upscaler, LEVELS, upscaleLevel, setUpscale, onTooSlow, onChange } from './kick-upscale.js';
 import { OverChat, overPanel, overSettings, peakRow, readPeaks } from './kick-extra.js';
+import { Zoom, STEPS, step, setStep, after, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, loopPanel } from './kick-watch.js';
 
 const $ = (id) => document.getElementById(id);
 const clock = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const plain = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
-let app, over, clips = null, replay = null, saving = false;
+let app, over, zoom, watcher, clips = null, replay = null, saving = false, loop = null, rec = null, asking = 0;
 
 // ---- a small menu over one of the player's buttons
 
@@ -54,6 +55,100 @@ function watchReplay() {
   if (Math.abs(v.currentTime - replay.last) > 12) { replay = null; return; }       // moved by hand: leave it there
   replay.last = v.currentTime;
   if (v.currentTime >= replay.until) { replay = null; app.toLive(); }
+}
+
+// ---- after a stutter
+
+const memo = {};
+export const catchUp = (video, hls) => (replay ? 1 : catchRate(memo, hls, video));
+
+function missed(n) {
+  if (stutter() === 'live') return;
+  if (stutter() === 'stay') { again(n + 2); return; }
+  $('kxMissed')?.remove();
+  const b = el(`<div id="kxMissed" class="kx-missed"><button type="button">${esc(T('Watch the {n} s you missed', { n }))}</button><button type="button" aria-label="${esc(T('Close'))}">✕</button></div>`), [yes, no] = b.children;
+  yes.onclick = (e) => { e.stopPropagation(); b.remove(); again(n + 2); };
+  no.onclick = (e) => { e.stopPropagation(); b.remove(); };
+  $('videoStage').append(b);
+  setTimeout(() => b.remove(), 15000);
+}
+
+// ---- length of a skip
+
+export const skipIcon = (back, n, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${back ? '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/>' : '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/>'}<text x="12" y="15.4" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none">${n}</text></svg>`;
+function drawSteps() {
+  const n = step(30), was = $('btnSeekBack');
+  if (was.dataset.n === `${n}${T('Zoom')}`) return;
+  was.dataset.n = `${n}${T('Zoom')}`;
+  for (const [id, back] of [['btnSeekBack', true], ['btnSeekFwd', false]]) { $(id).innerHTML = skipIcon(back, n); $(id).title = T(back ? 'Back {n} s' : 'Forward {n} s', { n }); }
+}
+
+// ---- rows in the player's settings menu
+
+export function playerRows(m) {
+  const at = $('psOpenShortcuts').previousElementSibling;
+  const row = (name, value, run) => {
+    const b = el(`<button type="button" class="ps-row"><span>${esc(name)}</span><span class="ps-val-wrap"><span></span></span></button>`), v = b.querySelector('.ps-val-wrap span');
+    v.textContent = value();
+    b.onclick = (e) => { e.stopPropagation(); run(); v.textContent = value(); };
+    at.before(b);
+    return b;
+  };
+  row(T('Zoom'), () => `${Math.round(zoom.k * 10) / 10}×`, () => { zoom.next(); if (zoom.k === 1.5) app.showToast(T('Ctrl + wheel to zoom, drag to move')); });
+  row(T('Skip buttons'), () => T('{n} s', { n: step(30) }), () => { setStep(after(STEPS, step(30))); drawSteps(); });
+  if (app.state.isVod) return;
+  row(T('After a stutter'), () => T(STUTTER.find(([k]) => k === stutter())[1]), () => setStutter(after(STUTTER.map(([k]) => k), stutter())));
+  row(T('Catch up with live gently'), () => T(catching() ? 'On' : 'Off'), () => setCatching(!catching()));
+}
+
+// ---- a part again and again
+
+const video = () => $('mainVideo');
+const looper = { now: () => video().currentTime, seek: (s) => { video().currentTime = s; }, clock, get loop() { return loop; }, set loop(l) { loop = l && { ...l, of: app.state.activeStream?.stream_id }; band(); } };
+function band() {
+  let b = $('kxBand');
+  const all = app.bounds();
+  if (!loop || !all?.duration) { b?.remove(); return; }
+  if (!b) { b = el('<div id="kxBand" class="kx-band"></div>'); $('dvrTrack').append(b); }
+  const x = (s) => ((s - all.start) / all.duration) * 100;
+  b.style.left = `${x(loop.a)}%`;
+  b.style.width = loop.b ? `${x(loop.b) - x(loop.a)}%` : '2px';
+}
+function watchLoop() {
+  if (!loop) return;
+  if (!app.state.isVod || app.state.activeStream?.stream_id !== loop.of) { loop = null; band(); return; }
+  band();
+  const v = video(), end = loop.b && Math.min(loop.b, v.duration - 0.4 || loop.b);
+  if (end && !v.seeking && v.currentTime >= end && v.currentTime < end + 2) v.currentTime = loop.a;
+}
+
+// ---- saving the live stream
+
+const live = () => { const s = app.state; return !s.isVod && !s.msActive && s.activeStream ? s.activeStream.channel_login : ''; };
+function showRecord(m) {
+  m.append(el(`<b class="kx-title">${esc(T('Record'))}</b>`));
+  const key = (name, run) => { const b = el(`<button type="button" class="kx-row">${esc(name)}</button>`); b.onclick = () => { closeMenu(); run(); }; m.append(b); };
+  const login = live(), fail = (e) => app.showToast(plain(e));
+  if (rec?.on) key(T('Stop and save'), () => { app.invoke('record_stop', { login }).catch(fail); });
+  else key(T('Start recording'), async () => { try { await app.invoke('record_start', { login, height: app.state.hls?.levels?.[app.state.hls.currentLevel]?.height || 0 }); rec = { on: true, seconds: 0 }; drawRecord(); } catch (e) { fail(e); } });
+  key(T('Open the folder'), () => app.invoke('record_folder').catch(fail));
+  m.append(el(`<span class="kx-dim">${esc(T('Your own channel is recorded without a limit. Of other channels up to 3 minutes are saved, because Kick only allows keeping recordings of your own channel.'))}</span>`));
+}
+function drawRecord() {
+  const b = $('btnRecord'), text = rec?.on ? clock(rec.seconds).replace(/^0:/, '') : '';
+  b.classList.toggle('kx-rec', Boolean(rec?.on));
+  if (b.dataset.n === text) return;
+  b.dataset.n = text;
+  b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.500" fill="currentColor"/></svg>${text ? `<span dir="ltr">${text}</span>` : ''}`;
+}
+async function askRecord() {
+  const login = live();
+  if (!login) { rec = null; return; }
+  const r = await app.invoke('record_state', { login }).catch(() => null);
+  if (login !== live() || !r) return;
+  if (r.file) app.showToast(T('Saved: {name}', { name: r.file })); else if (r.error) app.showToast(plain(r.error));
+  rec = r;
+  drawRecord();
 }
 
 // ---- comments over the picture
@@ -108,15 +203,15 @@ export function clipOpened(clip) {
   drawClip();
 }
 const clipOn = () => Boolean(clips && app.state.isVod && app.state.activeStream?.stream_id === clips.list[clips.i].slug);
-const step = (n) => { const c = clips.list[clips.i + n]; if (c) app.openClip(c); };
+const turn = (n) => { const c = clips.list[clips.i + n]; if (c) app.openClip(c); };
 
 function drawClip() {
   const bar = $('clipBar');
   bar.innerHTML = '';
   const key = (name, run, { on = false, off = false } = {}) => { const b = el(`<button type="button" class="btn secondary small${on ? ' kx-on' : ''}"${off ? ' disabled' : ''}>${esc(name)}</button>`); b.onclick = (e) => { e.stopPropagation(); run(b); }; bar.append(b); return b; };
   if (clips.list.length > 1) {
-    key(T('Previous clip'), () => step(-1), { off: clips.i < 1 });
-    key(T('Next clip'), () => step(1), { off: clips.i >= clips.list.length - 1 });
+    key(T('Previous clip'), () => turn(-1), { off: clips.i < 1 });
+    key(T('Next clip'), () => turn(1), { off: clips.i >= clips.list.length - 1 });
     key(T('Play one after another'), () => { localStorage.setItem('rafiq_clips_stop', autoplay() ? '1' : '0'); drawClip(); }, { on: autoplay() }).setAttribute('aria-pressed', autoplay());
     bar.append(el(`<span class="kx-dim" dir="ltr">${clips.i + 1} / ${clips.list.length}</span>`));
   }
@@ -168,17 +263,24 @@ export function setup(given) {
   const press = (id, fill) => { $(id).onclick = (e) => { e.stopPropagation(); menu($(id), fill); }; };
   press('btnReplay', (m) => { m.append(el(`<b class="kx-title">${esc(T('Replay the last seconds'))}</b>`)); for (const n of [30, 60, 90]) { const b = el(`<button type="button" class="kx-row">${esc(T('Replay {n} s', { n }))}</button>`); b.onclick = () => again(n); m.append(b); } });
   press('btnFlow', showOver);
+  press('btnRecord', showRecord);
+  press('btnLoop', (m) => m.append(el(`<b class="kx-title">${esc(T('Repeat a part'))}</b>`), loopPanel(looper)));
+  $('btnLoop').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
+  zoom = new Zoom($('videoStage'), v, () => app.state.view === 'watch' && !app.state.msActive && !app.state.inMiniPlayer);
+  watcher = new Watcher(v, missed);
+  drawSteps();
+  drawRecord();
   press('btnPeaks', showPeaks);
   press('btnClear', showClear);
   onTooSlow(app.showToast);
   onChange((n) => { const p = app.state.config?.player; if (p && Boolean(p.enhanced_sharpness) !== n > 0) { p.enhanced_sharpness = n > 0; app.persist(); } });
   new Upscaler(v);
   document.addEventListener('click', (e) => { if (!e.target.closest?.('#kxMenu')) closeMenu(); });
-  v.addEventListener('ended', () => { if (clipOn() && autoplay()) step(1); });
+  v.addEventListener('ended', () => { if (clipOn() && autoplay()) turn(1); });
   let shown = '';
   setInterval(() => {
     const s = app.state, watching = s.view === 'watch' && Boolean(s.activeStream) && !s.msActive, clip = clipOn(), now = `${s.activeStream?.stream_id || s.activeStream?.channel_login}:${s.isVod}`;
-    if (now !== shown) { shown = now; over.clear(); if (!clip) closeMenu(); }
+    if (now !== shown) { shown = now; over.clear(); watcher.moved(); $('kxMissed')?.remove(); zoom.set(1); rec = null; drawRecord(); if (!clip) closeMenu(); }
     if (clips && !clip && !s.activeStream) clips = null;
     $('clipBar').classList.toggle('hidden', !clip);
     $('btnReplay').classList.toggle('hidden', !watching || s.isVod);
@@ -188,5 +290,13 @@ export function setup(given) {
     $('btnFlow').classList.toggle('active', overSettings().mode === 'flow');
     over.hold(v.paused || v.readyState < 3);
     watchReplay();
+    drawSteps();
+    $('btnRecord').classList.toggle('hidden', !watching || !live() || Boolean(s.isChannelOffline));
+    $('btnLoop').classList.toggle('hidden', !watching || !s.isVod);
+    $('btnLoop').classList.toggle('active', Boolean(loop));
+    watchLoop();
+    if (zoom.k > 1 && (!watching || s.inMiniPlayer)) zoom.set(1);
+    if (watching && !s.isVod && !s.isInLiveDvrPlayback && !s.liveVodActive && !replay && Date.now() > (s.dvrSeekLockUntil || 0)) watcher.tick(s.hls); else watcher.moved();
+    if (Date.now() - asking > 1000 && watching) { asking = Date.now(); askRecord(); }
   }, 300);
 }

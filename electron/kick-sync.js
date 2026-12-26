@@ -348,7 +348,7 @@ async function saveClipTo(out, { file, level, okay, shrink, height, remux }) {
 const cancel = async () => { for (const p of running) { p.cancelled = true; p.kill(); } return null; };
 
 module.exports = {
-  saveClipTo, clipParts,
+  saveClipTo, clipParts, findFfmpeg, ffmpeg,
   commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
   start(o) { port = o.port; emit = o.emitEvent; },
   stop: cancel,

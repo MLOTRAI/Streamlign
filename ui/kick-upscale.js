@@ -120,10 +120,10 @@ export class Upscaler {
     const v = this.video, c = this.canvas, gl = this.gl, w = v.videoWidth, h = v.videoHeight, W = v.offsetWidth, H = v.offsetHeight;
     if (!w || !h || !W || !H || v.readyState < 2 || getComputedStyle(v).visibility === 'hidden') { c.style.display = 'none'; return; }
     if (c.previousElementSibling !== v) v.after(c);
-    const st = getComputedStyle(v), box = [v.offsetLeft, v.offsetTop, W, H, st.objectFit].join();
+    const st = getComputedStyle(v), box = [v.offsetLeft, v.offsetTop, W, H, st.objectFit, v.style.transform].join();
     if (box !== this.box || c.style.display) {
       this.box = box;
-      Object.assign(c.style, { display: '', left: `${v.offsetLeft}px`, top: `${v.offsetTop}px`, width: `${W}px`, height: `${H}px`, objectFit: st.objectFit });
+      Object.assign(c.style, { display: '', left: `${v.offsetLeft}px`, top: `${v.offsetTop}px`, width: `${W}px`, height: `${H}px`, objectFit: st.objectFit, transform: v.style.transform, transformOrigin: v.style.transformOrigin });
     }
     // as large as it is seen, never smaller than the stream itself
     const cover = st.objectFit === 'cover', k = Math[cover ? 'max' : 'min']((W * devicePixelRatio) / w, (H * devicePixelRatio) / h), scale = Math.max(1, Math.min(k, 3840 / w, this.plain ? 1 : 9)), ow = Math.round(w * scale), oh = Math.round(h * scale);

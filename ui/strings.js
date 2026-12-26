@@ -33,8 +33,6 @@ Back
 Drag to change the width
 Position
 1 minute back
-10 seconds back
-10 seconds forward
 1 minute forward
 Play
 Pause
@@ -210,6 +208,38 @@ Balanced
 Strong
 The graphics card enlarges and sharpens the picture. It helps most when the stream is smaller than the screen.
 This device is too slow to improve the picture, so it was turned off
+Record
+Repeat a part
+Watch later
+Remove from Watch later
+Added to Watch later
+Removed from Watch later
+Watched
+Skip buttons
+Skip buttons: {n} s
+{n} min
+Back {n} s
+Forward {n} s
+Zoom
+Ctrl + wheel to zoom, drag to move
+Back to the whole picture
+Offer what I missed
+Continue from the same moment
+Go to the newest moment
+After a stutter
+Catch up with live gently
+On
+Starts here
+Ends here
+Stop repeating
+Watch the {n} s you missed
+You missed {n} s. Press OK to watch them.
+Stop and save
+Start recording
+Open the folder
+Your own channel is recorded without a limit. Of other channels up to 3 minutes are saved, because Kick only allows keeping recordings of your own channel.
+OK: larger, arrows: move, Back: done
+Playback stops in {n} min
 `);
 
 const PACKS = {
@@ -242,8 +272,6 @@ ar: `
 اسحب لتغيير العرض
 الموضع
 دقيقة للخلف
-10 ثوانٍ للخلف
-10 ثوانٍ للأمام
 دقيقة للأمام
 تشغيل
 إيقاف
@@ -419,6 +447,38 @@ ar: `
 قوي
 كرت الشاشة يكبّر الصورة ويزيد حدّتها. يفيد أكثر عندما تكون دقة البث أقل من دقة الشاشة.
 هذا الجهاز أبطأ من أن يحسّن الصورة، لذلك أُوقفت الميزة
+تسجيل
+تكرار جزء
+المشاهدة لاحقًا
+إزالة من المشاهدة لاحقًا
+أضيف إلى المشاهدة لاحقًا
+أزيل من المشاهدة لاحقًا
+شوهد
+أزرار القفز
+أزرار القفز: {n} ث
+{n} د
+رجوع {n} ث
+تقديم {n} ث
+تكبير الصورة
+Ctrl مع عجلة الفأرة للتكبير، واسحب للتحريك
+العودة إلى الصورة كاملة
+اعرض عليّ ما فاتني
+أكمل من اللحظة نفسها
+انتقل إلى أحدث لحظة
+بعد التقطيع
+اللحاق بالمباشر بتسريع خفيف
+مفعّل
+يبدأ هنا
+ينتهي هنا
+إيقاف التكرار
+شاهد {n} ث فاتتك
+فاتتك {n} ث. اضغط OK لمشاهدتها.
+إيقاف وحفظ
+بدء التسجيل
+فتح المجلد
+تُسجَّل قناتك دون حد. أما القنوات الأخرى فيُحفظ منها حتى 3 دقائق، لأن Kick لا يسمح إلا بالاحتفاظ بتسجيلات قناتك.
+OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
+يتوقف التشغيل بعد {n} د
 `,
 fr: `
 Regarder ensemble
@@ -449,8 +509,6 @@ Retour
 Faites glisser pour changer la largeur
 Position
 Reculer d’une minute
-Reculer de 10 secondes
-Avancer de 10 secondes
 Avancer d’une minute
 Lecture
 Pause
@@ -626,6 +684,38 @@ Image plus nette
 Fort
 La carte graphique agrandit l'image et la rend plus nette. C'est surtout utile quand le stream est plus petit que l'écran.
 Cet appareil est trop lent pour améliorer l'image, la fonction a été désactivée
+Enregistrer
+Répéter un passage
+À regarder plus tard
+Retirer de À regarder plus tard
+Ajouté à À regarder plus tard
+Retiré de À regarder plus tard
+Vu
+Boutons de saut
+Boutons de saut : {n} s
+{n} min
+Reculer de {n} s
+Avancer de {n} s
+Zoom
+Ctrl + molette pour zoomer, glisser pour déplacer
+Revenir à l'image entière
+Proposer ce que j'ai manqué
+Reprendre au même moment
+Aller au moment le plus récent
+Après une coupure
+Rattraper le direct en douceur
+Activé
+Commence ici
+Finit ici
+Arrêter la répétition
+Voir les {n} s manquées
+Vous avez manqué {n} s. Appuyez sur OK pour les voir.
+Arrêter et enregistrer
+Démarrer l'enregistrement
+Ouvrir le dossier
+Votre propre chaîne est enregistrée sans limite. Pour les autres chaînes, 3 minutes au plus sont gardées, car Kick n'autorise à conserver que les enregistrements de sa propre chaîne.
+OK : agrandir, flèches : déplacer, Retour : terminer
+La lecture s'arrête dans {n} min
 `,
 de: `
 Gemeinsam ansehen
@@ -656,8 +746,6 @@ Zurück
 Ziehen, um die Breite zu ändern
 Position
 1 Minute zurück
-10 Sekunden zurück
-10 Sekunden vor
 1 Minute vor
 Abspielen
 Pause
@@ -833,6 +921,38 @@ Ausgewogen
 Stark
 Die Grafikkarte vergrößert und schärft das Bild. Das hilft am meisten, wenn der Stream kleiner als der Bildschirm ist.
 Dieses Gerät ist zu langsam, um das Bild zu verbessern, daher wurde es ausgeschaltet
+Aufnehmen
+Abschnitt wiederholen
+Später ansehen
+Aus „Später ansehen“ entfernen
+Zu „Später ansehen“ hinzugefügt
+Aus „Später ansehen“ entfernt
+Gesehen
+Sprungtasten
+Sprungtasten: {n} s
+{n} Min.
+{n} s zurück
+{n} s vor
+Zoom
+Strg + Mausrad zum Zoomen, Ziehen zum Bewegen
+Zurück zum ganzen Bild
+Verpasstes anbieten
+Am selben Moment weitermachen
+Zum neuesten Moment springen
+Nach einem Ruckler
+Sanft zum Live-Moment aufholen
+Ein
+Beginnt hier
+Endet hier
+Wiederholung beenden
+Verpasste {n} s ansehen
+Du hast {n} s verpasst. Drücke OK, um sie anzusehen.
+Beenden und speichern
+Aufnahme starten
+Ordner öffnen
+Dein eigener Kanal wird unbegrenzt aufgenommen. Von anderen Kanälen werden bis zu 3 Minuten gespeichert, weil Kick nur Aufnahmen des eigenen Kanals erlaubt.
+OK: größer, Pfeile: bewegen, Zurück: fertig
+Die Wiedergabe endet in {n} Min.
 `,
 es: `
 Ver juntos
@@ -863,8 +983,6 @@ Atrás
 Arrastra para cambiar el ancho
 Posición
 1 minuto atrás
-10 segundos atrás
-10 segundos adelante
 1 minuto adelante
 Reproducir
 Pausa
@@ -1040,6 +1158,38 @@ Equilibrado
 Fuerte
 La tarjeta gráfica amplía la imagen y la hace más nítida. Ayuda más cuando el directo es más pequeño que la pantalla.
 Este dispositivo es demasiado lento para mejorar la imagen, así que se ha desactivado
+Grabar
+Repetir una parte
+Ver más tarde
+Quitar de Ver más tarde
+Añadido a Ver más tarde
+Quitado de Ver más tarde
+Visto
+Botones de salto
+Botones de salto: {n} s
+{n} min
+Retroceder {n} s
+Avanzar {n} s
+Zoom
+Ctrl + rueda para ampliar, arrastra para mover
+Volver a la imagen completa
+Ofrecer lo que me perdí
+Seguir desde el mismo momento
+Ir al momento más reciente
+Después de un corte
+Alcanzar el directo suavemente
+Sí
+Empieza aquí
+Termina aquí
+Dejar de repetir
+Ver los {n} s que te perdiste
+Te perdiste {n} s. Pulsa OK para verlos.
+Parar y guardar
+Empezar a grabar
+Abrir la carpeta
+Tu propio canal se graba sin límite. De otros canales se guardan hasta 3 minutos, porque Kick solo permite conservar grabaciones de tu propio canal.
+OK: ampliar, flechas: mover, Atrás: terminar
+La reproducción se detiene en {n} min
 `,
 it: `
 Guarda insieme
@@ -1070,8 +1220,6 @@ Indietro
 Trascina per cambiare la larghezza
 Posizione
 Indietro di 1 minuto
-Indietro di 10 secondi
-Avanti di 10 secondi
 Avanti di 1 minuto
 Riproduci
 Pausa
@@ -1247,6 +1395,38 @@ Bilanciato
 Forte
 La scheda grafica ingrandisce l'immagine e la rende più nitida. Aiuta di più quando la diretta è più piccola dello schermo.
 Questo dispositivo è troppo lento per migliorare l'immagine, quindi è stato disattivato
+Registra
+Ripeti una parte
+Guarda più tardi
+Rimuovi da Guarda più tardi
+Aggiunto a Guarda più tardi
+Rimosso da Guarda più tardi
+Visto
+Pulsanti di salto
+Pulsanti di salto: {n} s
+{n} min
+Indietro di {n} s
+Avanti di {n} s
+Zoom
+Ctrl + rotellina per ingrandire, trascina per spostare
+Torna all'immagine intera
+Proponi ciò che ho perso
+Continua dallo stesso momento
+Vai al momento più recente
+Dopo un'interruzione
+Recupera la diretta con dolcezza
+Attivo
+Inizia qui
+Finisce qui
+Smetti di ripetere
+Guarda i {n} s persi
+Hai perso {n} s. Premi OK per guardarli.
+Ferma e salva
+Inizia a registrare
+Apri la cartella
+Il tuo canale viene registrato senza limiti. Degli altri canali si salvano al massimo 3 minuti, perché Kick permette di conservare solo le registrazioni del proprio canale.
+OK: ingrandisci, frecce: sposta, Indietro: fine
+La riproduzione si ferma tra {n} min
 `,
 'pt-BR': `
 Assistir juntos
@@ -1277,8 +1457,6 @@ Voltar
 Arraste para mudar a largura
 Posição
 Voltar 1 minuto
-Voltar 10 segundos
-Avançar 10 segundos
 Avançar 1 minuto
 Reproduzir
 Pausar
@@ -1454,6 +1632,38 @@ Equilibrado
 Forte
 A placa de vídeo amplia a imagem e a deixa mais nítida. Ajuda mais quando a transmissão é menor que a tela.
 Este dispositivo é lento demais para melhorar a imagem, então o recurso foi desligado
+Gravar
+Repetir uma parte
+Assistir mais tarde
+Remover de Assistir mais tarde
+Adicionado a Assistir mais tarde
+Removido de Assistir mais tarde
+Assistido
+Botões de salto
+Botões de salto: {n} s
+{n} min
+Voltar {n} s
+Avançar {n} s
+Zoom
+Ctrl + roda para ampliar, arraste para mover
+Voltar à imagem inteira
+Oferecer o que perdi
+Continuar do mesmo momento
+Ir para o momento mais recente
+Depois de um travamento
+Alcançar o ao vivo suavemente
+Ligado
+Começa aqui
+Termina aqui
+Parar de repetir
+Ver os {n} s que você perdeu
+Você perdeu {n} s. Aperte OK para ver.
+Parar e salvar
+Começar a gravar
+Abrir a pasta
+Seu próprio canal é gravado sem limite. De outros canais são salvos até 3 minutos, porque o Kick só permite guardar gravações do próprio canal.
+OK: ampliar, setas: mover, Voltar: concluir
+A reprodução para em {n} min
 `,
 ru: `
 Смотреть вместе
@@ -1484,8 +1694,6 @@ ru: `
 Потяните, чтобы изменить ширину
 Позиция
 На минуту назад
-На 10 секунд назад
-На 10 секунд вперёд
 На минуту вперёд
 Воспроизвести
 Пауза
@@ -1661,6 +1869,38 @@ Kick ответил ошибкой {n}
 Сильно
 Видеокарта увеличивает картинку и делает её чётче. Заметнее всего, когда разрешение трансляции ниже, чем у экрана.
 Это устройство слишком медленное для улучшения картинки, поэтому функция выключена
+Запись
+Повторять отрывок
+Посмотреть позже
+Убрать из «Посмотреть позже»
+Добавлено в «Посмотреть позже»
+Убрано из «Посмотреть позже»
+Просмотрено
+Кнопки перемотки
+Кнопки перемотки: {n} с
+{n} мин
+Назад на {n} с
+Вперёд на {n} с
+Масштаб
+Ctrl + колесо — масштаб, перетаскивание — сдвиг
+Вернуть всю картинку
+Предложить пропущенное
+Продолжить с того же момента
+Перейти к самому новому моменту
+После зависания
+Плавно догонять эфир
+Вкл.
+Начать здесь
+Закончить здесь
+Прекратить повтор
+Посмотреть пропущенные {n} с
+Вы пропустили {n} с. Нажмите OK, чтобы посмотреть.
+Остановить и сохранить
+Начать запись
+Открыть папку
+Ваш канал записывается без ограничений. С других каналов сохраняется до 3 минут, потому что Kick разрешает хранить записи только своего канала.
+OK: крупнее, стрелки: сдвиг, Назад: готово
+Воспроизведение остановится через {n} мин
 `,
 pl: `
 Oglądaj razem
@@ -1691,8 +1931,6 @@ Wstecz
 Przeciągnij, aby zmienić szerokość
 Pozycja
 Minutę wstecz
-10 sekund wstecz
-10 sekund naprzód
 Minutę naprzód
 Odtwórz
 Pauza
@@ -1868,6 +2106,38 @@ Zrównoważony
 Mocny
 Karta graficzna powiększa i wyostrza obraz. Pomaga najbardziej, gdy transmisja jest mniejsza niż ekran.
 To urządzenie jest zbyt wolne, aby poprawić obraz, więc funkcja została wyłączona
+Nagraj
+Powtarzaj fragment
+Do obejrzenia
+Usuń z Do obejrzenia
+Dodano do Do obejrzenia
+Usunięto z Do obejrzenia
+Obejrzane
+Przyciski przeskoku
+Przyciski przeskoku: {n} s
+{n} min
+Cofnij o {n} s
+Do przodu o {n} s
+Powiększenie
+Ctrl + kółko powiększa, przeciąganie przesuwa
+Wróć do całego obrazu
+Zaproponuj to, co mnie ominęło
+Kontynuuj od tego samego momentu
+Przejdź do najnowszego momentu
+Po zacięciu
+Łagodnie doganiaj transmisję
+Wł.
+Zaczyna się tutaj
+Kończy się tutaj
+Przestań powtarzać
+Obejrzyj pominięte {n} s
+Ominęło Cię {n} s. Naciśnij OK, aby obejrzeć.
+Zatrzymaj i zapisz
+Zacznij nagrywać
+Otwórz folder
+Twój kanał jest nagrywany bez ograniczeń. Z innych kanałów zapisywane są najwyżej 3 minuty, ponieważ Kick pozwala przechowywać nagrania tylko własnego kanału.
+OK: większe, strzałki: przesuń, Wstecz: gotowe
+Odtwarzanie zatrzyma się za {n} min
 `,
 tr: `
 Birlikte izle
@@ -1898,8 +2168,6 @@ Geri
 Genişliği değiştirmek için sürükle
 Konum
 1 dakika geri
-10 saniye geri
-10 saniye ileri
 1 dakika ileri
 Oynat
 Duraklat
@@ -2075,6 +2343,38 @@ Dengeli
 Güçlü
 Ekran kartı görüntüyü büyütür ve keskinleştirir. En çok yayın ekrandan küçük olduğunda işe yarar.
 Bu cihaz görüntüyü iyileştirmek için çok yavaş, bu yüzden kapatıldı
+Kaydet
+Bir bölümü tekrarla
+Daha sonra izle
+Daha sonra izle listesinden çıkar
+Daha sonra izle listesine eklendi
+Daha sonra izle listesinden çıkarıldı
+İzlendi
+Atlama düğmeleri
+Atlama düğmeleri: {n} sn
+{n} dk
+{n} sn geri
+{n} sn ileri
+Yakınlaştır
+Yakınlaştırmak için Ctrl + tekerlek, taşımak için sürükle
+Tüm görüntüye dön
+Kaçırdığımı öner
+Aynı andan devam et
+En yeni ana git
+Takılmadan sonra
+Canlı yayına yavaşça yetiş
+Açık
+Burada başlar
+Burada biter
+Tekrarı durdur
+Kaçırdığın {n} sn'yi izle
+{n} sn kaçırdın. İzlemek için OK'a bas.
+Durdur ve kaydet
+Kaydı başlat
+Klasörü aç
+Kendi kanalın sınırsız kaydedilir. Diğer kanallardan en fazla 3 dakika saklanır, çünkü Kick yalnızca kendi kanalının kayıtlarını saklamaya izin verir.
+OK: büyüt, oklar: taşı, Geri: bitti
+Oynatma {n} dk sonra durur
 `,
 gl: `
 Ver xuntos
@@ -2105,8 +2405,6 @@ Atrás
 Arrastra para cambiar o ancho
 Posición
 1 minuto atrás
-10 segundos atrás
-10 segundos adiante
 1 minuto adiante
 Reproducir
 Pausa
@@ -2282,6 +2580,38 @@ Equilibrado
 Forte
 A tarxeta gráfica amplía a imaxe e faina máis nítida. Axuda máis cando o directo é máis pequeno ca a pantalla.
 Este dispositivo é lento de máis para mellorar a imaxe, así que se desactivou
+Gravar
+Repetir unha parte
+Ver máis tarde
+Quitar de Ver máis tarde
+Engadido a Ver máis tarde
+Quitado de Ver máis tarde
+Visto
+Botóns de salto
+Botóns de salto: {n} s
+{n} min
+Retroceder {n} s
+Avanzar {n} s
+Zoom
+Ctrl + roda para ampliar, arrastra para mover
+Volver á imaxe completa
+Ofrecer o que perdín
+Seguir desde o mesmo momento
+Ir ao momento máis recente
+Despois dun corte
+Alcanzar o directo suavemente
+Si
+Comeza aquí
+Remata aquí
+Deixar de repetir
+Ver os {n} s que perdiches
+Perdiches {n} s. Preme OK para velos.
+Parar e gardar
+Comezar a gravar
+Abrir o cartafol
+A túa propia canle grávase sen límite. Doutras canles gárdanse ata 3 minutos, porque Kick só permite conservar gravacións da propia canle.
+OK: ampliar, frechas: mover, Atrás: rematar
+A reprodución detense en {n} min
 `,
 id: `
 Tonton bersama
@@ -2312,8 +2642,6 @@ Kembali
 Seret untuk mengubah lebar
 Posisi
 Mundur 1 menit
-Mundur 10 detik
-Maju 10 detik
 Maju 1 menit
 Putar
 Jeda
@@ -2489,6 +2817,38 @@ Seimbang
 Kuat
 Kartu grafis memperbesar dan mempertajam gambar. Paling membantu saat siaran lebih kecil dari layar.
 Perangkat ini terlalu lambat untuk memperbaiki gambar, jadi fitur ini dimatikan
+Rekam
+Ulangi satu bagian
+Tonton nanti
+Hapus dari Tonton nanti
+Ditambahkan ke Tonton nanti
+Dihapus dari Tonton nanti
+Sudah ditonton
+Tombol lompat
+Tombol lompat: {n} dtk
+{n} mnt
+Mundur {n} dtk
+Maju {n} dtk
+Zoom
+Ctrl + roda untuk memperbesar, seret untuk menggeser
+Kembali ke gambar utuh
+Tawarkan yang terlewat
+Lanjutkan dari momen yang sama
+Ke momen terbaru
+Setelah tersendat
+Kejar siaran langsung perlahan
+Aktif
+Mulai di sini
+Berakhir di sini
+Berhenti mengulang
+Tonton {n} dtk yang terlewat
+Kamu melewatkan {n} dtk. Tekan OK untuk menontonnya.
+Berhenti dan simpan
+Mulai merekam
+Buka folder
+Channel milikmu direkam tanpa batas. Dari channel lain disimpan paling lama 3 menit, karena Kick hanya mengizinkan menyimpan rekaman channel sendiri.
+OK: perbesar, panah: geser, Kembali: selesai
+Pemutaran berhenti dalam {n} mnt
 `,
 ja: `
 同時視聴
@@ -2519,8 +2879,6 @@ ja: `
 ドラッグで幅を変更
 位置
 1分戻る
-10秒戻る
-10秒進む
 1分進む
 再生
 一時停止
@@ -2696,6 +3054,38 @@ OKでメニューを表示
 強
 グラフィックカードが映像を拡大し、くっきりさせます。配信の解像度が画面より低いときに最も効果があります。
 この端末では画質の向上が追いつかないため、オフにしました
+録画
+区間を繰り返す
+後で見る
+「後で見る」から削除
+「後で見る」に追加しました
+「後で見る」から削除しました
+視聴済み
+スキップボタン
+スキップボタン: {n}秒
+{n}分
+{n}秒戻る
+{n}秒進む
+ズーム
+Ctrl + ホイールで拡大、ドラッグで移動
+全体表示に戻す
+見逃した部分を提案する
+同じ場面から続ける
+最新の場面へ移動する
+途切れた後
+ゆるやかにライブへ追いつく
+オン
+ここから開始
+ここで終了
+繰り返しをやめる
+見逃した{n}秒を見る
+{n}秒見逃しました。OKを押すと見られます。
+停止して保存
+録画を開始
+フォルダーを開く
+自分のチャンネルは無制限に録画できます。Kickで保存が認められているのは自分のチャンネルの録画だけなので、他のチャンネルは最長3分まで保存します。
+OK: 拡大、矢印: 移動、戻る: 完了
+{n}分後に再生を停止します
 `,
 'zh-CN': `
 同步观看
@@ -2726,8 +3116,6 @@ Kick 上没有他们同时直播的录像。
 拖动以改变宽度
 位置
 后退 1 分钟
-后退 10 秒
-前进 10 秒
 前进 1 分钟
 播放
 暂停
@@ -2903,6 +3291,38 @@ Kick 返回错误 {n}
 强
 显卡会放大并锐化画面。当直播分辨率低于屏幕时效果最明显。
 此设备太慢，无法改善画面，因此已关闭
+录制
+重复片段
+稍后观看
+从稍后观看中移除
+已添加到稍后观看
+已从稍后观看中移除
+已看过
+跳转按钮
+跳转按钮：{n} 秒
+{n} 分钟
+后退 {n} 秒
+前进 {n} 秒
+放大画面
+Ctrl + 滚轮缩放，拖动可移动
+恢复完整画面
+提示我错过的内容
+从同一时刻继续
+跳到最新时刻
+卡顿之后
+平缓追上直播
+开
+从这里开始
+到这里结束
+停止重复
+观看错过的 {n} 秒
+你错过了 {n} 秒。按 OK 观看。
+停止并保存
+开始录制
+打开文件夹
+你自己的频道可无限录制。其他频道最多保存 3 分钟，因为 Kick 只允许保留自己频道的录像。
+OK：放大，方向键：移动，返回：完成
+{n} 分钟后停止播放
 `,
 'zh-TW': `
 同步觀看
@@ -2933,8 +3353,6 @@ Kick 上沒有他們同時直播的錄影。
 拖曳以改變寬度
 位置
 倒退 1 分鐘
-倒退 10 秒
-前進 10 秒
 前進 1 分鐘
 播放
 暫停
@@ -3110,6 +3528,38 @@ Kick 傳回錯誤 {n}
 強
 顯示卡會放大並銳化畫面。當直播解析度低於螢幕時效果最明顯。
 此裝置太慢，無法改善畫面，因此已關閉
+錄製
+重複片段
+稍後觀看
+從稍後觀看中移除
+已加入稍後觀看
+已從稍後觀看中移除
+已看過
+跳轉按鈕
+跳轉按鈕：{n} 秒
+{n} 分鐘
+後退 {n} 秒
+前進 {n} 秒
+放大畫面
+Ctrl + 滾輪縮放，拖曳可移動
+恢復完整畫面
+提示我錯過的內容
+從同一時刻繼續
+跳到最新時刻
+卡頓之後
+平緩追上直播
+開
+從這裡開始
+到這裡結束
+停止重複
+觀看錯過的 {n} 秒
+你錯過了 {n} 秒。按 OK 觀看。
+停止並儲存
+開始錄製
+開啟資料夾
+你自己的頻道可無限錄製。其他頻道最多儲存 3 分鐘，因為 Kick 只允許保留自己頻道的錄影。
+OK：放大，方向鍵：移動，返回：完成
+{n} 分鐘後停止播放
 `,
 };
 
