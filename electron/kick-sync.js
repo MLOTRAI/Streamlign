@@ -3,6 +3,7 @@
 // small clock differences from the sound, and saves chosen parts. Everything runs on true (wall-clock) time.
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { Worker } = require('worker_threads');
@@ -24,12 +25,13 @@ function findFfmpeg() {
   return names.find((p) => p && fs.existsSync(p)) || null;
 }
 
-function ffmpeg(args, { onLine, collect } = {}) {
+function ffmpeg(args, { onLine, collect, calm } = {}) {
   const exe = findFfmpeg();
   if (!exe) return Promise.reject(new Error(T('This needs ffmpeg, which was not found on this device.')));
   return new Promise((ok, no) => {
     const p = spawn(exe, ['-hide_banner', '-nostdin', '-loglevel', 'error', ...args], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     running.add(p);
+    if (calm) try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (_) {}      // what is being watched comes first
     const parts = [];
     let err = '';
     p.stdout.on('data', (d) => (collect ? parts.push(d) : onLine?.(String(d))));
@@ -182,6 +184,13 @@ async function open({ streams }) {
   let why = null;
   const all = await Promise.all(streams.map(async (s) => {
     // Kick can list a recording that it no longer serves; the rest should still play
+    // recordings that came with a link were never listed here: their channel tells the rest (the chat needs it)
+    const unknown = () => s.videos.filter((id) => !kick.store.videos[kick.parseLink(id)]?.channel_id);
+    if (unknown().length) await kick.videosOf(s.login).catch(() => {});
+    if (unknown().length) {            // no longer in the list of the channel
+      const c = await kick.channel(s.login, 600000);
+      for (const id of unknown()) kick.store.videos[kick.parseLink(`https://kick.com/${s.login}/videos/${kick.parseLink(id)}`)].channel_id = String(c.id);
+    }
     const parts = (await Promise.all(s.videos.map((id) => kick.recording(id).catch((e) => { missing.push(s.login); why = e; return null; })))).filter(Boolean);
     if (!parts.length) return null;
     const segs = parts.flatMap((r) => (r.spans.length ? r.spans : [{ file: 0, wall: r.start_ms, length: r.duration_secs }]).map((x, i, a) => ({
@@ -303,6 +312,49 @@ async function download(a) {
   return files.map((f) => path.basename(f));
 }
 
+// ---------------------------------------------------------------- one video with every stream in it
+
+// where each picture goes: next to each other (two rows from three on) or one above the other
+function grid(n, stacked, height) {
+  const cols = stacked ? 1 : n < 3 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols);
+  const h = Math.floor(Math.min(height || 1080, 2160 / rows, (3840 / cols) * (9 / 16)) / 4) * 4, w = Math.round((h * 16) / 9 / 4) * 4;
+  const cells = Array.from({ length: n }, (_, i) => { const r = Math.floor(i / cols), left = n - r * cols; return { x: (i % cols) * w + (left < cols ? ((cols - left) * w) / 2 : 0), y: r * h }; });
+  const W = cols * w, H = rows * h;
+  return { w, h, W, H, cells, fps: W * H > 2600 * 1440 ? 30 : 60 };
+}
+
+// a.sound: number of the stream that is heard, or -1 for all of them
+async function sideBySide(a) {
+  const seconds = (a.to - a.from) / 1000;
+  if (seconds > 1805) throw new Error(T('One video for all can be up to {n} minutes long', { n: 30 }));
+  const parts = [];
+  for (const [i, s] of a.streams.entries()) for (const p of await plan({ ...a, streams: [s] })) parts.push({ ...p, i });
+  const on = [...new Set(parts.map((p) => p.i))];
+  if (on.length < 2) throw new Error(T('At least two streams must be on air at this moment'));
+  const g = grid(on.length, a.stacked, a.height), free = fs.statfsSync(a.folder);
+  if (free.bavail * free.bsize < (seconds * g.W * g.H * g.fps * 0.12) / 8) throw new Error(T('Not enough free space on this disk'));
+  const heard = parts.map((p, k) => k).filter((k) => a.sound === -1 || parts[k].i === (on.includes(a.sound) ? a.sound : on[0]));
+  const chain = [`color=black:s=${g.W}x${g.H}:r=${g.fps}:d=${seconds.toFixed(3)}[c0]`];
+  parts.forEach((p, k) => {
+    const c = g.cells[on.indexOf(p.i)];
+    chain.push(`[${k}:v:0]setpts=PTS+${p.late.toFixed(3)}/TB,fps=${g.fps},scale=${g.w}:${g.h}:force_original_aspect_ratio=decrease,pad=${g.w}:${g.h}:-1:-1,setsar=1[v${k}]`, `[c${k}][v${k}]overlay=${c.x}:${c.y}:eof_action=pass[c${k + 1}]`);
+  });
+  for (const k of heard) chain.push(`[${k}:a:0]aresample=48000:async=1000:first_pts=0,aformat=channel_layouts=stereo,adelay=${Math.round(parts[k].late * 1000)}:all=1[a${k}]`);
+  chain.push(`${heard.map((k) => `[a${k}]`).join('')}amix=inputs=${heard.length}:duration=longest:normalize=0,alimiter=limit=0.95,apad[a]`);
+  const base = `${on.map((i) => a.streams[i].name).join(' + ')} ${a.label}`.replace(/[<>:"/\\|?*]/g, '.').slice(0, 150);
+  let out = path.join(a.folder, base + '.mp4');
+  for (let k = 2; fs.existsSync(out); k++) out = path.join(a.folder, `${base} (${k}).mp4`);
+  const part = out + '.part';
+  try {
+    await ffmpeg(['-y', '-progress', 'pipe:1', ...parts.flatMap((p) => ['-ss', p.file.toFixed(3), '-t', p.seconds.toFixed(3), '-i', p.url]), '-filter_complex', chain.join(';'), '-map', `[c${parts.length}]`, '-map', '[a]', '-t', seconds.toFixed(3),
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', part], {
+      calm: true,
+      onLine: (t) => { const m = [...t.matchAll(/out_time_us=(\d+)/g)].pop(); if (m) emit({ target: 'main', event: 'sync-progress', payload: { share: Math.min(1, Number(m[1]) / 1e6 / seconds) } }); } });
+    fs.renameSync(part, out);
+  } finally { try { fs.rmSync(part, { force: true }); } catch (_) {} }
+  return [path.basename(out)];
+}
+
 // ---------------------------------------------------------------- saving a clip
 
 // Kick keeps each clip in one quality. Smaller ones are made here, when ffmpeg is on this device.
@@ -361,7 +413,7 @@ const cancel = async () => { for (const p of running) { p.cancelled = true; p.ki
 
 module.exports = {
   saveClipTo, clipParts, findFfmpeg, ffmpeg,
-  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
+  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_side_by_side: sideBySide, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
   start(o) { port = o.port; emit = o.emitEvent; },
   stop: cancel,
 };

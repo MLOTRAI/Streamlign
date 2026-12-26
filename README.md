@@ -23,6 +23,7 @@ When friends play together and each of them streams it, Streamlign finds the rec
 - **Record** a live stream while watching it (Windows): your own channel without a limit, up to 3 minutes of others.
 - **Clearer picture:** the graphics card enlarges and sharpens low-quality streams.
 - **More in the chat:** search the whole chat of a recording and jump to the message, emotes of 7TV, BetterTTV and FrankerFaceZ, repeated messages merged, emotes without movement, messages read aloud. On Windows also: translate a message, private notes about people, ready messages, previews of links and Arabic fonts.
+- **Together, further:** jump to the moment when every chat went wild at once, let the sound go by itself to whoever gets loud, share a link that opens all streams at the same moment, and save one video with every view side by side or one above the other (Windows, needs ffmpeg).
 - **Finding and following:** clips by date, length or views; a notice when two channels you follow are live together; Kick links open in the program (`streamlign:` links, a bookmark button for your browser, links you copied). On the TV the lists renew themselves and it can tell you when a followed channel goes live, also while the app is closed.
 - **Computer and TV:** move follows, videos kept for later and settings between both with a code shown on the TV. It goes straight from one to the other inside your home network, not encrypted, and never contains your Kick account.
 - **Clips** play one after another, and can be saved in the quality you choose (Windows).
@@ -33,7 +34,8 @@ When friends play together and each of them streams it, Streamlign finds the rec
 |---|:-:|:-:|
 | Live streams, recordings, chats, layouts, shared streams | ✓ | ✓ |
 | Fine sync by comparing the sound | ✓ (needs [ffmpeg](https://ffmpeg.org)) | by hand |
-| Save a clip of every stream | ✓ (needs ffmpeg) | – |
+| Save a clip of every stream, or one video with all views | ✓ (needs ffmpeg) | – |
+| Copy a link to a shared moment | ✓ | opens them |
 | Signing in and writing in chat | ✓ | – |
 
 ## Install

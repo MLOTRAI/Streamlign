@@ -71,7 +71,8 @@
 .sy-fine b { min-width: 74px; text-align: center; font-variant-numeric: tabular-nums; }
 .sy-fine .sy-input { flex: 1; width: auto; }
 .sy-form { display: grid; gap: 10px; }
-.sy-form label { display: grid; grid-template-columns: 80px 1fr; align-items: center; }
+.sy-form label { display: grid; grid-template-columns: 96px 1fr; align-items: center; }
+.sy-form label[hidden], .sy-more button[hidden] { display: none; }
 .sy-where { display: flex; gap: 10px; align-items: center; justify-content: space-between; overflow-wrap: anywhere; }
 .sy-form progress { width: 100%; accent-color: var(--accent); }
 .sy-info { margin: 0; overflow-wrap: anywhere; }

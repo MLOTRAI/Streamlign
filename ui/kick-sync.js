@@ -5,6 +5,8 @@ import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHA
 
 import { searchPanel, speak, hush } from './kick-chat.js';
 import { OverChat, overPanel, peakRow, readPeaks, pref, setPref, levelFor, lowest } from './kick-extra.js';
+import { writeTogether } from './kick-find.js';
+import { Loudest } from './kick-loudest.js';
 import { Zoom, STEPS, step, setStep, after, loopPanel } from './kick-watch.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel } from './kick-upscale.js';
 import { T as tr } from './strings.js';
@@ -208,7 +210,7 @@ class Deck {
 
 let player = null;
 
-// at: {id, file} starts at that second of that recording, 'now' at the newest moment of live streams
+// at: {id, file} starts at that second of that recording, {T, adjust} at that true time with those corrections by name, 'now' at the newest moment of live streams
 export async function openPlayer(streams, at = null) {
   player?.close();
   player = null;
@@ -249,15 +251,18 @@ class Player {
     this.loud = saved.loud ?? 100;
     this.decks.forEach((d, i) => { d.adjust = saved.adjust?.[i] || 0; d.volume = saved.volumes?.[i] ?? pref(d.info.login).volume ?? 100; });
     this.aligned = Boolean(saved.adjust);
+    if (at?.adjust) { this.decks.forEach((d) => { d.adjust = at.adjust[d.info.login] || 0; }); this.aligned = true; }
     this.draw();
     const deck = at?.id && this.decks.find((d) => d.segs.some((s) => s.id === at.id));
     const seg = deck?.segs.findLast((s) => s.id === at.id && s.file <= at.file + 1);
-    if (seg) { const T = seg.wall + (at.file - seg.file) * 1000 - deck.adjust; if (this.from > T) this.from = null; this.seek(T); }
+    if (at?.T) { if (this.from > at.T) this.from = null; this.seek(at.T); }
+    else if (seg) { const T = seg.wall + (at.file - seg.file) * 1000 - deck.adjust; if (this.from > T) this.from = null; this.seek(T); }
     else this.seek(at === 'now' ? this.end - 30000 : at?.back ? Date.now() - at.back * 1000 : at !== 'start' && saved.at && saved.at < this.end - 20000 ? saved.at : this.firstTogether());
     this.timer = setInterval(() => this.tick(), 80);
     this.play(true);
     this.resize = new ResizeObserver(() => this.arrange());
     this.resize.observe(this.wall);
+    if (saved.auto && this.decks.length > 1) this.automatic(true);
     if (!this.aligned) setTimeout(() => !this.closed && this.align(true), 2500);
   }
 
@@ -284,8 +289,8 @@ class Player {
           <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
-            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
-            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
+            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="best">${tr('Strongest shared moment')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
+            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
       </div></div>`;
@@ -304,6 +309,8 @@ class Player {
     q('.sy-loud').oninput = (e) => { this.loud = Number(e.target.value); this.sound(); this.keep(); };
     this.decks.forEach((d, i) => q('.sy-ears').append(this.button(d.info.name, () => this.listen(i), String(i + 1))));
     q('.sy-ears').append(this.button(tr('All sounds'), () => this.listen(-1), '0'));
+    if (this.decks.length > 1) { const b = this.button(tr('Loudest'), () => this.automatic(!this.loudest), 'A'); b.title = `${tr('Goes by itself to the stream that gets loud')} (A)`; b.dataset.auto = ''; b.setAttribute('aria-pressed', 'false'); q('.sy-ears').append(b); }
+    if (this.decks.length < 2) root.querySelectorAll('[data-do="best"], [data-do="share"]').forEach((b) => { b.hidden = true; });
     for (const [id, name] of [['grid', 'Grid'], ['big', 'One large'], ['one', 'One only'], ...(this.decks.length > 1 ? WITH_CHATS : [])]) { const b = this.button(tr(name), () => this.setLayout(id)); b.dataset.view = id; if (LAYOUT_ICONS[id]) { b.innerHTML = LAYOUT_ICONS[id]; b.title = tr(name); b.setAttribute('aria-label', tr(name)); } q('.sy-views').append(b); }
     const where = el(`<select class="pro-select small" aria-label="${tr('Chat position')}" title="${tr('Chat position')}"><option value="left">${tr('Chat on the left')}</option><option value="right">${tr('Chat on the right')}</option><option value="bottom">${tr('Chat below')}</option></select>`);
     where.value = this.chatPlace = localStorage.getItem('rafiq_sync_chat_place') || (pageDir() === 'rtl' ? 'left' : 'right');
@@ -317,7 +324,7 @@ class Player {
       sleep: () => rafiq.sleepDialog(),
       zoom: () => { const z = this.zoomed(); if (rafiq.zoomMode) { rafiq.zoomMode(z); return; } z.next(); showToast(`${tr('Zoom')}: ${z.k}× · ${tr('Ctrl + wheel to zoom, drag to move')}`); }, back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
       from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full(),
-      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
+      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), best: () => this.best(), share: () => this.share(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
       clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
     this.showClear();
     this.showStep();
@@ -434,6 +441,7 @@ class Player {
       }
     }
     this.worst = worst;
+    if (this.loudest && this.playing && !this.held) { const i = this.wires.pick(this.ear, performance.now()); if (i !== this.ear) this.hear(i); }
     this.decks.forEach((d, i) => {
       const p = places[i];
       d.off.hidden = Boolean(p.seg) && !d.trouble;
@@ -509,6 +517,8 @@ class Player {
     g.fillStyle = '#f2c14e';
     for (const m of this.marks) if (m.at >= this.start) { g.beginPath(); g.arc(x(m.at), 4.5, 3.5, 0, 7); g.fill(); }
     for (const p of this.peakList) if (p.at >= this.start) { g.fillStyle = COLORS[p.deck.i]; g.beginPath(); g.moveTo(x(p.at) - 4, 0); g.lineTo(x(p.at) + 4, 0); g.lineTo(x(p.at), 7.5); g.fill(); }
+    g.fillStyle = '#fff';
+    for (const m of this.moments || []) if (m.at >= this.start) { const X = x(m.at); g.beginPath(); g.moveTo(X, 0); g.lineTo(X + 5, 6); g.lineTo(X, 12); g.lineTo(X - 5, 6); g.fill(); }
     g.fillStyle = getComputedStyle(this.line).color;
     g.fillRect(x(this.ghost ?? this.T) - 1, 0, 2, r.height);
   }
@@ -566,6 +576,28 @@ class Player {
 
   listen(i) {
     if (i >= this.decks.length) return;
+    if (this.loudest) this.automatic(false);
+    this.hear(i);
+  }
+
+  // hears, and shows large, whoever gets loud
+  async automatic(on) {
+    const b = root.querySelector('[data-auto]');
+    if (on) {
+      this.wires ||= new Loudest(this.decks);
+      const ok = await this.wires.open();
+      if (this.closed) return;
+      if (!ok) { showToast(tr('Something went wrong')); return; }
+      if (this.ear === -1) this.hear(0);
+    }
+    this.loudest = on;
+    b?.classList.toggle('on', on);
+    b?.setAttribute('aria-pressed', on);
+    this.sound();
+    this.keep();
+  }
+
+  hear(i) {
     this.ear = i;
     if (i >= 0 && this.layout !== 'grid' && !this.onWall) { this.big = i; this.arrange(); }
     this.sound();
@@ -575,12 +607,12 @@ class Player {
   sound() {
     this.decks.forEach((d, i) => {
       const on = this.ear === i || this.ear === -1;
-      d.video.muted = !on;
-      d.video.volume = (this.loud / 100) * (d.volume / 100);
+      const v = (this.loud / 100) * (d.volume / 100);
+      if (this.wires?.ready) { d.video.muted = false; d.video.volume = 1; this.wires.set(i, on ? v : 0); } else { d.video.muted = !on; d.video.volume = v; }
       d.box.classList.toggle('sy-heard', on);
       d.box.querySelector('.sy-ear').textContent = on ? tr('Listening') : '';
     });
-    root.querySelectorAll('.sy-ears button').forEach((b, i) => b.classList.toggle('on', i === (this.ear === -1 ? this.decks.length : this.ear)));
+    root.querySelectorAll('.sy-ears button:not([data-auto])').forEach((b, i) => b.classList.toggle('on', i === (this.ear === -1 ? this.decks.length : this.ear)));
   }
 
   // ---- matching
@@ -730,6 +762,44 @@ class Player {
     } catch (e) { if (body.isConnected) box.innerHTML = `<p>${esc(plain(e))}</p>`; }
   }
 
+  // Goes to the moment in which all chats were busiest at once; asked again, to the next one.
+  async best() {
+    if (this.reading) return;
+    const step = () => {
+      const n = this.moments.length;
+      if (!n) return showToast(tr('No moment was strong in all the chats at once'));
+      this.turn = ((this.turn ?? -1) + 1) % n;
+      const m = this.moments[this.turn];
+      if (this.from && m.at < this.from) this.from = null;
+      this.seek(m.at);
+      showToast(`${tr('Shared moment {i} of {n}', { i: this.turn + 1, n })} · ${this.decks.map((d, i) => (m.levels[i] ? `${d.info.name} ×${m.levels[i]}` : '')).filter(Boolean).join(' · ')}`);
+    };
+    const now = this.decks.map((d) => d.adjust).join();
+    if (this.moments && this.momentsFor === now) return step();
+    this.reading = true;
+    const ids = this.decks.map((d) => [...new Set(d.segs.map((s) => s.id))]), text = tr('Reading the chats…');
+    this.note = text;
+    showToast(text);
+    const timer = setInterval(async () => { const s = await invoke('chat_peaks_share', { ids: ids.flat() }).catch(() => 0); if (this.reading) this.note = `${text} ${Math.round(s * 100)}%`; }, 700);
+    try {
+      const list = await invoke('shared_peaks', { streams: this.decks.map((d, i) => ({ adjust: d.adjust, ids: ids[i] })) });
+      if (this.closed) return;
+      this.moments = list;
+      this.momentsFor = now;
+      this.turn = null;
+      this.paint();
+      step();
+    } catch (e) { if (!this.closed) showToast(plain(e)); } finally { clearInterval(timer); this.reading = false; this.note = ''; }
+  }
+
+  async share() {
+    const T = this.T, deck = [this.decks[this.ear], ...this.decks].find((d) => d?.at(T).seg) || this.decks[0], id = deck.at(T).seg?.id || deck.segs[0].id;
+    const text = writeTogether({ at: T, first: { login: deck.info.login, id }, streams: this.decks.map((d) => ({ login: d.info.login, adjust: this.aligned ? d.adjust : null, videos: [...new Set(d.segs.map((s) => s.id))] })) });
+    await invoke('copy_to_clipboard', { text });
+    showToast(tr('Link copied. In Streamlign it opens all the streams at this moment; elsewhere it opens the recording on Kick.'));
+    return text;
+  }
+
   words() {
     const parts = this.decks.map((d) => ({ d, p: d.at(this.T) })).filter((x) => x.p.seg).map(({ d, p }) => ({ id: p.seg.id, name: this.decks.length > 1 ? d.info.name : '', from: () => { const q = d.at(this.T); return q.seg?.id === p.seg.id ? q.file : p.file; }, at: (file) => p.seg.wall + (file - p.seg.file) * 1000 - d.adjust }));
     if (parts.length) this.dialog(tr('Search the whole chat'), searchPanel({ parts, clock: (p, f) => clock((p.at(f) - this.start) / 1000), go: (p, f) => { const t = p.at(f); if (this.from && t < this.from) this.from = null; this.seek(t); } }));
@@ -741,9 +811,11 @@ class Player {
     const now = (this.T - this.start) / 1000;
     const body = el(`<form class="sy-form"><label>${tr('From')}<input class="sy-input" dir="ltr" value="${clock(now)}"></label><label>${tr('To')}<input class="sy-input" dir="ltr" value="${clock(Math.min(now + 600, (this.end - this.start) / 1000))}"></label>
       <label>${tr('Quality')}<select class="pro-select small">${[...new Set(this.decks.flatMap((d) => d.segs[0].heights))].sort((a, b) => b - a).map((h) => `<option value="${h}">${h}p</option>`).join('')}</select></label>
+      <label ${this.decks.length > 1 ? '' : 'hidden'}>${tr('Save as')}<select class="pro-select small"><option value="">${tr('One file for each stream')}</option><option value="side">${tr('One video, side by side')}</option><option value="stack">${tr('One video, one above the other')}</option></select></label>
+      <label hidden>${tr('Sound')}<select class="pro-select small">${this.decks.map((d, i) => `<option value="${i}">${esc(d.info.name)}</option>`).join('')}<option value="-1">${tr('All sounds')}</option></select></label>
       <label>${tr('Folder')}<span class="sy-where"><bdi>${tr('Not chosen yet')}</bdi><button type="button" class="btn secondary">${tr('Choose')}</button></span></label><p class="sy-info"></p><progress max="1" value="0" hidden></progress>
       <button class="btn primary">${tr('Download')}</button></form>`);
-    const [a, b] = body.querySelectorAll('input'), sel = body.querySelector('select'), info = body.querySelector('.sy-info'), bar = body.querySelector('progress'), go = body.querySelector('.btn.primary');
+    const [a, b] = body.querySelectorAll('input'), [sel, as, heard] = body.querySelectorAll('select'), info = body.querySelector('.sy-info'), bar = body.querySelector('progress'), go = body.querySelector('.btn.primary');
     let folder = null, busy = false, turn = 0;
     const range = () => { const x = seconds(a.value), y = seconds(b.value); return x == null || y == null || y <= x || y * 1000 > this.end - this.start + 2000 ? null : [this.start + x * 1000, this.start + y * 1000]; };
     const ask = (r) => ({ streams: this.decks.map((d) => ({ name: d.info.name, segs: d.segs.map((s) => ({ ...s, wall: s.wall - d.adjust, length: live(s) })) })), from: r[0], to: r[1], height: Number(sel.value) });
@@ -752,10 +824,12 @@ class Player {
       if (busy) return;
       if (!r) { info.textContent = tr('Write a valid start and end, such as 1:30'); return; }
       const e = await invoke('sync_estimate', ask(r)).catch((x) => ({ error: plain(x) }));
-      if (mine === turn && !busy) info.textContent = e.error || (!e.ffmpeg ? tr('This needs ffmpeg, which was not found on this device.') : tr('{n} files, about {size} GB', { n: e.parts.length, size: (e.bytes / 1e9).toFixed(2) }));
+      if (mine === turn && !busy) info.textContent = e.error || (!e.ffmpeg ? tr('This needs ffmpeg, which was not found on this device.') : as.value ? tr(r[1] - r[0] > 1805000 ? 'One video for all can be up to {n} minutes long' : 'The video is made on this device, so it can take a few minutes.', { n: 30 }) : tr('{n} files, about {size} GB', { n: e.parts.length, size: (e.bytes / 1e9).toFixed(2) }));
     };
     [a, b].forEach((x) => { x.onkeydown = (e) => e.stopPropagation(); x.oninput = check; });
+    heard.value = String(this.ear);
     sel.onchange = check;
+    as.onchange = () => { heard.parentElement.hidden = !as.value; check(); };
     body.querySelector('.sy-where button').onclick = async () => { const f = await invoke('sync_choose_folder'); if (f) { folder = f; body.querySelector('.sy-where bdi').textContent = f; } };
     this.progress = (p) => { bar.value = p.share; };
     body.onsubmit = async (e) => {
@@ -769,7 +843,7 @@ class Player {
       bar.hidden = false;
       info.textContent = tr('Downloading…');
       try {
-        const files = await invoke('sync_download', { ...ask(r), folder, label: `${new Date(r[0]).toISOString().slice(0, 10)} ${a.value}` });
+        const files = await invoke(as.value ? 'sync_side_by_side' : 'sync_download', { ...ask(r), stacked: as.value === 'stack', sound: Number(heard.value), folder, label: `${new Date(r[0]).toISOString().slice(0, 10)} ${a.value}` });
         info.textContent = tr('Finished: {files}', { files: files.join(', ') });
       } catch (x) { info.textContent = plain(x); }
       busy = false;
@@ -926,7 +1000,7 @@ class Player {
   }
 
   record() {
-    return { streams: this.streams, names: this.decks.map((d) => d.info.name), start: this.first, at: this.T, from: this.from, marks: this.marks, ear: this.ear, layout: this.layout, loud: this.loud, chatMode: this.chatMode, chatOpen: this.chatOpen, chatOff: [...this.chatOff], volumes: this.decks.map((d) => d.volume), ...(this.aligned ? { adjust: this.decks.map((d) => d.adjust) } : {}) };
+    return { streams: this.streams, names: this.decks.map((d) => d.info.name), start: this.first, at: this.T, from: this.from, marks: this.marks, ear: this.ear, auto: Boolean(this.loudest), layout: this.layout, loud: this.loud, chatMode: this.chatMode, chatOpen: this.chatOpen, chatOff: [...this.chatOff], volumes: this.decks.map((d) => d.volume), ...(this.aligned ? { adjust: this.decks.map((d) => d.adjust) } : {}) };
   }
 
   key_(e) {
@@ -940,6 +1014,7 @@ class Player {
     else if (e.code === 'KeyM') this.mark();
     else if (e.code === 'KeyF') this.full();
     else if (e.code === 'KeyC') this.toggleChat();
+    else if (e.code === 'KeyA' && this.decks.length > 1) this.automatic(!this.loudest);
     else if (/^Digit[0-6]$/.test(e.code)) this.listen(Number(e.code.slice(5)) - 1);
     else return false;
     return true;
@@ -957,6 +1032,7 @@ class Player {
     this.over?.close();
     if (this.wide) this.full();
     this.decks.forEach((d) => d.close());
+    this.wires?.close();
   }
 }
 

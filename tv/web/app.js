@@ -397,6 +397,7 @@ async function openLink(url) {
   if (!l) return no();
   document.querySelectorAll('.over').forEach((d) => d._close());
   if (playing()) { if (live) closeLive(); else closeSync(); }
+  if (l.kind === 'together') return openRecording(l.streams, l.at);
   if (l.kind === 'video') return openRecording([{ login: l.login, videos: [l.id] }], 'start');
   if (l.kind === 'clip') { try { const c = await invoke('clip_info', { slug: l.id }); return c ? openClips([c], 0) : no(); } catch (e) { return e.status === 404 ? no() : showToast(plain(e)); } }
   const now = await invoke('fetch_channel_live_status', { login: l.login }).catch(() => null);

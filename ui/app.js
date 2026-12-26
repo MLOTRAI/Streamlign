@@ -2813,7 +2813,7 @@ function watchCards() {
   }, { passive: true });
 }
 if (typeof document !== 'undefined') setTimeout(watchCards, 0);
-export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, multi: (g) => launchMultiGroupSafely(g) };
+export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, watchTogether, multi: (g) => launchMultiGroupSafely(g) };
 if (typeof window !== 'undefined') window.__rafiq = rafiq;
 setupPlayer({ persist: () => persistConfig(), write: (text) => { insertTextAtChatCursor(text); }, written: () => getChatInputText(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
 

@@ -2780,7 +2780,7 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
 // App bootstrap
 // ---------------------------------------------------------------------------
 // A Kick address given to the program: streamlign:https://kick.com/… from a browser, or the address itself.
-const KICK_LINK = /^(streamlign:(\/\/)?)?(https?:\/\/)?(www\.|m\.)?kick\.com\/[^\s"'<>]{2,300}$/i;
+const KICK_LINK = /^(streamlign:(\/\/)?)?(https?:\/\/)?(www\.|m\.)?kick\.com\/[^\s"'<>]{2,3000}$/i;
 const linkIn = (args) => (args || []).slice(1).find((x) => KICK_LINK.test(x)) || null;
 let openedWith = linkIn(process.argv), copiedHere = '';
 

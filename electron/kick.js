@@ -717,7 +717,7 @@ async function linkInfo(url) {
 const peakShare = {};
 async function peaks(rawId, share = 1) {
   const id = parseLink(rawId);
-  if (store.peaks[id]) return store.peaks[id];
+  if (store.peaks[id]?.usual) return store.peaks[id];
   const rec = await recording(id), ends = rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs);
   let failed = 0, asked = 0;
   const count = (t) => askChat(rec, t).then((l) => l.length, () => { failed++; return null; });
@@ -732,9 +732,30 @@ async function peaks(rawId, share = 1) {
     const top = c.indexOf(Math.max(...c.map((x) => x || 0))), wall = Math.max(rec.start_ms, steps[top] - 12000);       // people write a little after it happened
     return { wall: Math.round(wall), file: Math.max(0, Math.round(fileOf(rec, wall))), times: Math.round((c[top] / usual) * 10) / 10 };
   });
-  const out = { peaks: list.sort((a, b) => a.wall - b.wall) };
+  const out = { usual, peaks: list.sort((a, b) => a.wall - b.wall) };
   if (!rec.live && failed < n / 10) { store.peaks[id] = out; for (const k of Object.keys(store.peaks).slice(0, -60)) delete store.peaks[k]; save(); }
   return out;
+}
+
+// Moments in which every chat was busy at once. Each stream: { adjust, ids }. A busy moment of one chat is looked up in the others.
+async function sharedPeaks({ streams }) {
+  const all = streams.flatMap((s) => s.ids), own = await Promise.all(streams.map((s) => Promise.all(s.ids.map(async (id) => ({ rec: await recording(id), ...(await peaks(id, all.length)) })))));
+  const seen = [];
+  own.forEach((list, i) => list.forEach((r) => r.peaks.forEach((p) => seen.push({ i, times: p.times, at: p.wall - streams[i].adjust }))));
+  const tries = [];
+  for (const p of seen.sort((a, b) => b.times - a.times)) if (tries.length < 14 && tries.every((q) => Math.abs(q.at - p.at) > 60000)) tries.push(p);
+  const found = await pool(tries, 3, async (p) => {
+    const levels = await Promise.all(streams.map(async (s, i) => {
+      if (i === p.i) return p.times;
+      const wall = p.at + s.adjust + 12000, r = own[i].find(({ rec }) => wall >= rec.start_ms && wall < (rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs)));
+      if (!r) return null;           // not on air then
+      const known = r.peaks.find((q) => Math.abs(q.wall + 12000 - wall) < 20000);
+      return known ? known.times : Math.round((10 * (await askChat(r.rec, wall)).length) / r.usual) / 10;
+    }));
+    const on = levels.filter((x) => x != null);
+    return on.length > 1 && Math.min(...on) >= 1.2 ? { at: p.at, levels, score: on.reduce((x, y) => x + Math.log2(y), 0) } : null;
+  });
+  return found.sort((a, b) => b.score - a.score).slice(0, 8);
 }
 
 // file second -> milliseconds after the recording began, and back
@@ -1176,6 +1197,7 @@ const commands = {
     cache.delete('pl:' + slug);
     return null;
   },
+  shared_peaks: sharedPeaks,
   chat_peaks: (a) => peaks(arg(a, 'video_id'), a.share),
   async fetch_channel_chat_assets(a) {
     const c = await channel(arg(a, 'channel_login'));

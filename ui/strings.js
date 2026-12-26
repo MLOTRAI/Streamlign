@@ -291,6 +291,20 @@ While the app is open
 Also when the app is closed
 Notices are not allowed for this app. Allow them in the settings of the TV.
 Watch
+Loudest
+Goes by itself to the stream that gets loud
+Strongest shared moment
+No moment was strong in all the chats at once
+Shared moment {i} of {n}
+Reading the chats…
+Copy a link to this moment
+Link copied. In Streamlign it opens all the streams at this moment; elsewhere it opens the recording on Kick.
+Save as
+One file for each stream
+One video, side by side
+One video, one above the other
+One video for all can be up to {n} minutes long
+The video is made on this device, so it can take a few minutes.
 `);
 
 const PACKS = {
@@ -581,6 +595,20 @@ OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 وأيضًا عند إغلاق التطبيق
 الإشعارات غير مسموحة لهذا التطبيق. اسمح بها من إعدادات التلفاز.
 مشاهدة
+الأعلى صوتًا
+ينتقل وحده إلى البث الذي يعلو صوته
+أقوى لحظة مشتركة
+لا توجد لحظة قوية في كل الدردشات معًا
+اللحظة المشتركة {i} من {n}
+جارٍ قراءة الدردشات…
+نسخ رابط هذه اللحظة
+نُسخ الرابط. يفتح في Streamlign كل البثوث عند هذه اللحظة، وفي غيره يفتح التسجيل على Kick.
+الحفظ بصيغة
+ملف لكل بث
+فيديو واحد، جنبًا إلى جنب
+فيديو واحد، بعضها فوق بعض
+يمكن أن يصل طول الفيديو الواحد للجميع إلى {n} دقيقة
+يُصنع الفيديو على هذا الجهاز، لذا قد يستغرق بضع دقائق.
 `,
 fr: `
 Regarder ensemble
@@ -869,6 +897,20 @@ Quand l’application est ouverte
 Aussi quand l’application est fermée
 Les notifications ne sont pas autorisées pour cette application. Autorisez-les dans les paramètres de la télé.
 Regarder
+Le plus fort
+Passe tout seul au stream dont le son monte
+Moment commun le plus fort
+Aucun moment n’a été fort dans tous les chats à la fois
+Moment commun {i} sur {n}
+Lecture des chats…
+Copier un lien vers ce moment
+Lien copié. Dans Streamlign, il ouvre tous les streams à ce moment ; ailleurs, il ouvre l’enregistrement sur Kick.
+Enregistrer sous forme de
+Un fichier par stream
+Une seule vidéo, côte à côte
+Une seule vidéo, l’un au-dessus de l’autre
+Une vidéo commune peut durer jusqu’à {n} minutes
+La vidéo est créée sur cet appareil, cela peut donc prendre quelques minutes.
 `,
 de: `
 Gemeinsam ansehen
@@ -1157,6 +1199,20 @@ Solange die App offen ist
 Auch wenn die App geschlossen ist
 Hinweise sind für diese App nicht erlaubt. Erlaube sie in den Einstellungen des Fernsehers.
 Ansehen
+Am lautesten
+Wechselt von selbst zu dem Stream, der laut wird
+Stärkster gemeinsamer Moment
+Kein Moment war in allen Chats zugleich stark
+Gemeinsamer Moment {i} von {n}
+Chats werden gelesen…
+Link zu diesem Moment kopieren
+Link kopiert. In Streamlign öffnet er alle Streams an dieser Stelle, sonst die Aufzeichnung auf Kick.
+Speichern als
+Eine Datei pro Stream
+Ein Video, nebeneinander
+Ein Video, übereinander
+Ein gemeinsames Video kann bis zu {n} Minuten lang sein
+Das Video wird auf diesem Gerät erstellt, das kann einige Minuten dauern.
 `,
 es: `
 Ver juntos
@@ -1445,6 +1501,20 @@ Con la aplicación abierta
 También con la aplicación cerrada
 Las notificaciones no están permitidas para esta aplicación. Permítelas en los ajustes de la TV.
 Ver
+El más ruidoso
+Pasa solo al directo que sube de volumen
+Momento compartido más intenso
+Ningún momento fue intenso en todos los chats a la vez
+Momento compartido {i} de {n}
+Leyendo los chats…
+Copiar un enlace a este momento
+Enlace copiado. En Streamlign abre todos los directos en este momento; en otro lugar abre la grabación en Kick.
+Guardar como
+Un archivo por directo
+Un solo vídeo, lado a lado
+Un solo vídeo, uno encima de otro
+Un vídeo conjunto puede durar hasta {n} minutos
+El vídeo se crea en este dispositivo, así que puede tardar unos minutos.
 `,
 it: `
 Guarda insieme
@@ -1733,6 +1803,20 @@ Con l’app aperta
 Anche con l’app chiusa
 Le notifiche non sono consentite per questa app. Consentile nelle impostazioni della TV.
 Guarda
+Il più forte
+Passa da solo alla diretta che alza il volume
+Momento condiviso più intenso
+Nessun momento è stato intenso in tutte le chat insieme
+Momento condiviso {i} di {n}
+Lettura delle chat…
+Copia un link a questo momento
+Link copiato. In Streamlign apre tutte le dirette in questo momento; altrove apre la registrazione su Kick.
+Salva come
+Un file per ogni diretta
+Un solo video, fianco a fianco
+Un solo video, uno sopra l’altro
+Un video unico può durare fino a {n} minuti
+Il video viene creato su questo dispositivo, quindi può richiedere alcuni minuti.
 `,
 'pt-BR': `
 Assistir juntos
@@ -2021,6 +2105,20 @@ Com o app aberto
 Também com o app fechado
 As notificações não são permitidas para este app. Permita nas configurações da TV.
 Assistir
+Mais alto
+Vai sozinho para a live que ficar mais alta
+Momento em comum mais forte
+Nenhum momento foi forte em todos os chats ao mesmo tempo
+Momento em comum {i} de {n}
+Lendo os chats…
+Copiar um link para este momento
+Link copiado. No Streamlign ele abre todas as lives neste momento; em outro lugar, abre a gravação na Kick.
+Salvar como
+Um arquivo para cada live
+Um só vídeo, lado a lado
+Um só vídeo, um acima do outro
+Um vídeo único pode ter até {n} minutos
+O vídeo é criado neste dispositivo, então pode levar alguns minutos.
 `,
 ru: `
 Смотреть вместе
@@ -2309,6 +2407,20 @@ OK: крупнее, стрелки: сдвиг, Назад: готово
 И когда приложение закрыто
 Уведомления для этого приложения запрещены. Разрешите их в настройках телевизора.
 Смотреть
+Самый громкий
+Сам переходит к трансляции, где стало громко
+Самый яркий общий момент
+Не нашлось момента, яркого сразу во всех чатах
+Общий момент {i} из {n}
+Чтение чатов…
+Скопировать ссылку на этот момент
+Ссылка скопирована. В Streamlign она открывает все трансляции на этом моменте, в других местах — запись на Kick.
+Сохранить как
+Отдельный файл для каждой трансляции
+Одно видео, рядом
+Одно видео, друг над другом
+Общее видео может длиться до {n} мин.
+Видео создаётся на этом устройстве, это может занять несколько минут.
 `,
 pl: `
 Oglądaj razem
@@ -2597,6 +2709,20 @@ Gdy aplikacja jest otwarta
 Także gdy aplikacja jest zamknięta
 Powiadomienia nie są dozwolone dla tej aplikacji. Zezwól na nie w ustawieniach telewizora.
 Oglądaj
+Najgłośniejszy
+Sam przechodzi do transmisji, która robi się głośna
+Najmocniejszy wspólny moment
+Żaden moment nie był mocny na wszystkich czatach naraz
+Wspólny moment {i} z {n}
+Czytanie czatów…
+Kopiuj link do tego momentu
+Link skopiowany. W Streamlign otwiera wszystkie transmisje w tym momencie, gdzie indziej otwiera nagranie na Kick.
+Zapisz jako
+Osobny plik dla każdej transmisji
+Jeden film, obok siebie
+Jeden film, jeden nad drugim
+Wspólny film może trwać do {n} minut
+Film powstaje na tym urządzeniu, więc może to potrwać kilka minut.
 `,
 tr: `
 Birlikte izle
@@ -2885,6 +3011,20 @@ Uygulama açıkken
 Uygulama kapalıyken de
 Bu uygulama için bildirimlere izin verilmiyor. TV’nin ayarlarından izin ver.
 İzle
+En yüksek ses
+Sesi yükselen yayına kendiliğinden geçer
+En güçlü ortak an
+Hiçbir an tüm sohbetlerde aynı anda güçlü değildi
+Ortak an {i} / {n}
+Sohbetler okunuyor…
+Bu anın bağlantısını kopyala
+Bağlantı kopyalandı. Streamlign’da tüm yayınları bu anda açar; başka yerde Kick’teki kaydı açar.
+Kaydetme biçimi
+Her yayın için bir dosya
+Tek video, yan yana
+Tek video, üst üste
+Ortak video en fazla {n} dakika olabilir
+Video bu cihazda oluşturulur, bu yüzden birkaç dakika sürebilir.
 `,
 gl: `
 Ver xuntos
@@ -3173,6 +3313,20 @@ Coa aplicación aberta
 Tamén coa aplicación pechada
 As notificacións non están permitidas para esta aplicación. Permíteas nos axustes da TV.
 Ver
+O máis alto
+Pasa só ao directo que sobe de volume
+Momento compartido máis intenso
+Ningún momento foi intenso en todos os chats á vez
+Momento compartido {i} de {n}
+Lendo os chats…
+Copiar unha ligazón a este momento
+Ligazón copiada. En Streamlign abre todos os directos neste momento; noutro lugar abre a gravación en Kick.
+Gardar como
+Un ficheiro por directo
+Un só vídeo, un ao lado do outro
+Un só vídeo, un enriba do outro
+Un vídeo conxunto pode durar ata {n} minutos
+O vídeo créase neste dispositivo, así que pode tardar uns minutos.
 `,
 id: `
 Tonton bersama
@@ -3461,6 +3615,20 @@ Saat aplikasi terbuka
 Juga saat aplikasi ditutup
 Notifikasi tidak diizinkan untuk aplikasi ini. Izinkan di pengaturan TV.
 Tonton
+Paling keras
+Berpindah sendiri ke siaran yang suaranya mengeras
+Momen bersama paling seru
+Tidak ada momen yang ramai di semua chat sekaligus
+Momen bersama {i} dari {n}
+Membaca chat…
+Salin tautan ke momen ini
+Tautan disalin. Di Streamlign, tautan membuka semua siaran pada momen ini; di tempat lain, membuka rekaman di Kick.
+Simpan sebagai
+Satu berkas per siaran
+Satu video, berdampingan
+Satu video, atas dan bawah
+Satu video gabungan bisa sampai {n} menit
+Video dibuat di perangkat ini, jadi bisa perlu beberapa menit.
 `,
 ja: `
 同時視聴
@@ -3749,6 +3917,20 @@ MyMemory による翻訳
 アプリを閉じているときも
 このアプリの通知は許可されていません。テレビの設定で許可してください。
 見る
+音の大きい方
+音が大きくなった配信へ自動で切り替えます
+いちばん盛り上がった共通の場面
+すべてのチャットが同時に盛り上がった場面はありません
+共通の場面 {i} / {n}
+チャットを読み込み中…
+この場面へのリンクをコピー
+リンクをコピーしました。Streamlign ではこの場面ですべての配信が開き、それ以外では Kick の録画が開きます。
+保存形式
+配信ごとに1ファイル
+1本の動画（横並び）
+1本の動画（縦並び）
+1本にまとめる動画は最長 {n} 分です
+動画はこのデバイスで作成されるため、数分かかることがあります。
 `,
 'zh-CN': `
 同步观看
@@ -4037,6 +4219,20 @@ OK：放大，方向键：移动，返回：完成
 应用关闭时也提醒
 此应用未获准发送通知。请在电视设置中允许。
 观看
+声音最大
+自动切换到声音变大的直播
+最热的共同时刻
+没有在所有聊天中同时热闹的时刻
+共同时刻 {i} / {n}
+正在读取聊天…
+复制此刻的链接
+链接已复制。在 Streamlign 中会在此刻打开所有直播；在其他地方会打开 Kick 上的录像。
+保存为
+每个直播一个文件
+一个视频，左右并排
+一个视频，上下排列
+合并的视频最长 {n} 分钟
+视频在本设备上制作，可能需要几分钟。
 `,
 'zh-TW': `
 同步觀看
@@ -4325,6 +4521,20 @@ OK：放大，方向鍵：移動，返回：完成
 應用程式關閉時也提醒
 此應用程式未獲准傳送通知。請在電視設定中允許。
 觀看
+聲音最大
+自動切換到聲音變大的直播
+最熱烈的共同時刻
+沒有在所有聊天室同時熱烈的時刻
+共同時刻 {i} / {n}
+正在讀取聊天室…
+複製此刻的連結
+連結已複製。在 Streamlign 中會在此刻開啟所有直播；在其他地方會開啟 Kick 上的錄影。
+儲存為
+每個直播一個檔案
+一部影片，左右並排
+一部影片，上下排列
+合併的影片最長 {n} 分鐘
+影片在此裝置上製作，可能需要幾分鐘。
 `,
 };
 
