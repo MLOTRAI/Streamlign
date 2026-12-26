@@ -120,3 +120,16 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 .sy-name { font-size: 15px; top: 12px; right: 12px; }
 .single .lv-chat .ac-bar, .single .lv-chat .sy-from { display: none; }
 .sy-menu { display: none !important; }
+
+/* seen so far, clips, chat over the picture */
+.pic u { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--accent); }
+.lv-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lv-title { display: grid; gap: 4px; }
+.lv-title b { font-size: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-title small { font-size: 16px; color: var(--text-dim); }
+.box .part { margin: 0; }
+.oc-row button, .pk-one { font-size: 17px; padding: 9px 16px; background: var(--panel); }
+.oc-row button.on { background: var(--accent-soft); }
+.oc-one { font-size: calc(24px * var(--oc-size, 1)); }
+.oc-list.sy-msgs { font-size: calc(18px * var(--oc-size, 1)); }
+.pk-list { max-height: 62vh; overflow: hidden auto; scrollbar-width: none; padding: 4px; }

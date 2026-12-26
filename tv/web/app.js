@@ -1,8 +1,10 @@
 // The TV pages: made for a remote control and seen from across the room.
-import { invoke, listen, start, follows, kick, showPicture } from './shims.js';
+import { invoke, listen, start, follows, kick, showPicture, newer } from './shims.js';
 import { T, setLang, LANGS } from './strings.js';
 import { setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { AllLive, WITH_CHATS, LAYOUT_ICONS, COLORS, placeWithChats, putAt, esc, el } from './kick-allchat.js';
+import { OverChat, overPanel, pref, setPref, levelFor, lowest } from './kick-extra.js';
+import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
 import { move, focusFirst, focusOn } from './remote.js';
 
 const $ = (s, from = document) => from.querySelector(s);
@@ -20,7 +22,18 @@ export function showToast(text) {
 const plain = (e) => String(e?.message || e);
 
 window.__TAURI__ = { event: { listen } };
-export const rafiq = { state, showToast, invoke, sharedDeps: { invoke, showToast, follows: () => follows().map((f) => f.login) } };
+// from a recording of a stream that is still on air, back to the newest moment
+function backToLive(decks) {
+  const streams = decks.filter((d) => d.segs.some((s) => s.live)).slice(0, MOST).map((d) => ({ login: d.info.login, name: d.info.name }));
+  if (!streams.length) return false;
+  const keep = before;
+  window.__rafiqSync.player.close();
+  $('#view-sync').innerHTML = '';
+  openLive(streams);
+  before = keep;
+  return true;
+}
+export const rafiq = { freshOnHeight: true, backToLive, state, showToast, invoke, sharedDeps: { invoke, showToast, follows: () => follows().map((f) => f.login) } };
 
 const few = (n) => new Intl.NumberFormat(getAppLanguage(), { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const span = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -94,8 +107,8 @@ function part(title, load, draw, { grid = false, empty = '' } = {}) {
 // pictures are fetched when their card comes near
 const near = new IntersectionObserver((list) => { for (const x of list) if (x.isIntersecting) { near.unobserve(x.target); showPicture($('.pic img', x.target), x.target._picture); } }, { rootMargin: '400px' });
 
-function card(picture, title, name, extra, { avatar = '', left = '', right = '', live: on = false } = {}) {
-  const c = el(`<button class="card"><span class="pic"><img alt="">${on ? `<b class="live">${esc(T('Live now'))}</b>` : ''}${left ? `<i class="l">${esc(left)}</i>` : ''}${right ? `<i class="r">${esc(right)}</i>` : ''}</span>
+function card(picture, title, name, extra, { avatar = '', left = '', right = '', live: on = false, seen = 0 } = {}) {
+  const c = el(`<button class="card"><span class="pic"><img alt="">${on ? `<b class="live">${esc(T('Live now'))}</b>` : ''}${left ? `<i class="l">${esc(left)}</i>` : ''}${right ? `<i class="r">${esc(right)}</i>` : ''}${seen ? `<u style="width:${Math.min(100, Math.max(3, seen * 100))}%"></u>` : ''}</span>
     <span class="text">${avatar ? `<img src="${esc(avatar)}" alt="">` : ''}<span><b dir="auto">${esc(title)}</b><em hidden></em><small dir="auto">${esc(name)}</small><small dir="auto">${esc(extra)}</small></span></span></button>`);
   c._picture = picture;
   near.observe(c);
@@ -110,11 +123,20 @@ function liveCard(s) {
 }
 
 function videoCard(v) {
-  const c = card(v.thumbnail_url, v.title || v.channel_name, v.channel_name, v.game_name, { avatar: v.avatar_url, left: ago(v.created_at), right: span(v.length_seconds), live: v.is_live });
+  const at = v.resume_position_secs || 0;
+  const c = card(v.thumbnail_url, v.title || v.channel_name, v.channel_name, v.game_name, { avatar: v.avatar_url, left: ago(v.created_at), right: at ? span(at) + (v.length_seconds ? ` / ${span(v.length_seconds)}` : '') : span(v.length_seconds), live: v.is_live, seen: at && v.length_seconds ? at / v.length_seconds : 0 });
   c._with = { id: v.id, login: v.channel_login };
-  c.onclick = () => options(c, { login: v.channel_login, name: v.channel_name, id: v.id });
+  c.onclick = () => options(c, { login: v.channel_login, name: v.channel_name, id: v.id, at });
   return c;
 }
+
+// The whole list is played, beginning with the chosen one.
+const clipCard = (list) => (x, i) => {
+  const c = card(x.thumbnail_url, x.title || x.broadcaster_name, x.broadcaster_name, x.game_name, { avatar: x.broadcaster_avatar, left: ago(x.created_at), right: span(x.duration_seconds) });
+  c.onclick = () => openClips(list, i);
+  return c;
+};
+const clipPart = (load, more = {}) => { let list = []; return part(t('tab_clips'), async () => (list = await load()), (x, i) => clipCard(list)(x, i), more); };
 
 const channelCard = (s) => {
   const c = el(`<button class="who"><img src="${esc(s.avatar_url || 'icon.png')}" alt=""><span><b>${esc(s.channel_name || s.name || s.channel_login)}</b><small>${s.is_live ? `<b class="live">${esc(T('Live now'))}</b>` : esc(s.followers ? T('{n} followers', { n: few(s.followers) }) : '')}</small></span></button>`);
@@ -148,6 +170,7 @@ async function withWhom(box) {
 function showHome() {
   const lang = localStorage.getItem('streams_lang') || '', languages = lang ? [lang] : [];
   if (follows().length) part(t('nav_following'), () => invoke('fetch_followed_live'), liveCard);
+  part(T('Continue watching'), async () => (await invoke('fetch_viewed_videos', { limit: 12 })).map((v) => ({ ...v, thumbnail_url: v.thumbnail_url || `http://127.0.0.1/video-picture/${v.id}`, length_seconds: v.duration_secs, resume_position_secs: v.position_secs })), videoCard);
   part(t('dash_row_popular'), async () => (await invoke('fetch_top_streams_page', { limit: 24, languages })).streams, liveCard, { grid: true });
 }
 
@@ -170,6 +193,7 @@ function showFollowing() {
   if (!follows().length) { page.append(el(`<p class="dim">${esc(T('Add a channel by name'))}</p>`)); focusFirst(page); return; }
   part(T('Live now'), () => invoke('fetch_followed_live'), liveCard);
   part(t('ch_view_vods'), () => invoke('fetch_followed_recent_vods', { limit: 24 }), videoCard);
+  clipPart(() => invoke('fetch_followed_top_clips', { period: 'LAST_WEEK', limit: 24 }));
   part(t('nav_following'), async () => follows(), (f) => channelCard({ ...f, channel_name: f.name }), { grid: true });
 }
 
@@ -222,6 +246,7 @@ async function showChannel(login, mine) {
   if (now) { const b = el(`<button class="main">${esc(t('ch_watch_live'))}</button>`); b.onclick = () => openLive([{ login, name: a.display_name }]); $('.tools', top).append(b); }
   $('.tools', top).append(followButton(login));
   focusFirst(top);
+  clipPart(() => invoke('fetch_channel_clips', { login, filter: 'LAST_MONTH' }));
   part(t('ch_view_vods'), () => invoke('fetch_channel_videos', { login }), videoCard, { grid: true, empty: T('This recording is not available. It may be deleted or for subscribers only.') });
 }
 
@@ -244,8 +269,39 @@ function showSettings() {
   choices(T('Language'), [['auto', t('lang_auto')], ...Object.entries(LANGS)], localStorage.getItem('lang') || 'auto', async (id) => { localStorage.setItem('lang', id); await language(); go('settings'); });
   const own = (c) => new Intl.DisplayNames([c], { type: 'language' }).of(c);
   choices(`${t('dash_row_popular')}: ${t('lang_label')}`, [['', t('lang_all')], ...STREAM_LANGS.map((c) => [c, own(c)])], localStorage.getItem('streams_lang') || '', (id) => { localStorage.setItem('streams_lang', id); go('settings'); });
+  const auto = localStorage.getItem('updates') !== 'off', check = el(`<section class="part"><h2>Streamlign ${esc(Device.version())}</h2><div class="chips"><button class="${auto ? 'on' : ''}">${esc(t('set_sys_auto_update'))}</button><button>${esc(t('about_check_update'))}</button></div></section>`), [sw, now] = check.querySelectorAll('button');
+  sw.onclick = () => { localStorage.setItem('updates', auto ? 'off' : 'on'); go('settings'); };
+  now.onclick = () => lookForUpdate(true);
+  page.append(check);
   page.append(el('<p class="dim about">Streamlign · AGPL-3.0 · github.com/MLOTRAI/Streamlign<br>Not made or endorsed by Kick. Based on XtraPlus Desktop by razeNFR.</p>'));
   focusFirst(page);
+}
+
+// ------------------------------------------------------------------ newer versions of this app
+
+async function lookForUpdate(asked) {
+  let n;
+  try { n = await newer(); } catch (e) { if (asked) showToast(t('upd_check_error', { err: plain(e) })); return; }
+  if (!n) { if (asked) showToast(t('upd_up_to_date_toast', { ver: Device.version() })); return; }
+  if (!asked && (playing() || $('.over') || localStorage.getItem('skipped') === n.next)) return;
+  const d = dialog(t('upd_modal_title')), box = $('.box', d), line = el(`<p class="dim" dir="auto">${esc(t('upd_modal_sub', { cur: n.now, next: n.next }))}</p>`);
+  const add = (name, run, cls = '') => { const b = el(`<button class="${cls}" dir="auto">${esc(name)}</button>`); b.onclick = run; box.append(b); return b; };
+  box.append(line);
+  const go = add(t('upd_update_now'), () => {
+    go.remove(); skip.remove();
+    later.textContent = t('upd_cancel');
+    focusOn(later);
+    line.textContent = t('upd_downloading');
+    window.tvUpdate = (phase, percent, text) => {
+      if (phase === 'downloading') line.textContent = `${t('upd_downloading')} ${percent}%`;
+      else { window.tvUpdate = null; d._close(); if (text) showToast(text); }
+    };
+    Device.update(n.url, n.size, n.sum);
+  }, 'main');
+  const later = add(t('upd_later'), () => d._close()), skip = add(t('upd_skip'), () => { localStorage.setItem('skipped', n.next); d._close(); });
+  const close = d._close;
+  d._close = () => { if (window.tvUpdate) { window.tvUpdate = null; Device.updateStop(); } close(); };
+  focusFirst(d);
 }
 
 // ------------------------------------------------------------------ choosing what to do with a card
@@ -261,7 +317,10 @@ function dialog(title) {
 function options(c, s) {
   const d = dialog($('.text b', c)?.textContent || s.name), box = $('.box', d);
   const add = (name, run, cls = '') => { const b = el(`<button class="${cls}" dir="auto">${esc(name)}</button>`); b.onclick = () => { d._close(); run(); }; box.append(b); };
-  add(t('ch_watch_lbl'), () => (s.id ? openRecording([{ login: s.login, videos: [s.id] }]) : openLive([s])), 'main');
+  const one = [{ login: s.login, videos: [s.id] }];
+  if (s.at) add(T('Continue from {time}', { time: span(s.at) }), () => openRecording(one, { id: s.id, file: s.at }), 'main');
+  if (s.id) add(s.at ? T('From the beginning') : t('ch_watch_lbl'), () => openRecording(one, 'start'), s.at ? '' : 'main');
+  else { add(t('ch_watch_lbl'), () => openLive([s]), 'main'); add(T('From the beginning'), () => fromBeginning(s)); }
   add(T('Watch with those who were live at the same time'), () => chooseShared(s));
   if (here.id !== 'channel' || here.arg !== s.login) add(s.name, () => go('channel', s.login));
   box.append(followButton(s.login));
@@ -287,8 +346,16 @@ async function showSync() {
   if (!window.__rafiqSync.player && !here.arg) { await window.__rafiqSync.showHome(); focusFirst($('#view-sync')); }
 }
 
+// A stream on air is also being recorded: that recording is played, with its chat.
+async function whole(login) {
+  const r = await invoke('fetch_live_dvr_info', { channel_login: login }).catch(() => null);
+  if (!r?.available) showToast(T('This channel does not keep recordings of its streams'));
+  return r?.available ? { login, videos: [r.video_id] } : null;
+}
+async function fromBeginning(s) { const v = await whole(s.login); if (v) openRecording([v], 'start'); }
+
 async function openRecording(streams, at = null) {
-  before = [...before, here];
+  before = here.id === 'live' ? before : [...before, here];
   const keep = before;
   sync ??= await import('./kick-sync.js');
   go('sync', 'player');
@@ -327,6 +394,7 @@ class Live {
     this.ear = 0;
     this.layout = localStorage.getItem('live_layout') || 'side';
     this.chat = new AllLive($('.lv-chat', this.box), invoke, '');
+    this.chat.over = new OverChat(this.wall);
     this.off = listen('chat-event', (e) => this.chat.on(e.payload));
     this.resize = new ResizeObserver(() => this.arrange());
     this.resize.observe(this.wall);
@@ -340,6 +408,7 @@ class Live {
     const tile = { ...s, box, video: $('video', box) };
     this.wall.append(box);
     this.tiles.push(tile);
+    tile.up = new Upscaler(tile.video);
     this.play(tile);
     if (draw) this.draw();
   }
@@ -347,10 +416,11 @@ class Live {
   async play(tile, tries = 0) {
     const off = $('.sy-off', tile.box), again = () => { if (!this.closed && tile.box.isConnected && tries < 6) setTimeout(() => this.play(tile, tries + 1), 1500 * (tries + 1)); };
     tile.hls?.destroy();
-    const h = (tile.hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 9, maxBufferLength: 20, backBufferLength: 10, abrEwmaDefaultEstimate: 8e6 }));
+    const h = (tile.hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 9, maxBufferLength: 20, backBufferLength: this.tiles.length > 1 ? 45 : 100, abrEwmaDefaultEstimate: 8e6 }));
     tile.video.onplaying = () => { off.hidden = true; tries = 0; };
-    h.on(Hls.Events.MANIFEST_PARSED, () => tile.video.play().catch(() => {}));
+    h.on(Hls.Events.MANIFEST_PARSED, () => { this.level(tile); tile.video.play().catch(() => {}); });
     h.on(Hls.Events.ERROR, (_e, d) => {
+      if (d.details === Hls.ErrorDetails.BUFFER_FULL_ERROR) h.config.backBufferLength = 25;        // a device with little memory
       if (!d.fatal || tile.hls !== h) return;
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { h.recoverMediaError(); return; }
       invoke('fetch_channel_live_status', { login: tile.login }).then((s) => { if (s) again(); else { off.hidden = false; off.textContent = T('This stream has ended'); } }, again);
@@ -359,7 +429,70 @@ class Live {
     h.attachMedia(tile.video);
   }
 
+  level(tile) {
+    if (!tile.hls?.levels?.length) return;
+    tile.hls.currentLevel = this.soundOnly ? lowest(tile.hls.levels) : levelFor(tile.hls.levels, pref(tile.login).height);
+    tile.video.volume = (pref(tile.login).volume ?? 100) / 100;
+  }
+
+  // Begins the stream again in another height: decoders of televisions seldom take a change on the way.
+  fresh(tile) { if (this.replay) { clearInterval(this.replay.timer); this.replay = null; this.chat.setDelay(0); this.draw(); } this.play(tile); }
+
+  // picture height and loudness of the stream that is heard, kept for this channel
+  tune() {
+    const tile = this.tiles[this.ear], d = dialog(tile.name), box = $('.box', d);
+    const row = (title, list, now, key) => {
+      const s = el(`<section class="part"><h2>${esc(title)}</h2><div class="chips"></div></section>`), chips = s.lastElementChild;
+      for (const [id, name] of list) { const b = el(`<button class="${id === now ? 'on' : ''}">${esc(name)}</button>`); b.onclick = () => { setPref(tile.login, { [key]: id }); if (key === 'height') this.fresh(tile); else this.level(tile); chips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; chips.append(b); }
+      box.append(s);
+    };
+    const heights = [...new Set((tile.hls?.levels || []).map((l) => l.height))].sort((a, b) => b - a), p = pref(tile.login), wish = p.height ? heights.find((h) => h <= p.height) || heights.at(-1) : 0;
+    row(T('Quality'), [[0, T('Automatic quality')], ...heights.map((h) => [h, `${h}p`])], wish, 'height');
+    row(T('Volume'), [100, 80, 60, 40, 20, 10].map((v) => [v, `${v}%`]), p.volume ?? 100, 'volume');
+    focusFirst(d);
+  }
+
+  onlySound() { this.soundOnly = !this.soundOnly; this.box.classList.toggle('sy-sound', this.soundOnly); this.tiles.forEach((x) => this.fresh(x)); this.draw(); }
+
+  // The last seconds once more, then on with the newest moment. Played from what is still in memory,
+  // else from the recording that Kick makes meanwhile.
+  async again(seconds) {
+    const main = this.tiles[this.ear], reach = (x) => { const b = x.video.buffered, at = x.video.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= at + 0.5 && b.end(i) >= at - 0.5) return at - b.start(i); return 0; };
+    if (reach(main) < seconds - 4) {
+      const all = (await Promise.all(this.tiles.map((x) => whole(x.login)))).filter(Boolean);
+      if (!this.closed && all.length) openRecording(all, { back: seconds + 15 });
+      return;
+    }
+    const until = this.replay?.until ?? Date.now();
+    clearInterval(this.replay?.timer);
+    this.replay = { until, total: (this.replay?.total || 0) + seconds };
+    for (const x of this.tiles) {
+      if (!x.hls) continue;
+      x.hls.config.liveMaxLatencyDurationCount = Infinity;
+      x.hls.config.maxBufferLength = x.hls.config.maxMaxBufferLength = this.replay.total + 40;
+      x.video.currentTime -= Math.min(seconds, Math.max(0, reach(x) - 1));
+      x.video.play().catch(() => {});
+    }
+    this.chat.setDelay(this.replay.total * 1000);
+    const end = main.video.currentTime + this.replay.total;
+    this.replay.timer = setInterval(() => { if (main.video.currentTime >= end || !main.box.isConnected) { this.edge(); if (!$('.over')) this.draw(); } }, 300);
+    this.draw();
+  }
+
+  edge() {
+    clearInterval(this.replay?.timer);
+    this.replay = null;
+    this.chat.setDelay(0);
+    for (const x of this.tiles) {
+      if (!x.hls) continue;
+      Object.assign(x.hls.config, { liveMaxLatencyDurationCount: 9, maxBufferLength: 20, maxMaxBufferLength: 60 });
+      if (x.hls.liveSyncPosition) x.video.currentTime = x.hls.liveSyncPosition;
+      x.video.play().catch(() => {});
+    }
+  }
+
   remove(tile) {
+    tile.up.close();
     tile.hls?.destroy();
     tile.box.remove();
     this.tiles = this.tiles.filter((x) => x !== tile);
@@ -377,6 +510,15 @@ class Live {
     this.tiles.forEach((x, i) => { const b = el(`<button class="${i === this.ear ? 'on' : ''}" style="--c:${COLORS[i]}"><bdi>${esc(x.name)}</bdi></button>`); b.onclick = () => (i === this.ear ? go('channel', x.login) : this.listen(i)); names.append(b); });
     keys.innerHTML = '';
     const key = (name, run, on = false, icon = '') => { const b = el(`<button class="${on ? 'on' : ''}">${icon}<span>${esc(name)}</span></button>`); b.dataset.key = name; b.onclick = async () => { await run(); if (this.closed || $('.over')) return; const again = [...keys.children].find((x) => x.dataset.key === name); if (again) focusOn(again); }; keys.append(b); };
+    if (this.replay) key(T('Back to live'), () => { this.edge(); this.draw(); }, true);
+    for (const n of [30, 60, 90]) key(T('Replay {n} s', { n }), () => this.again(n));
+    if (!many) key(T('From the beginning'), () => fromBeginning(this.tiles[0]));
+    key(T('Quality and volume'), () => this.tune());
+    key(T('Audio only'), () => this.onlySound(), this.soundOnly);
+    key(T('Chat over the video'), () => { const d = dialog(T('Chat over the video')); $('.box', d).append(overPanel()); focusFirst(d); }, this.chat.over.mode !== 'off');
+    const clear = `${T('Clearer picture')}: `;
+    key(clear, () => { setUpscale(nextLevel()); this.draw(); }, upscaleLevel() > 0);
+    keys.lastElementChild.lastElementChild.textContent = clear + levelName();
     const place = (id) => () => { this.layout = this.layout === id ? 'off' : id; localStorage.setItem('live_layout', this.layout); this.draw(); };
     key(T('Chat'), place('side'), this.shown === 'side');
     for (const [id, name] of WITH_CHATS) if (many || id === 'beside') key(T(name), place(id), this.shown === id, LAYOUT_ICONS[id]);
@@ -435,14 +577,15 @@ class Live {
     if (d.isConnected) focusFirst(list);
   }
 
-  toggle() { const v = this.tiles[this.ear].video, on = v.paused; this.tiles.forEach((x) => { if (on) { if (x.hls.liveSyncPosition) x.video.currentTime = x.hls.liveSyncPosition; x.video.play().catch(() => {}); } else x.video.pause(); }); }
+  toggle() { const v = this.tiles[this.ear].video, on = v.paused; if (on && this.replay) { this.tiles.forEach((x) => x.video.play().catch(() => {})); return; } this.tiles.forEach((x) => { if (on) { if (x.hls.liveSyncPosition) x.video.currentTime = x.hls.liveSyncPosition; x.video.play().catch(() => {}); } else x.video.pause(); }); }
 
   close() {
     this.closed = true;
+    clearInterval(this.replay?.timer);
     this.off();
     this.resize.disconnect();
     this.chat.close();
-    this.tiles.forEach((x) => x.hls?.destroy());
+    this.tiles.forEach((x) => { x.up.close(); x.hls?.destroy(); });
     this.box.innerHTML = '';
     this.box.hidden = true;
   }
@@ -460,6 +603,72 @@ function openLive(streams) {
   document.body.classList.add('playing');
   wake();
   focusOn($('.lv-names button', live.box));
+}
+
+// ------------------------------------------------------------------ clips, one after another
+
+class Clips {
+  constructor(list, i) {
+    this.list = list;
+    this.box = $('#view-live');
+    this.box.hidden = false;
+    this.box.innerHTML = '<div class="lv-wall"><video class="lv-clip" playsinline></video></div><div class="lv-panel"><div class="lv-title" dir="auto"></div><div class="lv-keys"></div></div>';
+    this.video = $('video', this.box);
+    this.tiles = [{ video: this.video }];
+    this.video.onended = () => { if (localStorage.getItem('clips_stop') !== '1' && this.i < this.list.length - 1) this.show(this.i + 1); else { wake(); focusFirst($('.lv-keys', this.box)); } };
+    this.video.ontimeupdate = () => { const n = $('.lv-clock', this.box); if (n) n.textContent = `${span(this.video.currentTime)} / ${span(this.video.duration || this.list[this.i].duration_seconds)}`; };
+    this.show(i);
+  }
+
+  async show(i) {
+    this.i = i;
+    const c = this.list[i];
+    this.hls?.destroy();
+    this.hls = null;
+    this.video.volume = (pref(c.broadcaster_login).volume ?? 100) / 100;
+    this.draw();
+    const url = await invoke('resolve_clip_url', { slug: c.slug }).catch(() => null);
+    if (this.closed || this.i !== i) return;
+    const skip = () => { showToast(T('This clip could not be played')); if (this.i === i && i < this.list.length - 1) this.show(i + 1); };
+    if (!url) { skip(); return; }
+    if (!/\.m3u8/.test(url)) { this.video.onerror = skip; this.video.src = url; this.video.play().catch(() => {}); return; }
+    const h = (this.hls = new Hls({ maxBufferLength: 30 }));
+    h.on(Hls.Events.MANIFEST_PARSED, () => { h.currentLevel = levelFor(h.levels, pref(c.broadcaster_login).height); this.video.play().catch(() => {}); });
+    h.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal && this.hls === h) skip(); });
+    h.loadSource(url);
+    h.attachMedia(this.video);
+  }
+
+  draw() {
+    const c = this.list[this.i], keys = $('.lv-keys', this.box), had = document.activeElement?.dataset?.key;
+    $('.lv-title', this.box).innerHTML = `<b>${esc(c.title)}</b><small><bdi>${esc(c.broadcaster_name)}</bdi> · ${this.i + 1} / ${this.list.length} · <span class="lv-clock" dir="ltr"></span></small>`;
+    keys.innerHTML = '';
+    const key = (id, name, run, on = false) => { const b = el(`<button data-key="${id}" class="${on ? 'on' : ''}">${esc(name)}</button>`); b.onclick = run; keys.append(b); };
+    key('play', T('Play / pause'), () => this.toggle());
+    if (this.i < this.list.length - 1) key('next', T('Next clip'), () => this.show(this.i + 1));
+    if (this.i) key('back', T('Previous clip'), () => this.show(this.i - 1));
+    const auto = localStorage.getItem('clips_stop') !== '1';
+    key('auto', T('Play one after another'), () => { localStorage.setItem('clips_stop', auto ? '1' : '0'); this.draw(); }, auto);
+    key('who', c.broadcaster_name, () => go('channel', c.broadcaster_login));
+    const b = had && ($(`[data-key="${had}"]`, keys) || keys.firstElementChild);
+    if (b) focusOn(b);
+  }
+
+  toggle() { if (this.video.ended) this.show(this.i); else if (this.video.paused) this.video.play().catch(() => {}); else this.video.pause(); }
+
+  close() { this.closed = true; this.hls?.destroy(); this.video.pause(); this.box.innerHTML = ''; this.box.hidden = true; }
+}
+
+function openClips(list, i) {
+  live?.close();
+  page.hidden = true;
+  before = [...before, here];
+  here = { id: 'live' };
+  state.view = 'live';
+  live = new Clips(list, i);
+  document.body.classList.add('playing');
+  wake();
+  focusFirst($('.lv-keys', live.box));
 }
 
 function closeLive() {
@@ -491,7 +700,7 @@ addEventListener('keydown', (e) => {
     const idle = document.body.classList.contains('idle');
     if (idle && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 30000 : 10000)); hint(player); return; }
     wake();
-    if (idle && (way || e.key === 'Enter')) { stop(); focusOn(live ? $('.lv-names button.on', live.box) : $('#view-sync .sy-play')); return; }
+    if (idle && (way || e.key === 'Enter')) { stop(); focusOn(live ? $('.lv-names button.on', live.box) || $('.lv-keys button', live.box) : $('#view-sync .sy-play')); return; }
   }
   if (way) {
     if (now?.matches('.sy-line') && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 60000 : 10000)); return; }
@@ -533,6 +742,8 @@ window.tvKey = (k) => {
   if (playing()) {
     wake();
     if (k === 'Play') { if (live) live.toggle(); else player?.play(!player.playing); }
+    if (k === 'Rewind' && live) { if (live.again) live.again(30); else live.video.currentTime -= 10; }
+    if (k === 'Forward' && live) { if (!live.again) live.video.currentTime += 10; else if (live.replay) { live.edge(); live.draw(); } }
     if (k === 'Rewind') player?.seek(player.T - 30000);
     if (k === 'Forward') player?.seek(player.T + 30000);
     if (k === 'Menu') focusOn(live ? $('.lv-keys button', live.box) : $('#view-sync [data-more]'));
@@ -552,8 +763,10 @@ async function language() {
 // a missing picture never leaves a broken frame
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG' && !e.target.matches('.sy-emote, .sy-badge') && !e.target.src.endsWith('/icon.png')) { e.target.classList.add('none'); e.target.src = 'icon.png'; } }, true);
 
+onTooSlow(showToast);
 await language();
 await start();
 go('home');
 setTimeout(() => import('./kick-sync.js').then((m) => { sync ??= m; }), 1500);
-window.__tv = { go, openLive, openRecording, get live() { return live; }, invoke };
+if (localStorage.getItem('updates') !== 'off') setTimeout(() => lookForUpdate(false), 5000);
+window.__tv = { go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };

@@ -15,6 +15,10 @@ When friends play together and each of them streams it, Streamlign finds the rec
 - **Finds shared streams for you:** among the channels you follow, on any channel page, and under the title of a video ("With …", "Same time as …").
 - **Every chat at once:** merged into one list, side by side, under each video, beside it, or at the sides. In recordings the chat is replayed at the right moment and stays when you seek.
 - **Layouts:** grid, one large, one only, and three with chats around the videos.
+- **Chat over the video:** as a clear list, or as comments that cross the picture.
+- **Go back 30, 60 or 90 seconds** in a live stream and return by itself; jump to the moments when the chat was busiest.
+- **Clearer picture:** the graphics card enlarges and sharpens low-quality streams.
+- **Clips** play one after another, and can be saved in the quality you choose (Windows).
 - **Search** channels, categories, titles and recordings; browse categories; follow channels without an account.
 - **15 languages:** English, العربية, Deutsch, Español, Français, Galego, Bahasa Indonesia, Italiano, 日本語, Polski, Português (Brasil), Русский, Türkçe, 简体中文, 繁體中文. Right-to-left pages are supported.
 
@@ -27,11 +31,13 @@ When friends play together and each of them streams it, Streamlign finds the rec
 
 ## Install
 
-**Windows 10 or 11 (64-bit):** download and run `Streamlign-Setup-….exe`. It needs no administrator; to update, run the newer one, and your settings stay. It is not signed, so Windows may ask before it opens.
+**Windows 10 or 11 (64-bit):** download and run `Streamlign-Setup-….exe`. It needs no administrator. It is not signed, so Windows may ask before it opens.
 
-Without installing: extract `Streamlign-Windows-….zip` to a folder with a short path and run `Streamlign.exe`. Your settings are in the `data` folder beside it; to update, replace everything except `data`.
+Without installing: extract `Streamlign-Windows-….zip` to a folder with a short path and run `Streamlign.exe`. Your settings are in the `data` folder beside it.
 
 **Google TV / Android TV (Android 8 or newer):** download `Streamlign-TV-….apk` on a computer and install it with `adb install Streamlign-TV-….apk`, or open it on the TV with a file manager after allowing apps from unknown sources. Everything works with the remote: arrows and OK; Back hides the controls and then closes the player.
+
+**Updates (from 1.1.0 on):** the program looks for a new version when it starts and offers it; one button downloads it, checks it, installs it and opens it again. Your settings stay. On the TV, Android asks once for permission to install. It can be turned off in the settings, where you can also look for a new version yourself.
 
 ## Build
 
@@ -58,7 +64,7 @@ The TV app needs only Python, a JDK (`JAVA_HOME`) and the Android SDK with build
 
 ## Good to know
 
-This is an **unofficial** program. It is not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice. It collects nothing and has no server of its own; besides Kick it reads emotes from 7TV.
+This is an **unofficial** program. It is not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice. It collects nothing and has no server of its own; besides Kick it reads emotes from 7TV and asks GitHub for new versions.
 
 Most of the translations were made with the help of a machine; corrections are welcome.
 

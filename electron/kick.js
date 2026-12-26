@@ -646,6 +646,34 @@ async function replay(id, offset, cursor, before = 0) {       // `before`: secon
   return { comments, next_cursor: more ? String(next) : null, has_next_page: more };
 }
 
+// Where the chat was busiest. Kick gives five seconds of chat at a time, so this looks at even steps through the
+// recording and then closely around the best ones: a good guess, not a count of every message.
+let nextPeak = 0;
+const peakShare = {};
+async function peaks(rawId, share = 1) {
+  const id = parseLink(rawId);
+  if (store.peaks[id]) return store.peaks[id];
+  const rec = await recording(id), ends = rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs);
+  let failed = 0, asked = 0;
+  // Kick turns away many questions in a short time, so they go one after another, three in a second
+  const ask = async (t) => { const wait = Math.max(0, nextPeak - Date.now()); nextPeak = Date.now() + wait + 330; await new Promise((r) => setTimeout(r, wait)); return request(`${WEB}/api/v1/chat/${rec.channel_id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`); };
+  const count = (t) => ask(t).catch((e) => { if (e.status !== 429) throw e; nextPeak = Math.max(nextPeak, Date.now() + 6000); return ask(t); }).then((j) => (j.data?.messages || []).length, () => { failed++; return null; });
+  const span = ends - rec.start_ms, n = Math.max(20, Math.min(Math.round(share > 1 ? 110 / share : 90), Math.floor(span / 20000)));
+  const at = Array.from({ length: n }, (_, i) => rec.start_ms + ((i + 0.5) * span) / n), found = await pool(at, 4, (t) => { peakShare[id] = asked++ / (n + 24); return count(t); });
+  if (failed > n / 2) throw new Error(T('Something went wrong'));
+  const sorted = found.filter((x) => x != null).sort((a, b) => a - b), usual = Math.max(1, sorted[Math.floor(sorted.length / 2)] || 0);
+  const picks = [];
+  for (const i of [...at.keys()].filter((k) => found[k] >= Math.max(4, usual * 1.6)).sort((a, b) => found[b] - found[a])) if (picks.length < 8 && picks.every((k) => Math.abs(at[k] - at[i]) > 150000)) picks.push(i);
+  const list = await pool(picks, 3, async (i) => {
+    const steps = [-10000, -5000, 0, 5000].map((d) => at[i] + d), c = await Promise.all(steps.map((t, k) => (k === 2 ? found[i] : t < rec.start_ms || t > ends ? 0 : (peakShare[id] = Math.min(1, asked++ / (n + 24)), count(t)))));
+    const top = c.indexOf(Math.max(...c.map((x) => x || 0))), wall = Math.max(rec.start_ms, steps[top] - 12000);       // people write a little after it happened
+    return { wall: Math.round(wall), file: Math.max(0, Math.round(fileOf(rec, wall))), times: Math.round((c[top] / usual) * 10) / 10 };
+  });
+  const out = { peaks: list.sort((a, b) => a.wall - b.wall) };
+  if (!rec.live && failed < n / 10) { store.peaks[id] = out; for (const k of Object.keys(store.peaks).slice(0, -60)) delete store.peaks[k]; save(); }
+  return out;
+}
+
 // file second -> milliseconds after the recording began, and back
 function wallOf(rec, file) {
   let s = rec.spans[0];
@@ -1010,6 +1038,8 @@ const commands = {
   send_chat_message: (a) => say(arg(a, 'channel_login'), arg(a, 'text'), arg(a, 'reply_parent_msg_id')),
   popout_send_chat_message: (a) => say(arg(a, 'channel_login'), arg(a, 'text'), arg(a, 'reply_parent_msg_id')),
   fetch_vod_comments: (a) => replay(arg(a, 'video_id'), arg(a, 'offset_secs'), arg(a, 'cursor'), Number(arg(a, 'before_secs')) || 0),
+  chat_peaks_share: async (a) => { const v = a.ids.map((id) => (store.peaks[id] ? 1 : peakShare[id] || 0)); return v.reduce((x, y) => x + y, 0) / v.length; },
+  chat_peaks: (a) => peaks(arg(a, 'video_id'), a.share),
   async fetch_channel_chat_assets(a) {
     const c = await channel(arg(a, 'channel_login'));
     noteBadges(c);
@@ -1079,7 +1109,7 @@ async function start({ rustCall, emitEvent, dataDir }) {
   emit = emitEvent;
   storeFile = path.join(dataDir, 'kick.json');
   try { store = JSON.parse(fs.readFileSync(storeFile, 'utf8')); } catch (_) { store = {}; }
-  for (const k of ['videos', 'positions', 'games', 'channels', 'sync', 'recs']) store[k] ??= {};
+  for (const k of ['videos', 'positions', 'games', 'channels', 'sync', 'recs', 'peaks']) store[k] ??= {};
   // Kick's live servers do not say other pages may read them; this lets our own player do so.
   session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://*.live-video.net/*', 'https://*.kick.com/*'] }, (d, done) => {
     const h = Object.fromEntries(Object.entries(d.responseHeaders || {}).filter(([k]) => k.toLowerCase() !== 'access-control-allow-origin'));

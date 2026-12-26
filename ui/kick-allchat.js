@@ -186,6 +186,11 @@ export class AllLive {
       this.bar.append(b);
     }
     this.bar.append(mode);
+    if (this.overPanel) {
+      const o = el(`<button type="button" class="ac-mode">${T('Chat over the video')}</button>`);
+      o.onclick = () => { const open = this.root.querySelector('.ac-over'); if (open) open.remove(); else { const p = this.overPanel(); p.classList.add('ac-over'); this.bar.after(p); } };
+      this.bar.append(o);
+    }
     this.body.innerHTML = '';
     this.boxes = {};
     this.parts?.forEach((p) => p.remove());
@@ -238,7 +243,18 @@ export class AllLive {
     else if (kind === 'ClearChatAll') this.drop((x) => x.login === from);
   }
 
+  // Messages wait this long: the picture was wound back.
+  setDelay(ms) {
+    this.delay = ms;
+    const edge = Date.now() - ms, back = (this.kept || []).filter((x) => x.m.timestamp_ms > edge), away = new Set(back);
+    this.kept = (this.kept || []).filter((x) => !away.has(x));
+    for (const box of new Set(Object.values(this.boxes || {}))) for (const r of [...box.children]) if (away.has(r._item)) r.remove();
+    this.waiting = [...back, ...this.waiting].map((x) => ({ ...x, old: false }));
+    this.over?.clear();
+  }
+
   drop(test) {
+    this.over?.drop(test);
     this.waiting = this.waiting.filter((x) => !test(x));
     this.kept = (this.kept || []).filter((x) => !test(x));
     for (const box of new Set(Object.values(this.boxes || {}))) for (const r of [...box.children]) if (r._item && test(r._item)) r.remove();
@@ -247,8 +263,12 @@ export class AllLive {
   flush() {
     if (!this.waiting.length) return;
     const boxes = new Set(Object.values(this.boxes)), stick = new Map([...boxes].map((b) => [b, b._stick]));
-    for (const x of this.waiting.splice(0)) {
+    const edge = Date.now() - (this.delay || 0), now = this.delay ? this.waiting.filter((x) => x.m.timestamp_ms <= edge) : this.waiting;
+    this.waiting = this.delay ? this.waiting.filter((x) => x.m.timestamp_ms > edge) : [];
+    for (const x of now) {
       this.kept.push(x);
+      if (this.over?.box && !x.old && (this.over.shown === 'list' || edge - x.m.timestamp_ms < 8000)) this.over.add(x.m, this.assets[x.login], this.sources.length > 1 ? this.sources.find((q) => q.login === x.login) : null);
+      x.old = true;
       const box = this.boxes[x.login], s = this.sources.find((q) => q.login === x.login);
       if (!box) continue;
       const row = chatLine(x.m, this.assets[x.login], this.split || this.wall ? null : { ...s, pick: this.actions.listen && (() => this.actions.listen(s)) });
@@ -261,6 +281,7 @@ export class AllLive {
 
   close() {
     clearInterval(this.timer);
+    this.over?.close();
     this.parts?.forEach((p) => p.remove());
     this.root.remove();
     this.invoke('all_chat_open', { session: this.session, logins: [] }).catch(() => {});

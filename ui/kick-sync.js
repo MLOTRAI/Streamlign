@@ -3,6 +3,8 @@ import { rafiq } from './app.js';
 import { SharedPanel, hour, day, long } from './kick-shared.js';
 import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHATS, LAYOUT_ICONS, placeWithChats, putAt, pageDir } from './kick-allchat.js';
 
+import { OverChat, overPanel, peakRow, readPeaks, pref, setPref, levelFor, lowest } from './kick-extra.js';
+import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel } from './kick-upscale.js';
 import { T as tr } from './strings.js';
 
 const { state, invoke, showToast } = rafiq;
@@ -148,6 +150,7 @@ class Deck {
       <div class="sy-off" hidden><img src="${esc(info.avatar)}" alt=""><b></b></div><div class="sy-wait" hidden>${tr('Loading…')}</div>
       <div class="sy-name"><i></i><bdi>${esc(info.name)}</bdi><span class="sy-ear"></span></div></div>`);
     this.video = this.box.querySelector('video');
+    this.up = new Upscaler(this.video);
     this.off = this.box.querySelector('.sy-off');
     this.wait = this.box.querySelector('.sy-wait');
     this.box.onclick = () => owner.listen(i);
@@ -189,13 +192,12 @@ class Deck {
 
   quality(height) {
     if (!this.hls?.levels) return;
-    const n = this.hls.levels.findIndex((l) => l.height === height);
-    this.hls.currentLevel = height && n >= 0 ? n : -1;
+    this.hls.currentLevel = this.owner.soundOnly ? lowest(this.hls.levels) : levelFor(this.hls.levels, height);
   }
 
   ready() { return Boolean(this.trouble) || (this.video.readyState >= 3 && !this.video.seeking); }
 
-  close() { this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
+  close() { this.up.close(); this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
 }
 
 // ------------------------------------------------------------------ the player
@@ -229,7 +231,9 @@ class Player {
     this.from = saved.from ?? null;
     this.marks = saved.marks || [];
     this.rate = 1;
-    this.height = 0;
+    this.height = pref(j.streams[0].login).height || 0;
+    this.soundOnly = false;
+    this.peakList = [];
     this.playing = false;
     this.held = true;
     this.ear = saved.ear ?? 0;
@@ -239,13 +243,13 @@ class Player {
     this.chatOff = new Set(saved.chatOff || []);
     this.layout = saved.layout || 'grid';
     this.loud = saved.loud ?? 100;
-    this.decks.forEach((d, i) => { d.adjust = saved.adjust?.[i] || 0; d.volume = saved.volumes?.[i] ?? 100; });
+    this.decks.forEach((d, i) => { d.adjust = saved.adjust?.[i] || 0; d.volume = saved.volumes?.[i] ?? pref(d.info.login).volume ?? 100; });
     this.aligned = Boolean(saved.adjust);
     this.draw();
     const deck = at?.id && this.decks.find((d) => d.segs.some((s) => s.id === at.id));
     const seg = deck?.segs.findLast((s) => s.id === at.id && s.file <= at.file + 1);
     if (seg) { const T = seg.wall + (at.file - seg.file) * 1000 - deck.adjust; if (this.from > T) this.from = null; this.seek(T); }
-    else this.seek(at === 'now' ? this.end - 30000 : saved.at || this.firstTogether());
+    else this.seek(at === 'now' ? this.end - 30000 : at?.back ? Date.now() - at.back * 1000 : at !== 'start' && saved.at && saved.at < this.end - 20000 ? saved.at : this.firstTogether());
     this.timer = setInterval(() => this.tick(), 80);
     this.play(true);
     this.resize = new ResizeObserver(() => this.arrange());
@@ -258,7 +262,7 @@ class Player {
 
   firstTogether() {
     const edges = this.decks.flatMap((d) => d.segs.map((s) => s.wall)).sort((a, b) => a - b);
-    return edges.find((t) => this.decks.filter((d) => d.at(t + 1500).seg).length > 1) + 1500 || this.first;
+    return edges.find((t) => this.decks.filter((d) => d.at(t + 1500).seg).length > 1) + 1500 || this.start;
   }
 
   draw() {
@@ -269,15 +273,15 @@ class Player {
         <div class="sy-keys"><div class="sy-group" dir="ltr">
           <button data-do="back60" title="${tr('1 minute back')} (Shift + ←)">‹‹ 1:00</button><button data-do="back10" title="${tr('10 seconds back')} (←)">‹ 10</button>
           <button data-do="play" class="sy-play" title="Space"></button>
-          <button data-do="on10" title="${tr('10 seconds forward')} (→)">10 ›</button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><span class="sy-time"></span></div>
+          <button data-do="on10" title="${tr('10 seconds forward')} (→)">10 ›</button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><button data-do="live" hidden>${tr('Back to live')}</button><span class="sy-time"></span></div>
           <div class="sy-group sy-ears"></div>
           <input type="range" class="sy-loud" min="0" max="100" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div>
         <div class="sy-keys"><div class="sy-group sy-views" role="group"></div>
           <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
-            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
-            <hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
+            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
+            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
       </div></div>`;
@@ -289,7 +293,9 @@ class Player {
     q('.sy-title').textContent = `${this.decks.map((d) => d.info.name).join(' + ')} · ${day(this.first)}`;
     const heights = [...new Set(this.decks.flatMap((d) => d.segs[0].heights))].sort((a, b) => b - a);
     q('.sy-q').innerHTML = `<option value="0">${tr('Automatic quality')}</option>` + heights.map((h) => `<option value="${h}">${h}p</option>`).join('');
-    q('.sy-q').onchange = (e) => { this.height = Number(e.target.value); this.decks.forEach((d) => d.quality(this.height)); };
+    if (this.height && !heights.includes(this.height)) this.height = heights.find((h) => h <= this.height) || 0;
+    q('.sy-q').value = String(this.height);
+    q('.sy-q').onchange = (e) => { this.height = Number(e.target.value); this.decks.forEach((d) => setPref(d.info.login, { height: this.height })); this.newHeight(); };
     q('.sy-r').onchange = (e) => { this.sync(); this.rate = Number(e.target.value); };
     q('.sy-loud').oninput = (e) => { this.loud = Number(e.target.value); this.sound(); this.keep(); };
     this.decks.forEach((d, i) => q('.sy-ears').append(this.button(d.info.name, () => this.listen(i), String(i + 1))));
@@ -304,7 +310,11 @@ class Player {
     chat.innerHTML = `<option value="all">${tr('All chats merged')}</option><option value="split">${tr('All chats side by side')}</option>` + this.decks.map((d, i) => `<option value="${i}">${tr('Chat of {name}', { name: esc(d.info.name) })}</option>`).join('');
     chat.onchange = () => { this.chatMode = chat.value; this.drawChat(); this.keep(); };
     const acts = { home: () => showHome(), play: () => this.play(!this.playing), back10: () => this.seek(this.T - 1e4), on10: () => this.seek(this.T + 1e4), back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
-      from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full() };
+      from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full(),
+      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
+      clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
+    this.showClear();
+    q('[data-do="live"]').hidden = !this.decks.some((d) => d.segs.some((s) => s.live));
     root.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { acts[b.dataset.do](); b.blur(); }; });
     this.acts = acts;
     const menu = q('.sy-more'), more = q('[data-more]');
@@ -318,6 +328,9 @@ class Player {
     this.sound();
     if (this.onWall) this.drawChat();
     else if (this.chatOpen) this.toggleChat();
+    this.over?.close();
+    this.over = new OverChat(this.wall, { onMode: () => this.drawOver() });
+    this.drawOver();
     this.arrange();
   }
 
@@ -336,6 +349,7 @@ class Player {
     this.sync(T);
     for (const d of this.decks) { d.video.pause(); this.put(d, T); }
     this.chat?.jump(T);
+    this.over?.chats.forEach((c) => c.jump(T));
     this.tick();
   }
 
@@ -420,6 +434,7 @@ class Player {
     });
     if (performance.now() - (this.drawn || 0) > 240) { this.drawn = performance.now(); this.status(waiting.length); }
     this.chat?.tick(T);
+    if (this.over) { this.over.hold(!this.playing || this.held); this.over.chats.forEach((c) => c.tick(T)); }
     if (performance.now() - (this.kept || 0) > 10000) this.keep();
   }
 
@@ -483,6 +498,7 @@ class Player {
     });
     g.fillStyle = '#f2c14e';
     for (const m of this.marks) if (m.at >= this.start) { g.beginPath(); g.arc(x(m.at), 4.5, 3.5, 0, 7); g.fill(); }
+    for (const p of this.peakList) if (p.at >= this.start) { g.fillStyle = COLORS[p.deck.i]; g.beginPath(); g.moveTo(x(p.at) - 4, 0); g.lineTo(x(p.at) + 4, 0); g.lineTo(x(p.at), 7.5); g.fill(); }
     g.fillStyle = getComputedStyle(this.line).color;
     g.fillRect(x(this.ghost ?? this.T) - 1, 0, 2, r.height);
   }
@@ -608,7 +624,7 @@ class Player {
       for (const ms of [-1000, -100, -20]) box.append(this.button(`− ${Math.abs(ms) / 1000}`, () => step(ms), tr('Move back')));
       box.append(out);
       for (const ms of [20, 100, 1000]) box.append(this.button(`+ ${ms / 1000}`, () => step(ms), tr('Move forward')));
-      row.querySelector('input').oninput = (e) => { d.volume = Number(e.target.value); this.sound(); this.keep(); };
+      row.querySelector('input').oninput = (e) => { d.volume = Number(e.target.value); setPref(d.info.login, { volume: d.volume }); this.sound(); this.keep(); };
       show();
       body.append(row);
     });
@@ -682,6 +698,28 @@ class Player {
     const close = this.dialog(tr('Find by pictures'), body, true);
   }
 
+  // The busiest moments of each chat. Many small questions to Kick, so only when asked.
+  async peaks() {
+    const body = el(`<div><p class="sy-dim">${tr('Moments when the chat was busiest')}</p><div class="pk-list"><p class="sy-dim">${tr('Reading the chat of the whole recording…')}</p></div></div>`), box = body.lastElementChild;
+    const close = this.dialog(tr('Chat peaks'), body);
+    const parts = this.decks.flatMap((d) => [...new Set(d.segs.map((s) => s.id))].map((id) => ({ d, id })));
+    try {
+      const all = await readPeaks(invoke, parts.map((p) => p.id), box.firstElementChild);
+      if (this.closed) return;
+      this.peakList = all.flatMap((r, i) => r.peaks.map((p) => ({ ...p, deck: parts[i].d, at: p.wall - parts[i].d.adjust }))).sort((a, b) => b.times - a.times).slice(0, 12).sort((a, b) => a.at - b.at);
+      this.paint();
+      if (!body.isConnected) return;
+      box.innerHTML = this.peakList.length ? '' : `<p>${tr('No clear peaks in this chat')}</p>`;
+      for (const p of this.peakList) {
+        const row = peakRow(p, clock((p.at - this.start) / 1000), this.decks.length > 1 ? p.deck.info.name : ''), at = p.deck.at(p.at);
+        if (at.seg && !at.seg.live) row.prepend(el(`<img src="${esc(at.seg.pictures)}${Math.floor(at.file / 60)}.jpg" alt="">`));
+        row.onclick = () => { if (this.from && p.at < this.from) this.from = null; close(); this.seek(p.at); };
+        box.append(row);
+      }
+      box.querySelector('button')?.focus({ preventScroll: true });
+    } catch (e) { if (body.isConnected) box.innerHTML = `<p>${esc(plain(e))}</p>`; }
+  }
+
   // ---- saving
 
   download() {
@@ -728,6 +766,27 @@ class Player {
   }
 
   // ---- the rest
+
+  showClear() { const b = root.querySelector('[data-do="clear"]'); b.textContent = `${tr('Clearer picture')}: ${levelName()}`; b.classList.toggle('on', upscaleLevel() > 0); }
+
+  onlySound() {
+    this.soundOnly = !this.soundOnly;
+    this.box.classList.toggle('sy-sound', this.soundOnly);
+    const b = root.querySelector('[data-do="sound"]');
+    b.classList.toggle('on', this.soundOnly);
+    b.setAttribute('aria-pressed', this.soundOnly);
+    this.newHeight();
+  }
+
+  // Decoders of televisions seldom take another size on the way, so there each video begins again at the same moment.
+  newHeight() {
+    if (!rafiq.freshOnHeight) { this.decks.forEach((d) => d.quality(this.height)); return; }
+    const T = this.T;
+    for (const d of this.decks) { d.hls?.destroy(); d.hls = null; d.seg = null; }
+    this.seek(T);
+  }
+
+  drawOver() { if (this.over) this.over.chats = this.over.box ? this.decks.map((d) => new Chat(this, this.over.box, d, this.decks.length > 1)) : []; }
 
   toggleChat() {
     if (this.onWall) { this.chatOpen = false; this.setLayout('grid'); return; }
@@ -822,7 +881,15 @@ class Player {
     this.kept = performance.now();
     if (this.closed) return;
     clearTimeout(this.keeper);
-    this.keeper = setTimeout(() => invoke('sync_remember', { key: this.key, data: this.record() }).catch(() => {}), soon ? 50 : 400);
+    this.keeper = setTimeout(() => this.store(), soon ? 50 : 400);
+  }
+
+  store() {
+    invoke('sync_remember', { key: this.key, data: this.record() }).catch(() => {});
+    if (this.decks.length > 1) return;
+    const p = this.decks[0].at(this.T);        // one recording: also the place where the lists continue it
+    if (this.T > this.end - 45000 && !p.seg?.live) invoke('remove_viewed_video', { video_id: this.decks[0].segs.at(-1).id }).catch(() => {});
+    else if (p.seg && this.T - this.first > 30000) invoke('update_viewed_video_position', { video_id: p.seg.id, position_secs: p.file }).catch(() => {});
   }
 
   record() {
@@ -849,10 +916,11 @@ class Player {
     if (this.closed) return;
     clearInterval(this.timer);
     clearTimeout(this.keeper);
-    invoke('sync_remember', { key: this.key, data: this.record() }).catch(() => {});
+    this.store();
     this.closed = true;
     this.closeDialog?.();
     this.resize.disconnect();
+    this.over?.close();
     if (this.wide) this.full();
     this.decks.forEach((d) => d.close());
   }
@@ -874,7 +942,8 @@ class Chat {
   jump(T) {
     const p = this.deck.at(T);
     this.box._stick = true;
-    if (!p.seg) this.own().forEach((r) => { if (r._time > T) r.remove(); });
+    if (this.box._flow) this.own().forEach((r) => r.remove());
+    else if (!p.seg) this.own().forEach((r) => { if (r._time > T) r.remove(); });
     else if (!this.stale && this.next?.seg.id === p.seg.id) {
       const pos = p.file * 1000, rows = this.own(), last = this.queue.at(-1) || rows.at(-1)?._m, keep = rows.filter((r) => r._time <= T);
       if (last && pos <= Math.max(last.offset_ms, this.upTo || 0) + 20000 && pos >= this.since * 1000 && (keep.length > 20 || keep.length === rows.length)) {
@@ -916,7 +985,16 @@ class Chat {
     let n = 0;
     const stick = this.box._stick;
     while (p.seg && this.queue.length && this.queue[0].offset_ms <= p.file * 1000 && n++ < 150) {
-      const m = this.queue.shift(), row = chatLine(m, this.assets, this.from);
+      const m = this.queue.shift();
+      if (this.box._flow) {          // flowing: only what was said just now
+        this.stale = false;
+        if (T - this.clockOf(m) > 3000) { n--; continue; }
+        const one = chatLine(m, this.assets, this.from);
+        one._chat = this;
+        this.box._flow(one);
+        continue;
+      }
+      const row = chatLine(m, this.assets, this.from);
       if (this.stale) {              // earlier lines stay; only those from after this moment leave, and just as the new ones come
         this.stale = false;
         const again = new Set([m, ...this.queue].map((x) => x.id)), now = this.clockOf(m);

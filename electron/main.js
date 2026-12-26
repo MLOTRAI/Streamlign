@@ -492,9 +492,8 @@ let stagedUpdateApplied = false;
 let isPortableApp = fs.existsSync(path.join(path.dirname(process.execPath), 'portable.txt'));
 const backendHttpAgent = new http.Agent({ keepAlive: true, maxSockets: 16 });
 
-const NO_UPDATES = true;
 const APP_NAME = 'Streamlign';
-const GITHUB_REPO = 'razeNFR/XtraPlus-Desktop';
+const GITHUB_REPO = 'MLOTRAI/Streamlign';
 const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`;
 const ALLOWED_UPDATE_DOWNLOAD_HOSTS = new Set([
@@ -2018,20 +2017,9 @@ function httpsGetJson(rawUrl, headers = {}, timeoutMs = 10000, redirectsLeft = 4
 
 async function handleCheckAppUpdate(args = {}) {
   const currentVersion = app.getVersion();
-  // Streamlign has no update server; the original project's releases must never be installed over it.
-  if (NO_UPDATES) {
-    return {
-      has_update: false,
-      skipped: true,
-      current_version: currentVersion,
-      latest_version: currentVersion,
-      release_url: '',
-    };
-  }
-
   const release = await httpsGetJson(GITHUB_LATEST_RELEASE_URL, {
     Accept: 'application/vnd.github+json',
-    'User-Agent': `XtraPlus-Desktop/${currentVersion}`,
+    'User-Agent': `Streamlign/${currentVersion}`,
     'X-GitHub-Api-Version': '2022-11-28',
   });
 
@@ -2048,9 +2036,7 @@ async function handleCheckAppUpdate(args = {}) {
   const latestVersion = tagName.replace(/^v/i, '');
   const assets = Array.isArray(release.assets) ? release.assets : [];
   const exeAsset =
-    assets.find((a) => /^XtraPlus-Desktop-Setup-.*\.exe$/i.test(String(a?.name || ''))) ||
-    assets.find((a) => /\.exe$/i.test(String(a?.name || ''))) ||
-    null;
+    assets.find((a) => /^Streamlign-Setup-.*\.exe$/i.test(String(a?.name || ''))) || null;
 
   const hasUpdate = Boolean(
     latestVersion &&
@@ -2106,7 +2092,7 @@ function streamDownloadToFile(rawUrl, partPath, expectedSize, stateObj, redirect
       rawUrl,
       {
         headers: {
-          'User-Agent': `XtraPlus-Desktop/${app.getVersion()}`,
+          'User-Agent': `Streamlign/${app.getVersion()}`,
           Accept: 'application/octet-stream',
         },
         timeout: 30000,
@@ -2233,14 +2219,24 @@ async function renameInstallerWithRetry(partPath, destPath) {
   }
 }
 
+// What the installer is told (see scripts/installer.nsi). A folder that was only extracted, without the installer, is renewed where it is.
+function installerArgs(relaunch) {
+  const dir = fs.realpathSync.native(path.dirname(process.execPath)), args = relaunch ? ['/UPDATE', '/RELAUNCH'] : ['/S'];
+  if (!fs.existsSync(path.join(dir, 'Uninstall.exe'))) args.push('/FOLDER');
+  return [...args, `/D=${dir}`];        // has to be the last one, and without quotation marks
+}
+
+function spawnInstaller(exePath, args) {
+  const env = { ...process.env };
+  delete env.RAFIQ_SHORT_PATH;
+  return spawn(exePath, args, { detached: true, stdio: 'ignore', env, argv0: `"${exePath}"`, windowsVerbatimArguments: true });
+}
+
 function spawnDetachedOnce(exePath, args = []) {
   return new Promise((resolve, reject) => {
     let child;
     try {
-      child = spawn(exePath, Array.isArray(args) ? args : [], {
-        detached: true,
-        stdio: 'ignore',
-      });
+      child = spawnInstaller(exePath, Array.isArray(args) ? args : []);
     } catch (err) {
       return reject(err);
     }
@@ -2321,8 +2317,8 @@ async function downloadAndVerifyUpdateInstaller(args = {}, { emitProgress = true
   if (!isAllowedUpdateUrl(assetUrl, true)) {
     throw new Error('Invalid update download URL');
   }
-  const rawName = path.basename(String(verified?.asset_name || args.asset_name || args.assetName || 'XtraPlus-Desktop-Setup.exe'));
-  const safeName = /^[a-zA-Z0-9._-]+\.exe$/i.test(rawName) ? rawName : 'XtraPlus-Desktop-Setup.exe';
+  const rawName = path.basename(String(verified?.asset_name || args.asset_name || args.assetName || 'Streamlign-Setup.exe'));
+  const safeName = /^[a-zA-Z0-9._-]+\.exe$/i.test(rawName) ? rawName : 'Streamlign-Setup.exe';
   const expectedSize = Number(verified?.asset_size || args.asset_size || args.assetSize || 0);
   const expectedSha256 = String(verified?.expected_sha256 || '').trim().toLowerCase();
   const targetVersion = String(verified?.version || args.latest_version || args.version || '').trim();
@@ -2348,7 +2344,7 @@ async function downloadAndVerifyUpdateInstaller(args = {}, { emitProgress = true
     };
   }
 
-  const updateDir = path.join(os.tmpdir(), 'XtraPlus-Desktop-Update');
+  const updateDir = path.join(os.tmpdir(), 'Streamlign-Update');
   fs.mkdirSync(updateDir, { recursive: true });
   const destPath = path.join(updateDir, safeName);
   const partPath = `${destPath}.${Date.now()}.part`;
@@ -2409,7 +2405,6 @@ async function downloadAndVerifyUpdateInstaller(args = {}, { emitProgress = true
 }
 
 async function handleDownloadUpdateBackground(args = {}) {
-  if (NO_UPDATES) throw new Error('Automatic updates are off');
   if (isPortableApp || SMOKE_TEST) {
     return { skipped: true, reason: 'portable' };
   }
@@ -2435,7 +2430,6 @@ async function handleDownloadUpdateBackground(args = {}) {
 }
 
 async function handleApplyStagedUpdate(args = {}) {
-  if (NO_UPDATES) throw new Error('Automatic updates are off');
   if (isPortableApp) {
     throw new Error('Automatic updates are disabled in portable mode');
   }
@@ -2444,11 +2438,7 @@ async function handleApplyStagedUpdate(args = {}) {
   }
   const relaunch = args.relaunch !== false;
   const silent = args.silent !== false;
-  const launchArgs = silent
-    ? relaunch
-      ? ['/S', '--updated', '--force-run']
-      : ['/S', '--updated']
-    : [];
+  const launchArgs = silent ? installerArgs(relaunch) : [];
   const exePath = stagedUpdate.installerPath;
   stagedUpdateApplied = true;
   stagedUpdate = null;
@@ -2466,8 +2456,7 @@ async function handleApplyStagedUpdate(args = {}) {
 }
 
 async function handleDownloadAndInstallUpdate(args = {}) {
-  if (NO_UPDATES) throw new Error('Automatic updates are off');
-  const silent = Boolean(args.silent) && !isPortableApp;
+  const silent = Boolean(args.silent) && !isPortableApp && /^streamlign\.exe$/i.test(path.basename(fs.realpathSync.native(process.execPath)));
   const res = await downloadAndVerifyUpdateInstaller(args, { emitProgress: true });
   // Mark any matching staged update as applied so before-quit won't spawn it a second time
   stagedUpdateApplied = true;
@@ -2480,7 +2469,7 @@ async function handleDownloadAndInstallUpdate(args = {}) {
     pct: 100,
   });
 
-  const launchArgs = silent ? ['/S', '--updated', '--force-run'] : [];
+  const launchArgs = silent ? installerArgs(true) : [];
   await launchInstallerWithRetry(res.path, launchArgs);
   quitAppForUpdate();
   return { ok: true, path: res.path, sha256: res.sha256 };
@@ -2806,10 +2795,7 @@ app.on('before-quit', () => {
     const exePath = stagedUpdate.installerPath;
     stagedUpdate = null;
     try {
-      const child = spawn(exePath, ['/S', '--updated'], {
-        detached: true,
-        stdio: 'ignore',
-      });
+      const child = spawnInstaller(exePath, installerArgs(false));
       child.unref();
     } catch (_) {}
   }

@@ -20,6 +20,24 @@ const ask = (url, { method = 'GET', body, signal } = {}) => new Promise((ok, no)
   Device.ask(id, url, method === 'POST' ? body || '' : null);
 });
 
+// The newest version of this app among its releases, or null when this one is the newest.
+export async function newer() {
+  const r = await ask('https://api.github.com/repos/MLOTRAI/Streamlign/releases/latest'), now = Device.version();
+  if (!r.ok) throw new Error(String(r.status));
+  const j = await r.json(), next = String(j.tag_name || '').replace(/^v/, ''), n = (v) => v.split('.').reduce((s, x) => s * 1000 + (parseInt(x, 10) || 0), 0);
+  const file = (j.assets || []).find((a) => /^Streamlign-TV-[\d.]+\.apk$/.test(a.name)), sum = String(file?.digest || '').replace(/^sha256:/, '');
+  return file && sum && n(next) > n(now) ? { now, next, url: file.browser_download_url, size: file.size, sum } : null;
+}
+
+// The chat connection, made by the app: Kick's server refuses one that comes from a page of others.
+const wires = new Map();
+window.tvWire = (id, kind, text) => { const w = wires.get(id); if (!w) return; if (kind === 'close') { wires.delete(id); w.readyState = 3; w.onclose?.({ reason: text }); } else if (kind === 'open') { w.readyState = 1; w.onopen?.({}); } else w.onmessage?.({ data: text }); };
+window.WebSocket = class {
+  constructor(url) { this.id = String(++last); this.readyState = 0; wires.set(this.id, this); Device.wire(this.id, url); }
+  send(text) { Device.wireSend(this.id, text); }
+  close() { Device.wireClose(this.id); }
+};
+
 // ---- what is kept on the device
 
 const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch (_) { return or; } };

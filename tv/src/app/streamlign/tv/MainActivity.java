@@ -38,11 +38,14 @@ public class MainActivity extends Activity {
     /** On the page of one recording only its address is wanted, and that comes long before the end. */
     private static final Pattern RECORDING = Pattern.compile("/[^/]+/videos/[0-9a-f-]{36}"), ADDRESS = Pattern.compile("/media\\\\?/hls\\\\?/master\\.m3u8");
     private final ExecutorService workers = Executors.newFixedThreadPool(12);
+    private final Map<String, Wire> wires = new java.util.concurrent.ConcurrentHashMap<>();
+    private final ExecutorService writer = Executors.newSingleThreadExecutor();
     private WebView web;
     private String agent;
 
     static boolean allowed(Uri u) {
         String h = u.getHost();
+        if ("https".equals(u.getScheme()) && "api.github.com".equals(h)) return String.valueOf(u.getPath()).startsWith(Update.REPO);
         return "https".equals(u.getScheme()) && h != null && (h.equals("kick.com") || h.endsWith(".kick.com") || h.endsWith(".live-video.net") || h.equals("7tv.io"));
     }
 
@@ -90,7 +93,7 @@ public class MainActivity extends Activity {
     protected void onResume() { super.onResume(); web.onResume(); }
 
     @Override
-    protected void onDestroy() { workers.shutdownNow(); web.destroy(); super.onDestroy(); }
+    protected void onDestroy() { workers.shutdownNow(); writer.shutdownNow(); cut(); web.destroy(); super.onDestroy(); }
 
     // keys that a page does not receive by itself
     @Override
@@ -110,7 +113,46 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    private void cut() { for (Wire w : wires.values()) new Thread(w::close).start(); wires.clear(); }
+
     private final class Bridge {
+        /** Opens a chat connection. What happens on it goes to tvWire(id, "open" | "message" | "close", text). */
+        @JavascriptInterface
+        public void wire(String id, String url) {
+            Uri u = Uri.parse(url.replaceFirst("^wss:", "https:"));
+            Wire w = new Wire();
+            wires.put(id, w);
+            Wire.Ear ear = (kind, text) -> {
+                if (kind.equals("close")) wires.remove(id, w);
+                String call = "tvWire(" + org.json.JSONObject.quote(id) + ",'" + kind + "'," + org.json.JSONObject.quote(text) + ")";
+                web.post(() -> web.evaluateJavascript(call, null));
+            };
+            if (allowed(u)) new Thread(() -> w.run(java.net.URI.create(u.toString()), agent, ear)).start(); else ear.on("close", "This address is not allowed");
+        }
+
+        @JavascriptInterface
+        public void wireSend(String id, String text) { writer.execute(() -> { Wire w = wires.get(id); if (w != null) w.send(text); }); }
+
+        @JavascriptInterface
+        public void wireClose(String id) { writer.execute(() -> { Wire w = wires.get(id); if (w != null) w.close(); }); }
+
+        @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+
+        /** Fetches and installs a newer version; tells tvUpdate(phase, percent, text). */
+        @JavascriptInterface
+        public void update(String url, double size, String sha256) {
+            new Thread(() -> Update.run(MainActivity.this, url, (long) size, sha256, (phase, percent, text) -> {
+                String call = "window.tvUpdate && tvUpdate('" + phase + "'," + percent + "," + org.json.JSONObject.quote(text) + ")";
+                web.post(() -> web.evaluateJavascript(call, null));
+            })).start();
+        }
+
+        @JavascriptInterface
+        public void updateStop() { Update.cancel(); }
+
         /** Shows the on-screen keyboard for the field that has the focus. */
         @JavascriptInterface
         public void keyboard() {
@@ -140,6 +182,7 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {      // too little memory: begin again
+            cut();
             v.destroy();
             open();
             return true;
@@ -153,6 +196,14 @@ public class MainActivity extends Activity {
             if (HOME.equals(host)) return file(u.getPath());
             boolean media = host.endsWith(".live-video.net") || host.endsWith(".kick.com"), picture = String.valueOf(r.getRequestHeaders().get("Accept")).startsWith("image/");
             if (media && !picture && "GET".equals(r.getMethod()) && r.getRequestHeaders().get("Range") == null) return answer(typeOf(u), new Late(() -> body(get(u.toString(), "GET", null))));
+            String part = r.getRequestHeaders().get("Range");
+            if (host.equals("clips.kick.com") && part != null && String.valueOf(u.getPath()).endsWith(".ts")) {       // a clip is made of pieces of larger files
+                WebResourceResponse a = answer(typeOf(u), new Late(() -> { HttpURLConnection c = get(u.toString(), "GET", null); c.setRequestProperty("Range", part); return body(c); }) {
+                    @Override public long skip(long n) { return n; }         // the WebView skips to the piece itself, and here it is the first byte already
+                });
+                a.setStatusCodeAndReasonPhrase(206, "Partial Content");
+                return a;
+            }
             return null;
         }
     }
@@ -216,7 +267,7 @@ public class MainActivity extends Activity {
     private interface Source { InputStream open() throws IOException; }
 
     /** Opens the connection at the first read, so that slow answers never hold up the other requests of the page. */
-    private static final class Late extends InputStream {
+    private static class Late extends InputStream {
         private final Source from;
         private InputStream in;
         private boolean closed;

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { Worker } = require('worker_threads');
-const { app, dialog, BrowserWindow } = require('electron');
+const { app, dialog, net, BrowserWindow } = require('electron');
 const kick = require('./kick');
 const { T } = require('../ui/strings.js');
 
@@ -291,10 +291,65 @@ async function download(a) {
   return files.map((f) => path.basename(f));
 }
 
+// ---------------------------------------------------------------- saving a clip
+
+// Kick keeps each clip in one quality. Smaller ones are made here, when ffmpeg is on this device.
+async function clipParts(slug) {
+  const master = await kick.commands.resolve_clip_url({ slug });
+  const okay = (u) => { const x = new URL(u); if (x.protocol !== 'https:' || !/(^|\.)(kick\.com|live-video\.net)$/.test(x.hostname)) throw new Error(T('Not found on Kick')); return x.href; };
+  if (!/\.m3u8/.test(master)) return { levels: [], file: okay(master) };
+  const text = await kick.request(okay(master), { text: true }), lines = text.split(/\r?\n/), levels = [];
+  lines.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) levels.push({ height: Number(l.match(/RESOLUTION=\d+x(\d+)/)?.[1] || 0), url: okay(new URL(lines.slice(i + 1).find((x) => x && x[0] !== '#'), master)) }); });
+  if (!levels.length) levels.push({ height: 0, url: master });
+  return { okay, levels: levels.sort((a, b) => b.height - a.height) };
+}
+
+async function clipQualities({ slug }) {
+  const { levels } = await clipParts(slug), top = levels[0]?.height || 0, list = levels.length ? levels.map((l, i) => ({ height: l.height, original: i === 0 })) : [{ height: 0, original: true }];
+  if (findFfmpeg() && levels.length) for (const h of [720, 480]) if (h < top && !list.some((x) => x.height === h)) list.push({ height: h, original: false });
+  return { list };
+}
+
+async function clipDownload({ slug, name, height }, sender) {
+  const { levels, file, okay } = await clipParts(slug), level = levels.find((l) => l.height === height) || levels[0], tool = findFfmpeg();
+  const kind = file || tool ? 'mp4' : 'ts', shrink = tool && height && level.height !== height;
+  const base = String(name || slug).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\s+/g, ' ').slice(0, 120).replace(/[. ]+$/, '');
+  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(sender), { title: T('Download clip'), defaultPath: path.join(app.getPath('downloads'), `${base}.${kind}`), filters: [{ name: 'Video', extensions: [kind] }] });
+  if (r.canceled || !r.filePath) return null;
+  return saveClipTo(r.filePath, { file, level, okay, shrink, height, remux: kind === 'mp4' && !file });
+}
+
+async function saveClipTo(out, { file, level, okay, shrink, height, remux }) {
+  const get = async (url, range) => { const x = await net.fetch(url, { headers: range ? { Range: range } : {}, signal: AbortSignal.timeout(120000) }); if (!x.ok) throw new Error(T('Kick answered with error {n}', { n: x.status })); return Buffer.from(await x.arrayBuffer()); };
+  const part = out + '.part', made = out + '.new.mp4';
+  try {
+    if (file) fs.writeFileSync(part, await get(file));
+    else {
+      const jobs = [];
+      let range = null, last = 0;
+      for (const l of (await kick.request(level.url, { text: true })).split(/\r?\n/)) {
+        const m = l.match(/^#EXT-X-BYTERANGE:(\d+)(?:@(\d+))?/);
+        if (m) { const from = m[2] ? Number(m[2]) : last; last = from + Number(m[1]); range = `bytes=${from}-${last - 1}`; } else if (l && l[0] !== '#') { jobs.push([okay(new URL(l, level.url)), range]); range = null; }
+      }
+      if (!jobs.length) throw new Error(T('Not found on Kick'));
+      const data = new Array(jobs.length);
+      let next = 0;
+      await Promise.all([0, 1, 2, 3].map(async () => { while (next < jobs.length) { const i = next++; data[i] = await get(...jobs[i]); } }));
+      fs.writeFileSync(part, Buffer.concat(data));
+    }
+    if (remux) {
+      await ffmpeg(['-y', '-i', part, '-map', '0:v:0', '-map', '0:a:0?', ...(shrink ? ['-vf', `scale=-2:${Number(height)}`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-c:a', 'copy'] : ['-c', 'copy']), '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', '-f', 'mp4', made]);
+      fs.renameSync(made, out);
+    } else fs.renameSync(part, out);
+    return path.basename(out);
+  } finally { for (const f of [part, made]) try { fs.rmSync(f, { force: true }); } catch (_) {} }
+}
+
 const cancel = async () => { for (const p of running) { p.cancelled = true; p.kill(); } return null; };
 
 module.exports = {
-  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_cancel: cancel },
+  saveClipTo, clipParts,
+  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
   start(o) { port = o.port; emit = o.emitEvent; },
   stop: cancel,
 };

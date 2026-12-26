@@ -164,6 +164,52 @@ Language
 Press OK for options
 Choose streams to watch together
 Type at least 3 letters
+Area
+Audio only
+Back to live
+Chat over the video
+Chat peaks
+Continue from {time}
+Continue watching
+Fast
+Flowing
+Flowing comments
+From the beginning
+Large
+List
+Medium
+Moments when the chat was busiest
+Next clip
+No clear peaks in this chat
+Normal
+Off
+Opacity
+Original
+Play / pause
+Play one after another
+Previous clip
+Quality and volume
+Reading the chat of the whole recording…
+Replay the last seconds
+Replay {n} s
+Saved: {name}
+Saving…
+Show
+Slow
+Small
+Smaller file
+Text size
+This channel does not keep recordings of its streams
+This clip could not be played
+Top half
+Top quarter
+Whole picture
+{n}× busier
+Clearer picture
+Balanced
+Strong
+The graphics card enlarges and sharpens the picture. It helps most when the stream is smaller than the screen.
+This device is too slow to improve the picture, so it was turned off
 `);
 
 const PACKS = {
@@ -327,6 +373,52 @@ ar: `
 اضغط OK للخيارات
 اختر بثوثًا لمشاهدتها معًا
 اكتب 3 أحرف على الأقل
+المساحة
+صوت فقط
+العودة إلى المباشر
+الدردشة فوق الفيديو
+لحظات ذروة الدردشة
+المتابعة من {time}
+تابع المشاهدة
+سريعة
+متحركة
+تعليقات متحركة
+من البداية
+كبير
+قائمة
+متوسط
+اللحظات التي كانت فيها الدردشة أكثر نشاطًا
+المقطع التالي
+لا توجد لحظات ذروة واضحة في هذه الدردشة
+عادية
+إيقاف
+الوضوح
+الأصلية
+تشغيل / إيقاف مؤقت
+تشغيل المقاطع تباعًا
+المقطع السابق
+الجودة والصوت
+جارٍ قراءة دردشة التسجيل كاملًا…
+إعادة آخر الثواني
+إعادة {n} ث
+تم الحفظ: {name}
+جارٍ الحفظ…
+العرض
+بطيئة
+صغير
+ملف أصغر
+حجم النص
+هذه القناة لا تحتفظ بتسجيلات لبثوثها
+تعذّر تشغيل هذا المقطع
+النصف العلوي
+الربع العلوي
+الصورة كاملة
+أنشط بـ {n} مرة
+تحسين الصورة
+متوازن
+قوي
+كرت الشاشة يكبّر الصورة ويزيد حدّتها. يفيد أكثر عندما تكون دقة البث أقل من دقة الشاشة.
+هذا الجهاز أبطأ من أن يحسّن الصورة، لذلك أُوقفت الميزة
 `,
 fr: `
 Regarder ensemble
@@ -488,6 +580,52 @@ Langue
 Appuyez sur OK pour les options
 Choisissez les streams à regarder ensemble
 Saisissez au moins 3 lettres
+Zone
+Audio seul
+Retour au direct
+Chat sur la vidéo
+Pics du chat
+Reprendre à {time}
+Continuer à regarder
+Rapide
+Défilant
+Commentaires défilants
+Depuis le début
+Grand
+Liste
+Moyen
+Moments où le chat était le plus actif
+Clip suivant
+Aucun pic net dans ce chat
+Normale
+Désactivé
+Opacité
+Original
+Lecture / pause
+Lire à la suite
+Clip précédent
+Qualité et volume
+Lecture du chat de tout l'enregistrement…
+Revoir les dernières secondes
+Revoir {n} s
+Enregistré : {name}
+Enregistrement…
+Afficher
+Lente
+Petit
+Fichier plus léger
+Taille du texte
+Cette chaîne ne conserve pas les enregistrements de ses streams
+Impossible de lire ce clip
+Moitié supérieure
+Quart supérieur
+Toute l'image
+{n}× plus actif
+Image plus nette
+Équilibré
+Fort
+La carte graphique agrandit l'image et la rend plus nette. C'est surtout utile quand le stream est plus petit que l'écran.
+Cet appareil est trop lent pour améliorer l'image, la fonction a été désactivée
 `,
 de: `
 Gemeinsam ansehen
@@ -649,6 +787,52 @@ Sprache
 OK für Optionen drücken
 Streams zum gemeinsamen Ansehen wählen
 Mindestens 3 Buchstaben eingeben
+Bereich
+Nur Ton
+Zurück zu Live
+Chat über dem Video
+Chat-Höhepunkte
+Weiter ab {time}
+Weiterschauen
+Schnell
+Fließend
+Fließende Kommentare
+Von Anfang an
+Groß
+Liste
+Mittel
+Momente, in denen der Chat am aktivsten war
+Nächster Clip
+Keine deutlichen Höhepunkte in diesem Chat
+Normal
+Aus
+Deckkraft
+Original
+Wiedergabe / Pause
+Nacheinander abspielen
+Vorheriger Clip
+Qualität und Lautstärke
+Chat der ganzen Aufzeichnung wird gelesen…
+Letzte Sekunden wiederholen
+{n} s wiederholen
+Gespeichert: {name}
+Wird gespeichert…
+Anzeigen
+Langsam
+Klein
+Kleinere Datei
+Textgröße
+Dieser Kanal behält keine Aufzeichnungen seiner Streams
+Dieser Clip konnte nicht abgespielt werden
+Obere Hälfte
+Oberes Viertel
+Ganzes Bild
+{n}× aktiver
+Klareres Bild
+Ausgewogen
+Stark
+Die Grafikkarte vergrößert und schärft das Bild. Das hilft am meisten, wenn der Stream kleiner als der Bildschirm ist.
+Dieses Gerät ist zu langsam, um das Bild zu verbessern, daher wurde es ausgeschaltet
 `,
 es: `
 Ver juntos
@@ -810,6 +994,52 @@ Idioma
 Pulsa OK para ver opciones
 Elige emisiones para verlas juntas
 Escribe al menos 3 letras
+Zona
+Solo audio
+Volver al directo
+Chat sobre el vídeo
+Picos del chat
+Continuar desde {time}
+Seguir viendo
+Rápida
+En movimiento
+Comentarios en movimiento
+Desde el principio
+Grande
+Lista
+Mediano
+Momentos con más actividad en el chat
+Clip siguiente
+No hay picos claros en este chat
+Normal
+Desactivado
+Opacidad
+Original
+Reproducir / pausar
+Reproducir uno tras otro
+Clip anterior
+Calidad y volumen
+Leyendo el chat de toda la grabación…
+Repetir los últimos segundos
+Repetir {n} s
+Guardado: {name}
+Guardando…
+Mostrar
+Lenta
+Pequeño
+Archivo más pequeño
+Tamaño del texto
+Este canal no guarda grabaciones de sus directos
+No se pudo reproducir este clip
+Mitad superior
+Cuarto superior
+Toda la imagen
+{n}× más activo
+Imagen más nítida
+Equilibrado
+Fuerte
+La tarjeta gráfica amplía la imagen y la hace más nítida. Ayuda más cuando el directo es más pequeño que la pantalla.
+Este dispositivo es demasiado lento para mejorar la imagen, así que se ha desactivado
 `,
 it: `
 Guarda insieme
@@ -971,6 +1201,52 @@ Lingua
 Premi OK per le opzioni
 Scegli gli stream da guardare insieme
 Scrivi almeno 3 lettere
+Area
+Solo audio
+Torna alla diretta
+Chat sopra il video
+Picchi della chat
+Continua da {time}
+Continua a guardare
+Veloce
+Scorrevole
+Commenti scorrevoli
+Dall'inizio
+Grande
+Elenco
+Medio
+Momenti in cui la chat era più attiva
+Clip successiva
+Nessun picco evidente in questa chat
+Normale
+Disattivata
+Opacità
+Originale
+Riproduci / pausa
+Riproduci una dopo l'altra
+Clip precedente
+Qualità e volume
+Lettura della chat di tutta la registrazione…
+Rivedi gli ultimi secondi
+Rivedi {n} s
+Salvato: {name}
+Salvataggio…
+Mostra
+Lenta
+Piccolo
+File più piccolo
+Dimensione del testo
+Questo canale non conserva le registrazioni delle dirette
+Impossibile riprodurre questa clip
+Metà superiore
+Quarto superiore
+Tutta l'immagine
+{n}× più attiva
+Immagine più nitida
+Bilanciato
+Forte
+La scheda grafica ingrandisce l'immagine e la rende più nitida. Aiuta di più quando la diretta è più piccola dello schermo.
+Questo dispositivo è troppo lento per migliorare l'immagine, quindi è stato disattivato
 `,
 'pt-BR': `
 Assistir juntos
@@ -1132,6 +1408,52 @@ Idioma
 Aperte OK para opções
 Escolha lives para assistir juntas
 Digite pelo menos 3 letras
+Área
+Somente áudio
+Voltar ao vivo
+Chat sobre o vídeo
+Picos do chat
+Continuar de {time}
+Continuar assistindo
+Rápida
+Em movimento
+Comentários em movimento
+Desde o início
+Grande
+Lista
+Médio
+Momentos em que o chat esteve mais ativo
+Próximo clipe
+Nenhum pico claro neste chat
+Normal
+Desligado
+Opacidade
+Original
+Reproduzir / pausar
+Reproduzir em sequência
+Clipe anterior
+Qualidade e volume
+Lendo o chat da gravação inteira…
+Rever os últimos segundos
+Rever {n} s
+Salvo: {name}
+Salvando…
+Mostrar
+Lenta
+Pequeno
+Arquivo menor
+Tamanho do texto
+Este canal não guarda gravações das transmissões
+Não foi possível reproduzir este clipe
+Metade superior
+Quarto superior
+Imagem inteira
+{n}× mais ativo
+Imagem mais nítida
+Equilibrado
+Forte
+A placa de vídeo amplia a imagem e a deixa mais nítida. Ajuda mais quando a transmissão é menor que a tela.
+Este dispositivo é lento demais para melhorar a imagem, então o recurso foi desligado
 `,
 ru: `
 Смотреть вместе
@@ -1293,6 +1615,52 @@ Kick ответил ошибкой {n}
 Нажмите OK для настроек
 Выберите стримы для совместного просмотра
 Введите не менее 3 букв
+Область
+Только звук
+Вернуться в эфир
+Чат поверх видео
+Пики чата
+Продолжить с {time}
+Продолжить просмотр
+Быстро
+Бегущий
+Бегущие комментарии
+С начала
+Крупный
+Список
+Средний
+Моменты, когда чат был активнее всего
+Следующий клип
+В этом чате нет явных пиков
+Обычная
+Выкл.
+Непрозрачность
+Оригинал
+Воспроизведение / пауза
+Воспроизводить подряд
+Предыдущий клип
+Качество и громкость
+Чтение чата всей записи…
+Повторить последние секунды
+Повтор {n} с
+Сохранено: {name}
+Сохранение…
+Показывать
+Медленно
+Мелкий
+Файл поменьше
+Размер текста
+Этот канал не хранит записи своих трансляций
+Не удалось воспроизвести этот клип
+Верхняя половина
+Верхняя четверть
+Весь кадр
+Активнее в {n} раза
+Более чёткая картинка
+Сбалансированно
+Сильно
+Видеокарта увеличивает картинку и делает её чётче. Заметнее всего, когда разрешение трансляции ниже, чем у экрана.
+Это устройство слишком медленное для улучшения картинки, поэтому функция выключена
 `,
 pl: `
 Oglądaj razem
@@ -1454,6 +1822,52 @@ Język
 Naciśnij OK, aby zobaczyć opcje
 Wybierz transmisje do wspólnego oglądania
 Wpisz co najmniej 3 litery
+Obszar
+Tylko dźwięk
+Wróć na żywo
+Czat na obrazie
+Szczyty czatu
+Kontynuuj od {time}
+Oglądaj dalej
+Szybko
+Płynący
+Płynące komentarze
+Od początku
+Duży
+Lista
+Średni
+Momenty największej aktywności czatu
+Następny klip
+Brak wyraźnych szczytów w tym czacie
+Normalnie
+Wył.
+Krycie
+Oryginał
+Odtwórz / wstrzymaj
+Odtwarzaj po kolei
+Poprzedni klip
+Jakość i głośność
+Czytanie czatu całego nagrania…
+Powtórz ostatnie sekundy
+Powtórz {n} s
+Zapisano: {name}
+Zapisywanie…
+Pokaż
+Wolno
+Mały
+Mniejszy plik
+Rozmiar tekstu
+Ten kanał nie przechowuje nagrań transmisji
+Nie udało się odtworzyć tego klipu
+Górna połowa
+Górna ćwiartka
+Cały obraz
+{n}× aktywniejszy
+Wyraźniejszy obraz
+Zrównoważony
+Mocny
+Karta graficzna powiększa i wyostrza obraz. Pomaga najbardziej, gdy transmisja jest mniejsza niż ekran.
+To urządzenie jest zbyt wolne, aby poprawić obraz, więc funkcja została wyłączona
 `,
 tr: `
 Birlikte izle
@@ -1615,6 +2029,52 @@ Dil
 Seçenekler için OK’a bas
 Birlikte izlenecek yayınları seç
 En az 3 harf yazın
+Alan
+Yalnızca ses
+Canlıya dön
+Videonun üstünde sohbet
+Sohbetin zirveleri
+{time} konumundan devam et
+İzlemeye devam et
+Hızlı
+Akan
+Akan yorumlar
+Baştan
+Büyük
+Liste
+Orta
+Sohbetin en hareketli olduğu anlar
+Sonraki klip
+Bu sohbette belirgin bir zirve yok
+Normal
+Kapalı
+Opaklık
+Orijinal
+Oynat / duraklat
+Art arda oynat
+Önceki klip
+Kalite ve ses
+Tüm kaydın sohbeti okunuyor…
+Son saniyeleri tekrar izle
+{n} sn tekrar
+Kaydedildi: {name}
+Kaydediliyor…
+Göster
+Yavaş
+Küçük
+Daha küçük dosya
+Yazı boyutu
+Bu kanal yayınlarının kayıtlarını saklamıyor
+Bu klip oynatılamadı
+Üst yarı
+Üst çeyrek
+Tüm görüntü
+{n} kat daha hareketli
+Daha net görüntü
+Dengeli
+Güçlü
+Ekran kartı görüntüyü büyütür ve keskinleştirir. En çok yayın ekrandan küçük olduğunda işe yarar.
+Bu cihaz görüntüyü iyileştirmek için çok yavaş, bu yüzden kapatıldı
 `,
 gl: `
 Ver xuntos
@@ -1776,6 +2236,52 @@ Idioma
 Preme OK para ver opcións
 Elixe emisións para velas xuntas
 Escribe polo menos 3 letras
+Zona
+Só audio
+Volver ao directo
+Chat sobre o vídeo
+Picos do chat
+Continuar desde {time}
+Seguir vendo
+Rápida
+En movemento
+Comentarios en movemento
+Desde o principio
+Grande
+Lista
+Mediano
+Momentos con máis actividade no chat
+Clip seguinte
+Non hai picos claros neste chat
+Normal
+Desactivado
+Opacidade
+Orixinal
+Reproducir / pausar
+Reproducir un tras outro
+Clip anterior
+Calidade e volume
+Lendo o chat de toda a gravación…
+Repetir os últimos segundos
+Repetir {n} s
+Gardado: {name}
+Gardando…
+Amosar
+Lenta
+Pequeno
+Ficheiro máis pequeno
+Tamaño do texto
+Esta canle non garda gravacións dos seus directos
+Non se puido reproducir este clip
+Metade superior
+Cuarto superior
+Toda a imaxe
+{n}× máis activo
+Imaxe máis nítida
+Equilibrado
+Forte
+A tarxeta gráfica amplía a imaxe e faina máis nítida. Axuda máis cando o directo é máis pequeno ca a pantalla.
+Este dispositivo é lento de máis para mellorar a imaxe, así que se desactivou
 `,
 id: `
 Tonton bersama
@@ -1937,6 +2443,52 @@ Bahasa
 Tekan OK untuk opsi
 Pilih siaran untuk ditonton bersama
 Ketik minimal 3 huruf
+Area
+Hanya audio
+Kembali ke siaran langsung
+Chat di atas video
+Puncak chat
+Lanjutkan dari {time}
+Lanjutkan menonton
+Cepat
+Bergerak
+Komentar bergerak
+Dari awal
+Besar
+Daftar
+Sedang
+Saat chat paling ramai
+Klip berikutnya
+Tidak ada puncak yang jelas di chat ini
+Normal
+Mati
+Opasitas
+Asli
+Putar / jeda
+Putar berurutan
+Klip sebelumnya
+Kualitas dan volume
+Membaca chat seluruh rekaman…
+Putar ulang detik terakhir
+Ulangi {n} dtk
+Tersimpan: {name}
+Menyimpan…
+Tampilkan
+Lambat
+Kecil
+File lebih kecil
+Ukuran teks
+Kanal ini tidak menyimpan rekaman siarannya
+Klip ini tidak dapat diputar
+Separuh atas
+Seperempat atas
+Seluruh gambar
+{n}× lebih ramai
+Gambar lebih jernih
+Seimbang
+Kuat
+Kartu grafis memperbesar dan mempertajam gambar. Paling membantu saat siaran lebih kecil dari layar.
+Perangkat ini terlalu lambat untuk memperbaiki gambar, jadi fitur ini dimatikan
 `,
 ja: `
 同時視聴
@@ -2098,6 +2650,52 @@ Kickではまだ使えません
 OKでメニューを表示
 一緒に見る配信を選んでください
 3文字以上入力してください
+範囲
+音声のみ
+ライブに戻る
+動画の上にチャット
+チャットの盛り上がり
+{time} から再開
+続きを見る
+速い
+流れる
+流れるコメント
+最初から
+大
+リスト
+中
+チャットが最も盛り上がった場面
+次のクリップ
+このチャットに目立った盛り上がりはありません
+普通
+オフ
+不透明度
+オリジナル
+再生 / 一時停止
+続けて再生
+前のクリップ
+画質と音量
+録画全体のチャットを読み込み中…
+直前をもう一度見る
+{n} 秒リプレイ
+保存しました: {name}
+保存中…
+表示
+遅い
+小
+小さいファイル
+文字サイズ
+このチャンネルは配信の録画を残していません
+このクリップを再生できませんでした
+上半分
+上 4 分の 1
+画面全体
+{n} 倍の盛り上がり
+画質の向上
+バランス
+強
+グラフィックカードが映像を拡大し、くっきりさせます。配信の解像度が画面より低いときに最も効果があります。
+この端末では画質の向上が追いつかないため、オフにしました
 `,
 'zh-CN': `
 同步观看
@@ -2259,6 +2857,52 @@ Kick 返回错误 {n}
 按 OK 查看选项
 选择要一起观看的直播
 请至少输入 3 个字符
+区域
+仅音频
+返回直播
+视频上的聊天
+聊天高峰
+从 {time} 继续
+继续观看
+快
+滚动
+滚动弹幕
+从头开始
+大
+列表
+中
+聊天最活跃的时刻
+下一个片段
+此聊天没有明显高峰
+正常
+关闭
+不透明度
+原画
+播放 / 暂停
+连续播放
+上一个片段
+画质和音量
+正在读取整个录像的聊天…
+重播最后几秒
+重播 {n} 秒
+已保存：{name}
+正在保存…
+显示
+慢
+小
+较小的文件
+文字大小
+此频道不保留直播录像
+无法播放此片段
+上半部分
+上方四分之一
+整个画面
+活跃 {n} 倍
+画面更清晰
+均衡
+强
+显卡会放大并锐化画面。当直播分辨率低于屏幕时效果最明显。
+此设备太慢，无法改善画面，因此已关闭
 `,
 'zh-TW': `
 同步觀看
@@ -2420,6 +3064,52 @@ Kick 傳回錯誤 {n}
 按 OK 查看選項
 選擇要一起觀看的直播
 請至少輸入 3 個字元
+區域
+僅音訊
+返回直播
+影片上的聊天
+聊天高峰
+從 {time} 繼續
+繼續觀看
+快
+捲動
+捲動彈幕
+從頭開始
+大
+清單
+中
+聊天最活躍的時刻
+下一個片段
+此聊天沒有明顯高峰
+正常
+關閉
+不透明度
+原畫
+播放 / 暫停
+連續播放
+上一個片段
+畫質和音量
+正在讀取整個錄影的聊天…
+重播最後幾秒
+重播 {n} 秒
+已儲存：{name}
+正在儲存…
+顯示
+慢
+小
+較小的檔案
+文字大小
+此頻道不保留直播錄影
+無法播放此片段
+上半部分
+上方四分之一
+整個畫面
+活躍 {n} 倍
+畫面更清晰
+均衡
+強
+顯示卡會放大並銳化畫面。當直播解析度低於螢幕時效果最明顯。
+此裝置太慢，無法改善畫面，因此已關閉
 `,
 };
 

@@ -1,6 +1,7 @@
 import { Icons } from './icons.js';
 import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { T, setLang } from './strings.js';
+import { setup as setupPlayer, feedOver, clipOpened, sharpen } from './kick-player.js';
 const tr = t;
 
 const _xtraUrlParams = new URLSearchParams(window.location.search);
@@ -1118,9 +1119,14 @@ async function init() {
   });
   startPerfFrameMonitor();
 
-  if (state.config?.ui?.auto_check_updates !== false) {
+  if (!IS_POPOUT_WINDOW) {
+    // before 1.1.0 there was nothing to check, and every settings file says "off"
+    if (!localStorage.getItem('rafiq_updates_on')) {
+      localStorage.setItem('rafiq_updates_on', '1');
+      if (state.config?.ui) { state.config.ui.auto_check_updates = true; persistConfig(); }
+    }
     setTimeout(() => {
-      checkForAppUpdates({ manual: false }).catch(() => {});
+      if (state.config?.ui?.auto_check_updates !== false) checkForAppUpdates({ manual: false }).catch(() => {});
     }, 5000);
     setInterval(() => {
       if (state.config?.ui?.auto_check_updates !== false && !state.stagedUpdate) {
@@ -1222,6 +1228,10 @@ function mountStaticIcons() {
   $('btnSeekFwd').innerHTML = Icons.forward30(20);
   if ($('btnHudSpeed')) $('btnHudSpeed').innerHTML = `${Icons.speed(14)}<span>1x</span>`;
   if ($('btnVodChapters')) $('btnVodChapters').innerHTML = `${Icons.menu(13)}<span>${escapeHtml(t('vod_chapters_btn'))}</span>`;
+  $('btnReplay').innerHTML = Icons.rewind30(20);
+  $('btnPeaks').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 16v-3M9 16V9M13 16V4M17 16v-5M21 16v-2"/></svg>';
+  $('btnFlow').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><path d="M9 6h12M3 6h2M3 12h11M18 12h3M12 18h9M3 18h5"/></svg>';
+  $('btnClear').innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2 5.500L19.500 10.500 14 12.500 12 18l-2-5.500L4.500 10.500 10 8.500z"/><path d="M19 16v5M16.500 18.500h5"/></svg>';
   $('btnScreenshot').innerHTML = Icons.camera(20);
   if ($('btnChatOverlay')) $('btnChatOverlay').innerHTML = Icons.chatOverlay(20);
   $('btnPlayerSettings').innerHTML = Icons.settingsFill(20);
@@ -1663,7 +1673,7 @@ function mixRgb(rgbA, rgbB, ratioB) {
 
 function applyEnhancedSharpness() {
   const on = Boolean(state.config?.player?.enhanced_sharpness);
-  $('videoStage')?.classList.toggle('enhanced-sharpness', on);
+  sharpen(on);
 }
 
 function getEffectiveCompatRenderMode() {
@@ -2746,6 +2756,7 @@ function watchCards() {
 if (typeof document !== 'undefined') setTimeout(watchCards, 0);
 export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, multi: (g) => launchMultiGroupSafely(g) };
 if (typeof window !== 'undefined') window.__rafiq = rafiq;
+setupPlayer({ persist: () => persistConfig(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
 
 function navigate(view) {
   stopCardHoverPreview();
@@ -11508,6 +11519,7 @@ async function openClip(clip) {
       avatar_url: clipAvatar,
       is_live: false,
     };
+    clipOpened(clip);
     $('watchStreamerName').textContent = clip.broadcaster_name || clip.broadcaster_login;
     $('watchTitle').textContent = clip.title;
     $('watchTitle').title = clip.title || '';
@@ -14815,13 +14827,15 @@ async function syncAllChats(sources) {
     if (sources.length <= 1) state.allChatsOn = false;
     return;
   }
-  const { AllLive } = await import('./kick-allchat.js');
+  const [{ AllLive }, { OverChat, overPanel }] = await Promise.all([import('./kick-allchat.js'), import('./kick-extra.js')]);
   if (mine !== allChatsTurn) return;
   if (!allChats) {
     const holder = document.createElement('div');
     holder.id = 'allChatsHolder';
     $('chatMessages').after(holder);
     allChats = new AllLive(holder, invoke, CHILD_SESSION_ID || '');
+    allChats.over = new OverChat($('msGrid'));
+    allChats.overPanel = overPanel;
     const close = allChats.close.bind(allChats);
     allChats.close = () => { close(); holder.remove(); };
   }
@@ -20029,6 +20043,7 @@ function renderChatMessageBatch(batch, opts = {}) {
   const cc = state.config.chat;
   const box = $('chatMessages');
   if (!box || !batch.length) return;
+  if (!isRerender && !fromPausedBuffer) feedOver(batch);
 
   const activeAcc = getActiveAccount();
   const selfLogin = activeAcc?.login ? activeAcc.login.toLowerCase() : '';
@@ -24849,14 +24864,10 @@ function renderSettingsPane() {
     const diagOn = Boolean(state.config.ui.debug_logs_enabled);
     const watchStatsOn = state.config.ui.watch_stats_enabled !== false;
     const autoUpdOn = state.config.ui.auto_check_updates !== false;
-    const silentUpdOn = !state.isPortable && Boolean(state.config.ui.silent_updates);
     const bgUpdOn = !state.isPortable && Boolean(state.config.ui.auto_update_background);
     const trayOn = Boolean(state.config.ui.minimize_to_tray);
     const startupOn = Boolean(state.config.ui.launch_on_startup);
     const portableDisabledAttr = state.isPortable ? 'disabled title="' + escapeHtml(t('set_sys_upd_portable_disabled')) + '"' : '';
-    const silentDesc = state.isPortable
-      ? `${t('set_sys_silent_update_desc')} (${t('set_sys_upd_portable_disabled')})`
-      : t('set_sys_silent_update_desc');
     const bgDesc = state.isPortable
       ? `${t('set_sys_bg_update_desc')} (${t('set_sys_upd_portable_disabled')})`
       : t('set_sys_bg_update_desc');
@@ -24872,7 +24883,6 @@ function renderSettingsPane() {
       <div class="settings-group">
         ${settingsGroupHead(Icons.terminal(14), escapeHtml(t('set_sys_sec_diag')))}
         ${settingRow(Icons.download(15), 'tone-accent', escapeHtml(t('set_sys_auto_update')), escapeHtml(t('set_sys_auto_update_desc')), `<button id="toggleAutoUpdate" class="switch ${autoUpdOn ? 'on' : ''}"></button>`, 'sys_update')}
-        ${settingRow(Icons.zap(15), 'tone-green', escapeHtml(t('set_sys_silent_update')), escapeHtml(silentDesc), `<button id="toggleSilentUpdates" class="switch ${silentUpdOn ? 'on' : ''}" ${portableDisabledAttr}></button>`, 'sys_silent_update')}
         ${settingRow(Icons.refresh(15), 'tone-purple', escapeHtml(t('set_sys_bg_update')), escapeHtml(bgDesc), `<button id="toggleAutoUpdateBg" class="switch ${bgUpdOn ? 'on' : ''}" ${portableDisabledAttr}></button>`, 'sys_bg_update')}
         ${settingRow(Icons.terminal(15), 'tone-accent', escapeHtml(t('set_sys_logs')), escapeHtml(t('set_sys_logs_desc')), `<button id="toggleDebugLogs" class="switch ${diagOn ? 'on' : ''}"></button>`, 'sys_logs')}
         ${settingRow(Icons.chart(15), 'tone-green', escapeHtml(t('set_sys_watch_stats')), escapeHtml(t('set_sys_watch_stats_desc')), `<button id="toggleWatchStats" class="switch ${watchStatsOn ? 'on' : ''}"></button>`, 'sys_watch_stats')}
@@ -24918,12 +24928,6 @@ function renderSettingsPane() {
       await persistConfig();
       renderSettingsPane();
     };
-    $('toggleSilentUpdates')?.addEventListener('click', async () => {
-      if (state.isPortable) return;
-      state.config.ui.silent_updates = !Boolean(state.config.ui.silent_updates);
-      await persistConfig();
-      renderSettingsPane();
-    });
     $('toggleAutoUpdateBg')?.addEventListener('click', async () => {
       if (state.isPortable) return;
       const next = !Boolean(state.config.ui.auto_update_background);
@@ -24959,7 +24963,7 @@ function renderSettingsPane() {
         const blob = new Blob([json], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `xtraplus_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `streamlign_backup_${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(a.href);
         showToast(t('toast_backup_exported'));
@@ -30940,7 +30944,7 @@ function bindEvents() {
     c.getContext('2d').drawImage(video, 0, 0);
     const a = document.createElement('a');
     a.href = c.toDataURL('image/png');
-    a.download = `xtraplus_${state.activeStream?.channel_login || 'capture'}_${Date.now()}.png`;
+    a.download = `streamlign_${state.activeStream?.channel_login || 'capture'}_${Date.now()}.png`;
     a.click();
     showToast(t('toast_screenshot_saved'));
   };
@@ -33125,7 +33129,7 @@ function bindEvents() {
     closeAppUpdateModal();
   });
   $('btnAppUpdateGithub')?.addEventListener('click', () => {
-    const url = state.updateInfo?.release_url || 'https://github.com/razeNFR/XtraPlus-Desktop/releases/latest';
+    const url = state.updateInfo?.release_url || 'https://github.com/MLOTRAI/Streamlign/releases/latest';
     invoke('open_external_url', { url }).catch(() => {});
   });
   $('btnAppUpdateNow')?.addEventListener('click', () => startAppUpdateInstall());
@@ -34777,10 +34781,7 @@ async function startAppUpdateInstall() {
     if (isStaged && !state.isPortable) {
       await invoke('apply_staged_update', { relaunch: true, silent: true });
     } else {
-      const useSilent = Boolean(
-        !state.isPortable &&
-          (state.config?.ui?.silent_updates || state.config?.ui?.auto_update_background)
-      );
+      const useSilent = !state.isPortable;
       await invoke('download_and_install_update', {
         asset_url: info.asset_url,
         asset_name: info.asset_name,
