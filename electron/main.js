@@ -133,6 +133,7 @@ app.setPath('userData', path.join(DATA_DIR, 'browser'));
 const kick = require('./kick');
 const kickSync = require('./kick-sync');
 const kickRecord = require('./kick-record');
+const kickTransfer = require('./kick-transfer');
 
 const gotLock = SMOKE_TEST ? true : app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -2739,6 +2740,7 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
           });
           n.on('click', () => {
             if (mainWindow && !mainWindow.isDestroyed()) {
+              if (Array.isArray(args?.open)) emitToWindow(mainWindow, 'kick-open', { logins: args.open.map(String).slice(0, 6) });
               if (mainWindow.isMinimized()) mainWindow.restore();
               mainWindow.show();
               mainWindow.focus();
@@ -2749,14 +2751,26 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
       }
       return null;
     }
+    case 'opened_with': {
+      const link = openedWith;
+      openedWith = null;
+      return link;
+    }
+    // only an address of Kick is handed to the page, nothing else that was copied
+    case 'copied_link': {
+      const text = String(await clipboard.readText()).trim();
+      return text !== copiedHere && KICK_LINK.test(text) ? text : null;
+    }
     case 'copy_to_clipboard':
       if (typeof args.text === 'string') {
+        copiedHere = args.text.trim();
         clipboard.writeText(args.text);
         return null;
       }
       return callRustRpc(cmd, args);
     default:
       if (kickSync.commands[cmd]) return kickSync.commands[cmd](args || {}, ev.sender);
+      if (kickTransfer.commands[cmd]) return kickTransfer.commands[cmd](args || {});
       if (kickRecord.commands[cmd]) return kickRecord.commands[cmd](args || {});
       return kick.handle(cmd, args);
   }
@@ -2765,7 +2779,14 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
 // ---------------------------------------------------------------------------
 // App bootstrap
 // ---------------------------------------------------------------------------
-app.on('second-instance', () => {
+// A Kick address given to the program: streamlign:https://kick.com/… from a browser, or the address itself.
+const KICK_LINK = /^(streamlign:(\/\/)?)?(https?:\/\/)?(www\.|m\.)?kick\.com\/[^\s"'<>]{2,300}$/i;
+const linkIn = (args) => (args || []).slice(1).find((x) => KICK_LINK.test(x)) || null;
+let openedWith = linkIn(process.argv), copiedHere = '';
+
+app.on('second-instance', (_e, argv) => {
+  const link = linkIn(argv);
+  if (link) emitToWindow(mainWindow, 'kick-open', { url: link });
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();

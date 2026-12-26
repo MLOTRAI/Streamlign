@@ -245,6 +245,7 @@ const order = (s) => (/ASC|LOW/i.test(String(s || '')) ? 'asc' : 'desc');
 const tooShort = (q) => (plainQuery(q).match(/[\p{L}\p{N}]/gu) || []).length < 3;
 const search = async (q) => (tooShort(q) ? { channels: [], categories: [] } : cached('s:' + clean(q), 60000, () => request(`${KICK}/api/search?searched_word=${encodeURIComponent(q)}`)));
 const categories = async (q) => ((await search(q)).categories || []).map(toGame);
+const inOrder = (clips, by) => clips.sort(by === 'newest' ? (x, y) => Date.parse(y.created_at) - Date.parse(x.created_at) : by === 'longest' ? (x, y) => y.duration_seconds - x.duration_seconds : (x, y) => y.view_count - x.view_count);
 const followed = async () => (await rust('get_bootstrap', {})).local_follows || [];
 
 // ---------------------------------------------------------------- recordings
@@ -1024,8 +1025,8 @@ const commands = {
   },
   async fetch_followed_top_clips(a) {
     const l = arg(a, 'logins')?.length ? arg(a, 'logins') : (await followed()).map((f) => f.login);
-    const all = await pool(l.slice(0, 24), 4, async (x) => (await commands.fetch_channel_clips_page({ login: x, filter: arg(a, 'period') })).clips);
-    return all.flat().sort((x, y) => y.view_count - x.view_count).slice(0, arg(a, 'limit') || 14);
+    const all = await pool(l.slice(0, 24), 4, (x) => commands.fetch_channel_clips_page({ login: x, filter: arg(a, 'period'), sort: arg(a, 'sort') }).then((p) => p.clips));
+    return inOrder(all.flat(), arg(a, 'sort')).slice(0, arg(a, 'limit') || 14);
   },
 
   // recordings and clips
@@ -1041,12 +1042,26 @@ const commands = {
   async fetch_channel_clips_page(a) {
     const f = String(arg(a, 'filter') || 'LAST_WEEK');
     const time = /DAY/.test(f) ? 'day' : /WEEK/.test(f) ? 'week' : /MONTH/.test(f) ? 'month' : 'all';
-    const after = arg(a, 'after');
+    const after = arg(a, 'after'), order = arg(a, 'sort');
+    if (order && order !== 'views') {
+      // Kick lists clips by views only: read more of them, the shorter periods too, and put them in order here
+      const seen = new Map(), login = arg(a, 'login'), read = async (filter, pages) => { for (let after = null, n = 0; n < pages; n++) { const p = await commands.fetch_channel_clips_page({ login, filter, after }); for (const c of p.clips) seen.set(c.slug, c); after = p.cursor; if (!p.has_next) break; } };
+      const all = ['LAST_DAY', 'LAST_WEEK', 'LAST_MONTH', 'ALL_TIME'], at = ['day', 'week', 'month', 'all'].indexOf(time);
+      await Promise.all(all.slice(order === 'newest' ? 0 : at, at + 1).map((x) => read(x, 4)));
+      return { clips: inOrder([...seen.values()], order), cursor: null, has_next: false };
+    }
     const url = `${KICK}/api/v2/channels/${clean(arg(a, 'login'))}/clips?sort=view&time=${time}${after ? `&cursor=${encodeURIComponent(after)}` : ''}`;
     const j = await cached(url, 180000, () => request(url));
     const clips = (j.clips || []).map(toClip);
     for (const c of clips) clipUrls.set(c.slug, c.video_url);
     return { clips, cursor: j.nextCursor || null, has_next: Boolean(j.nextCursor && clips.length) };
+  },
+  async clip_info(a) {
+    const id = String(arg(a, 'slug'));
+    if (!/^clip_\w+$/.test(id)) return null;
+    const j = await request(`${KICK}/api/v2/clips/${id}`), c = toClip(j.clip || j);
+    clipUrls.set(c.slug, c.video_url);
+    return c;
   },
   async resolve_clip_url(a) {
     const id = arg(a, 'slug');
@@ -1114,6 +1129,30 @@ const commands = {
       return { id, title: v.title, channel_id: v.channel_id || '', channel_login: v.login, channel_name: v.name, avatar_url: v.avatar || '', game_name: v.game || '', thumbnail_url: v.thumb || `http://127.0.0.1:${port}/video-picture/${id}`,
         created_at: v.start, duration_secs: v.duration, position_secs: store.positions[id]?.at || 0, broadcast_type: 'ARCHIVE' };
     });
+  },
+  // for the same program on another device: follows, videos kept for later or seen in part
+  async transfer_pack(a) {
+    const some = (box, n) => Object.entries(box).sort((x, y) => (y[1].when || y[1]) - (x[1].when || x[1])).slice(0, n), ids = [...some(store.positions, 60), ...some(store.later, 100)].map(([id]) => id);
+    return { app: 'streamlign', v: 1, follows: (await followed()).map((f) => f.login), options: arg(a, 'options') || {}, positions: Object.fromEntries(some(store.positions, 60)), later: some(store.later, 100).map(([id, x]) => [id, x.when]), seen: Object.fromEntries(some(store.seen, 500)),
+      videos: Object.fromEntries(ids.map((id) => [id, store.videos[id] || store.later[id]]).filter(([, v]) => v)) };
+  },
+  async transfer_take(a) {
+    const d = arg(a, 'data');
+    if (d?.app !== 'streamlign') throw new Error(T('Not found on Kick'));
+    const id = (x) => /^[0-9a-f-]{36}$/.test(x), num = (n) => (Number.isFinite(Number(n)) ? Number(n) : 0), when = (n) => Math.min(Date.now(), num(n));
+    for (const [k, v] of Object.entries(d.videos || {}).slice(0, 300)) {
+      if (!id(k) || store.videos[k] || !v || !/^[\w-]{2,40}$/.test(v.login) || !Date.parse(v.start)) continue;
+      const s = (x) => String(x ?? '').slice(0, 300), pic = (x) => (/^https:\/\//.test(x) ? s(x) : '');
+      store.videos[k] = { login: v.login, name: s(v.name), title: s(v.title), start: s(v.start), duration: num(v.duration), game: s(v.game), channel_id: s(v.channel_id), avatar: pic(v.avatar), thumb: pic(v.thumb), live: false };
+    }
+    for (const [k, p] of Object.entries(d.positions || {}).slice(0, 100)) if (store.videos[k] && !(store.positions[k]?.when > p?.when)) store.positions[k] = { at: Math.max(0, Math.round(num(p?.at))), when: when(p?.when) };
+    for (const [k, t] of (Array.isArray(d.later) ? d.later : []).slice(0, 200)) if (store.videos[k]) store.later[k] ??= { ...store.videos[k], when: when(t) };
+    for (const [k, t] of Object.entries(d.seen || {}).slice(0, 1000)) if (id(k)) store.seen[k] ??= when(t);
+    save();
+    const has = new Set((await followed()).map((f) => f.login)), wanted = [...new Set((Array.isArray(d.follows) ? d.follows : []).map(clean))].filter((l) => /^[\w-]{2,40}$/.test(l) && !has.has(l)).slice(0, 500);
+    const there = await pool(wanted, 5, (l) => channel(l, 600000).then(() => l));
+    for (const login of there) await commands.toggle_local_follow({ login, want_follow: true });
+    return { added: there.length };
   },
   get_vod_chapters: list,
 

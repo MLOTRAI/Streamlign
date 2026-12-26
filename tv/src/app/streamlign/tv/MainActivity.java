@@ -46,14 +46,31 @@ public class MainActivity extends Activity {
     static boolean allowed(Uri u) {
         String h = u.getHost();
         if ("https".equals(u.getScheme()) && "api.github.com".equals(h)) return String.valueOf(u.getPath()).startsWith(Update.REPO);
-        return "https".equals(u.getScheme()) && h != null && (h.equals("kick.com") || h.endsWith(".kick.com") || h.endsWith(".live-video.net") || h.equals("7tv.io"));
+        return "https".equals(u.getScheme()) && h != null && (h.equals("kick.com") || h.endsWith(".kick.com") || h.endsWith(".live-video.net") || h.equals("7tv.io") || h.equals("api.betterttv.net") || h.equals("api.frankerfacez.com"));
     }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        opened = getIntent().getDataString();
         open();
+    }
+
+    /** An address of Kick that this app was asked to show, until the page has taken it. */
+    private volatile String opened;
+
+    @Override
+    protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        if (i.getDataString() == null) return;
+        opened = i.getDataString();
+        web.evaluateJavascript("window.tvOpen && tvOpen()", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] given) {
+        web.evaluateJavascript("window.tvAllowed && tvAllowed(" + (given.length > 0 && given[0] == 0) + ")", null);
     }
 
     private void open() {
@@ -87,10 +104,10 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has && web != null) fullScreen(); }
 
     @Override
-    protected void onPause() { super.onPause(); web.evaluateJavascript("window.tvHidden && tvHidden()", null); web.onPause(); }
+    protected void onPause() { super.onPause(); Alerts.open = false; Transfer.close(); web.evaluateJavascript("window.tvHidden && tvHidden()", null); web.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); Alerts.open = true; web.onResume(); }
 
     @Override
     protected void onDestroy() { workers.shutdownNow(); writer.shutdownNow(); cut(); if (voice != null) voice.shutdown(); web.destroy(); super.onDestroy(); }
@@ -159,6 +176,39 @@ public class MainActivity extends Activity {
                 voice.speak(text, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "chat");
             });
         }
+
+        @JavascriptInterface
+        public String opened() { String o = opened; opened = null; return o == null ? "" : o; }
+
+        /** What to watch for while the app is closed, see {@link Alerts#set}. */
+        @JavascriptInterface
+        public void alerts(String what) {
+            try { Alerts.set(MainActivity.this, new org.json.JSONObject(what).put("agent", agent).toString()); } catch (Exception ignored) { }
+        }
+
+        /** Asks the viewer whether notices may be shown; the answer goes to tvAllowed(yes). */
+        @JavascriptInterface
+        public void allowNotices() {
+            runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 1);
+                else web.evaluateJavascript("window.tvAllowed && tvAllowed(true)", null);
+            });
+        }
+
+        /** Gives the code for the computer. A visit goes to tvTransfer(id, text), its answer comes back through transferAnswer. */
+        @JavascriptInterface
+        public String transferOpen() {
+            return Transfer.open((id, text) -> {
+                String call = "window.tvTransfer && tvTransfer('" + id + "'," + org.json.JSONObject.quote(text) + ")";
+                web.post(() -> web.evaluateJavascript(call, null));
+            });
+        }
+
+        @JavascriptInterface
+        public void transferAnswer(String id, String text) { Transfer.answer(id, text); }
+
+        @JavascriptInterface
+        public void transferClose() { Transfer.close(); }
 
         @JavascriptInterface
         public String version() {

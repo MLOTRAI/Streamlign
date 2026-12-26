@@ -101,6 +101,18 @@ async function withWhom({ items, known }) {
 }
 
 // Everything the given channels streamed at the same time. With `focus` only what overlaps one stream or recording.
+// followed channels on air whose titles name each other
+async function pairsNow() {
+  const live = await kick.commands.fetch_followed_live(), by = new Map(live.map((s) => [s.channel_login, s])), pairs = new Map();
+  if (live.length < 2) return [];
+  const found = await withWhom({ known: [...by.keys()], items: live.map((s) => ({ key: s.channel_login, login: s.channel_login, name: s.channel_name, game: s.game_name, title: s.title })) });
+  for (const [login, f] of Object.entries(found)) for (const p of f.sure) {
+    const two = [by.get(login), by.get(p.login)].filter(Boolean).sort((a, b) => (a.channel_login < b.channel_login ? -1 : 1));
+    if (two.length === 2) pairs.set(two.map((s) => s.channel_login).join(), { key: two.map((s) => `${s.channel_login}:${s.stream_id}`).join(), streams: two.map((s) => ({ login: s.channel_login, name: s.channel_name })), game: two[0].game_name });
+  }
+  return [...pairs.values()];
+}
+
 async function shared({ logins, focus }) {
   const names = [...new Set([focus?.login, ...(logins || [])].map(clean))].filter(Boolean).slice(0, 40);
   const lists = await kick.pool(names, 6, (l) => kick.videosOf(l).catch(() => []));
@@ -349,7 +361,7 @@ const cancel = async () => { for (const p of running) { p.cancelled = true; p.ki
 
 module.exports = {
   saveClipTo, clipParts, findFfmpeg, ffmpeg,
-  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
+  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
   start(o) { port = o.port; emit = o.emitEvent; },
   stop: cancel,
 };

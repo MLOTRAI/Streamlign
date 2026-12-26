@@ -143,3 +143,14 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 .kc-search .kx-row, .kc-search input { font-size: 17px; padding: 9px 16px; }
 .kc-search .pk-list { max-height: 34vh; }
 .kc-search { width: 100%; min-width: 0; }
+
+/* renewing lists, alerts, the code for the computer */
+.part[hidden] { display: none; }
+.chips.small { margin-bottom: 14px; }
+.chips.small button { padding: 6px 14px; font-size: 15px; }
+.chips.small i { width: 14px; }
+#banner { position: fixed; z-index: 95; top: 30px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; max-width: 78vw; padding: 13px 20px; border-radius: 15px; background: #262d35; border: 1px solid var(--accent); font-size: 19px; }
+#banner span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#banner button { flex: none; padding: 9px 18px; border-radius: 11px; border: 0; background: var(--accent); color: #fff; }
+.code { font-size: 44px; font-weight: 700; letter-spacing: 3px; text-align: center; margin: 6px 0; white-space: nowrap; }
+.box:has(.code) h2 { white-space: normal; }

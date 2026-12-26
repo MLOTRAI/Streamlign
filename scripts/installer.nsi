@@ -142,6 +142,9 @@ Section
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+  WriteRegStr HKCU "Software\Classes\streamlign" "" "URL:Streamlign"
+  WriteRegStr HKCU "Software\Classes\streamlign" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\streamlign\shell\open\command" "" '"$INSTDIR\Streamlign.exe" -- "%1"'
   WriteRegDWORD HKCU "${KEY}" "EstimatedSize" ${SIZE}
   WriteRegDWORD HKCU "${KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
@@ -164,4 +167,5 @@ Section Uninstall
   Delete "$SMPROGRAMS\Streamlign.lnk"
   Delete "$DESKTOP\Streamlign.lnk"
   DeleteRegKey HKCU "${KEY}"
+  DeleteRegKey HKCU "Software\Classes\streamlign"
 SectionEnd

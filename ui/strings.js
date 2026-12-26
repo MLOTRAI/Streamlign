@@ -261,6 +261,36 @@ Nothing found yet
 Searched up to {time}
 The translation service has no more room today
 Predictions spend channel points, so they are made on the Kick page.
+{a} and {b} are live together
+Watch both
+Open the Kick link you copied?
+Open
+Tell me when two I follow are live together
+When the title of one names the other
+Offer to open a Kick link I copied
+When you come back to Streamlign after copying it
+A button in your browser
+Copy this, make it the address of a new bookmark, then press that bookmark on any Kick page.
+Copy
+Copied
+Move follows and settings to or from the TV
+Move follows and settings to or from the computer
+Nothing is removed on either side.
+On the TV open Settings and choose the same entry: it shows a code. Both must be in the same home network.
+In Streamlign on the computer open Settings, choose the same entry and type this code. Keep this open until it is done.
+Code from the TV
+Send to the TV
+Bring from the TV
+Show the code
+Done
+{n} channels added
+The TV did not answer. Check the code, and that both are on the same network.
+The TV is not in a home network
+Live alerts
+While the app is open
+Also when the app is closed
+Notices are not allowed for this app. Allow them in the settings of the TV.
+Watch
 `);
 
 const PACKS = {
@@ -521,6 +551,36 @@ OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 وصل البحث إلى {time}
 بلغت خدمة الترجمة حدّها اليوم
 التوقعات تستهلك نقاط القناة، لذلك تتم في صفحة Kick.
+{a} و{b} في بث مشترك الآن
+شاهدهما معًا
+هل تفتح رابط Kick الذي نسخته؟
+فتح
+نبّهني عندما يبث اثنان ممن أتابعهم معًا
+عندما يذكر عنوان أحدهما الآخر
+اعرض فتح رابط Kick الذي نسخته
+عند عودتك إلى Streamlign بعد نسخه
+زر في متصفحك
+انسخ هذا واجعله عنوان إشارة مرجعية جديدة، ثم اضغط عليها في أي صفحة من Kick.
+نسخ
+تم النسخ
+نقل المتابَعات والإعدادات من التلفاز وإليه
+نقل المتابَعات والإعدادات من الكمبيوتر وإليه
+لا يُحذف شيء من أي جهاز.
+في التلفاز افتح الإعدادات واختر البند نفسه فيظهر رمز. يجب أن يكون الجهازان على شبكة المنزل نفسها.
+في Streamlign على الكمبيوتر افتح الإعدادات واختر البند نفسه واكتب هذا الرمز. أبقِ هذه النافذة مفتوحة حتى ينتهي النقل.
+الرمز الظاهر على التلفاز
+إرسال إلى التلفاز
+جلب من التلفاز
+إظهار الرمز
+تم
+أضيفت {n} قناة
+لم يردّ التلفاز. تأكد من الرمز ومن أن الجهازين على الشبكة نفسها.
+التلفاز غير متصل بشبكة منزلية
+تنبيهات البث المباشر
+أثناء فتح التطبيق
+وأيضًا عند إغلاق التطبيق
+الإشعارات غير مسموحة لهذا التطبيق. اسمح بها من إعدادات التلفاز.
+مشاهدة
 `,
 fr: `
 Regarder ensemble
@@ -779,6 +839,36 @@ Rien trouvé pour l'instant
 Recherché jusqu'à {time}
 Le service de traduction a atteint sa limite du jour
 Les prédictions dépensent des points de chaîne, elles se font donc sur la page Kick.
+{a} et {b} sont en direct ensemble
+Regarder les deux
+Ouvrir le lien Kick que vous avez copié ?
+Ouvrir
+Me prévenir quand deux chaînes suivies sont en direct ensemble
+Quand le titre de l’une nomme l’autre
+Proposer d’ouvrir un lien Kick copié
+Quand vous revenez dans Streamlign après l’avoir copié
+Un bouton dans votre navigateur
+Copiez ceci, faites-en l’adresse d’un nouveau favori, puis appuyez sur ce favori sur n’importe quelle page Kick.
+Copier
+Copié
+Transférer les suivis et réglages vers ou depuis la télé
+Transférer les suivis et réglages vers ou depuis l’ordinateur
+Rien n’est supprimé d’un côté ni de l’autre.
+Sur la télé, ouvrez Paramètres et choisissez la même option : un code s’affiche. Les deux appareils doivent être sur le même réseau domestique.
+Dans Streamlign sur l’ordinateur, ouvrez Paramètres, choisissez la même option et tapez ce code. Gardez cette fenêtre ouverte jusqu’à la fin.
+Code de la télé
+Envoyer vers la télé
+Récupérer de la télé
+Afficher le code
+Terminé
+{n} chaînes ajoutées
+La télé n’a pas répondu. Vérifiez le code et que les deux sont sur le même réseau.
+La télé n’est pas sur un réseau domestique
+Alertes de direct
+Quand l’application est ouverte
+Aussi quand l’application est fermée
+Les notifications ne sont pas autorisées pour cette application. Autorisez-les dans les paramètres de la télé.
+Regarder
 `,
 de: `
 Gemeinsam ansehen
@@ -1037,6 +1127,36 @@ Noch nichts gefunden
 Durchsucht bis {time}
 Der Übersetzungsdienst hat sein Tageslimit erreicht
 Vorhersagen kosten Kanalpunkte und werden deshalb auf der Kick-Seite gemacht.
+{a} und {b} sind zusammen live
+Beide ansehen
+Den kopierten Kick-Link öffnen?
+Öffnen
+Melden, wenn zwei gefolgte Kanäle zusammen live sind
+Wenn der Titel des einen den anderen nennt
+Anbieten, einen kopierten Kick-Link zu öffnen
+Wenn du nach dem Kopieren zu Streamlign zurückkehrst
+Eine Schaltfläche im Browser
+Kopiere dies, trage es als Adresse eines neuen Lesezeichens ein und klicke das Lesezeichen auf einer beliebigen Kick-Seite an.
+Kopieren
+Kopiert
+Gefolgte Kanäle und Einstellungen zum oder vom Fernseher übertragen
+Gefolgte Kanäle und Einstellungen zum oder vom Computer übertragen
+Auf keiner Seite wird etwas entfernt.
+Öffne am Fernseher die Einstellungen und wähle denselben Eintrag: Er zeigt einen Code. Beide müssen im selben Heimnetz sein.
+Öffne in Streamlign am Computer die Einstellungen, wähle denselben Eintrag und gib diesen Code ein. Lass dies offen, bis es fertig ist.
+Code vom Fernseher
+An den Fernseher senden
+Vom Fernseher holen
+Code anzeigen
+Fertig
+{n} Kanäle hinzugefügt
+Der Fernseher hat nicht geantwortet. Prüfe den Code und ob beide im selben Netz sind.
+Der Fernseher ist in keinem Heimnetz
+Live-Hinweise
+Solange die App offen ist
+Auch wenn die App geschlossen ist
+Hinweise sind für diese App nicht erlaubt. Erlaube sie in den Einstellungen des Fernsehers.
+Ansehen
 `,
 es: `
 Ver juntos
@@ -1295,6 +1415,36 @@ Nada encontrado todavía
 Buscado hasta {time}
 El servicio de traducción alcanzó su límite de hoy
 Las predicciones gastan puntos del canal, por eso se hacen en la página de Kick.
+{a} y {b} están en directo juntos
+Ver los dos
+¿Abrir el enlace de Kick que copiaste?
+Abrir
+Avisarme cuando dos que sigo estén en directo juntos
+Cuando el título de uno nombra al otro
+Ofrecer abrir un enlace de Kick copiado
+Cuando vuelves a Streamlign después de copiarlo
+Un botón en tu navegador
+Copia esto, ponlo como dirección de un marcador nuevo y pulsa ese marcador en cualquier página de Kick.
+Copiar
+Copiado
+Pasar seguidos y ajustes a la TV o desde ella
+Pasar seguidos y ajustes al ordenador o desde él
+No se elimina nada en ningún lado.
+En la TV abre Ajustes y elige la misma opción: muestra un código. Ambos deben estar en la misma red doméstica.
+En Streamlign en el ordenador abre Ajustes, elige la misma opción y escribe este código. Mantén esto abierto hasta que termine.
+Código de la TV
+Enviar a la TV
+Traer de la TV
+Mostrar el código
+Hecho
+{n} canales añadidos
+La TV no respondió. Comprueba el código y que ambos estén en la misma red.
+La TV no está en una red doméstica
+Avisos de directo
+Con la aplicación abierta
+También con la aplicación cerrada
+Las notificaciones no están permitidas para esta aplicación. Permítelas en los ajustes de la TV.
+Ver
 `,
 it: `
 Guarda insieme
@@ -1553,6 +1703,36 @@ Ancora nessun risultato
 Cercato fino a {time}
 Il servizio di traduzione ha raggiunto il limite di oggi
 I pronostici spendono punti canale, quindi si fanno sulla pagina di Kick.
+{a} e {b} sono in diretta insieme
+Guarda entrambi
+Aprire il link di Kick che hai copiato?
+Apri
+Avvisami quando due che seguo sono in diretta insieme
+Quando il titolo di uno nomina l’altro
+Proponi di aprire un link di Kick copiato
+Quando torni in Streamlign dopo averlo copiato
+Un pulsante nel tuo browser
+Copia questo, usalo come indirizzo di un nuovo segnalibro, poi premi il segnalibro su qualsiasi pagina di Kick.
+Copia
+Copiato
+Sposta seguiti e impostazioni da o verso la TV
+Sposta seguiti e impostazioni da o verso il computer
+Non viene rimosso nulla da nessuna parte.
+Sulla TV apri Impostazioni e scegli la stessa voce: mostra un codice. Entrambi devono essere nella stessa rete domestica.
+In Streamlign sul computer apri Impostazioni, scegli la stessa voce e scrivi questo codice. Tieni aperto finché non è finito.
+Codice della TV
+Invia alla TV
+Prendi dalla TV
+Mostra il codice
+Fatto
+{n} canali aggiunti
+La TV non ha risposto. Controlla il codice e che siano nella stessa rete.
+La TV non è in una rete domestica
+Avvisi di diretta
+Con l’app aperta
+Anche con l’app chiusa
+Le notifiche non sono consentite per questa app. Consentile nelle impostazioni della TV.
+Guarda
 `,
 'pt-BR': `
 Assistir juntos
@@ -1811,6 +1991,36 @@ Nada encontrado ainda
 Buscado até {time}
 O serviço de tradução atingiu o limite de hoje
 Os palpites gastam pontos do canal, por isso são feitos na página da Kick.
+{a} e {b} estão ao vivo juntos
+Assistir aos dois
+Abrir o link do Kick que você copiou?
+Abrir
+Avisar quando dois que sigo estiverem ao vivo juntos
+Quando o título de um cita o outro
+Oferecer abrir um link do Kick copiado
+Quando você volta ao Streamlign depois de copiar
+Um botão no seu navegador
+Copie isto, use como endereço de um novo favorito e clique nesse favorito em qualquer página do Kick.
+Copiar
+Copiado
+Mover seguidos e configurações de ou para a TV
+Mover seguidos e configurações de ou para o computador
+Nada é removido em nenhum dos lados.
+Na TV abra Configurações e escolha a mesma opção: ela mostra um código. Os dois precisam estar na mesma rede doméstica.
+No Streamlign do computador abra Configurações, escolha a mesma opção e digite este código. Deixe isto aberto até terminar.
+Código da TV
+Enviar para a TV
+Trazer da TV
+Mostrar o código
+Concluído
+{n} canais adicionados
+A TV não respondeu. Verifique o código e se os dois estão na mesma rede.
+A TV não está em uma rede doméstica
+Avisos de ao vivo
+Com o app aberto
+Também com o app fechado
+As notificações não são permitidas para este app. Permita nas configurações da TV.
+Assistir
 `,
 ru: `
 Смотреть вместе
@@ -2069,6 +2279,36 @@ OK: крупнее, стрелки: сдвиг, Назад: готово
 Просмотрено до {time}
 Сервис перевода исчерпал дневной лимит
 Прогнозы тратят баллы канала, поэтому их делают на странице Kick.
+{a} и {b} вместе в эфире
+Смотреть обоих
+Открыть скопированную ссылку Kick?
+Открыть
+Сообщать, когда двое из отслеживаемых вместе в эфире
+Когда в названии одного упомянут другой
+Предлагать открыть скопированную ссылку Kick
+Когда вы возвращаетесь в Streamlign после копирования
+Кнопка в браузере
+Скопируйте это, сделайте адресом новой закладки и нажмите эту закладку на любой странице Kick.
+Копировать
+Скопировано
+Перенести подписки и настройки на телевизор или с него
+Перенести подписки и настройки на компьютер или с него
+Ни на одном устройстве ничего не удаляется.
+На телевизоре откройте настройки и выберите тот же пункт: он покажет код. Оба устройства должны быть в одной домашней сети.
+В Streamlign на компьютере откройте настройки, выберите тот же пункт и введите этот код. Не закрывайте это окно до завершения.
+Код с телевизора
+Отправить на телевизор
+Взять с телевизора
+Показать код
+Готово
+Добавлено каналов: {n}
+Телевизор не ответил. Проверьте код и что оба устройства в одной сети.
+Телевизор не в домашней сети
+Оповещения об эфире
+Пока приложение открыто
+И когда приложение закрыто
+Уведомления для этого приложения запрещены. Разрешите их в настройках телевизора.
+Смотреть
 `,
 pl: `
 Oglądaj razem
@@ -2327,6 +2567,36 @@ Na razie nic nie znaleziono
 Przeszukano do {time}
 Usługa tłumaczenia wyczerpała dzisiejszy limit
 Przewidywania kosztują punkty kanału, dlatego robi się je na stronie Kick.
+{a} i {b} są razem na żywo
+Oglądaj oba
+Otworzyć skopiowany link Kick?
+Otwórz
+Powiadom, gdy dwa obserwowane kanały są razem na żywo
+Gdy tytuł jednego wymienia drugi
+Proponuj otwarcie skopiowanego linku Kick
+Gdy wrócisz do Streamlign po skopiowaniu
+Przycisk w przeglądarce
+Skopiuj to, ustaw jako adres nowej zakładki, a potem kliknij tę zakładkę na dowolnej stronie Kick.
+Kopiuj
+Skopiowano
+Przenieś obserwowane i ustawienia na telewizor lub z niego
+Przenieś obserwowane i ustawienia na komputer lub z niego
+Po żadnej stronie nic nie jest usuwane.
+Na telewizorze otwórz Ustawienia i wybierz tę samą pozycję: pokaże kod. Oba urządzenia muszą być w tej samej sieci domowej.
+W Streamlign na komputerze otwórz Ustawienia, wybierz tę samą pozycję i wpisz ten kod. Nie zamykaj tego, dopóki się nie skończy.
+Kod z telewizora
+Wyślij na telewizor
+Pobierz z telewizora
+Pokaż kod
+Gotowe
+Dodane kanały: {n}
+Telewizor nie odpowiedział. Sprawdź kod i czy oba są w tej samej sieci.
+Telewizor nie jest w sieci domowej
+Powiadomienia o transmisjach
+Gdy aplikacja jest otwarta
+Także gdy aplikacja jest zamknięta
+Powiadomienia nie są dozwolone dla tej aplikacji. Zezwól na nie w ustawieniach telewizora.
+Oglądaj
 `,
 tr: `
 Birlikte izle
@@ -2585,6 +2855,36 @@ Henüz bir şey bulunamadı
 {time} anına kadar arandı
 Çeviri hizmeti bugünkü sınırına ulaştı
 Tahminler kanal puanı harcar, bu yüzden Kick sayfasında yapılır.
+{a} ve {b} birlikte yayında
+İkisini de izle
+Kopyaladığın Kick bağlantısı açılsın mı?
+Aç
+Takip ettiğim iki kişi birlikte yayındayken haber ver
+Birinin başlığı diğerinin adını içerdiğinde
+Kopyaladığım Kick bağlantısını açmayı öner
+Kopyaladıktan sonra Streamlign’a döndüğünde
+Tarayıcında bir düğme
+Bunu kopyala, yeni bir yer iminin adresi yap, sonra herhangi bir Kick sayfasında o yer imine bas.
+Kopyala
+Kopyalandı
+Takipleri ve ayarları TV’ye taşı veya TV’den al
+Takipleri ve ayarları bilgisayara taşı veya bilgisayardan al
+Hiçbir tarafta bir şey silinmez.
+TV’de Ayarlar’ı aç ve aynı seçeneği seç: bir kod gösterir. İkisi de aynı ev ağında olmalı.
+Bilgisayardaki Streamlign’da Ayarlar’ı aç, aynı seçeneği seç ve bu kodu yaz. Bitene kadar bunu açık tut.
+TV’deki kod
+TV’ye gönder
+TV’den al
+Kodu göster
+Tamam
+{n} kanal eklendi
+TV yanıt vermedi. Kodu ve ikisinin aynı ağda olduğunu kontrol et.
+TV bir ev ağında değil
+Yayın bildirimleri
+Uygulama açıkken
+Uygulama kapalıyken de
+Bu uygulama için bildirimlere izin verilmiyor. TV’nin ayarlarından izin ver.
+İzle
 `,
 gl: `
 Ver xuntos
@@ -2843,6 +3143,36 @@ Aínda non se atopou nada
 Buscado ata {time}
 O servizo de tradución acadou o límite de hoxe
 As predicións gastan puntos da canle, por iso se fan na páxina de Kick.
+{a} e {b} están en directo xuntos
+Ver os dous
+Abrir a ligazón de Kick que copiaches?
+Abrir
+Avisarme cando dous que sigo estean en directo xuntos
+Cando o título dun nomea o outro
+Ofrecer abrir unha ligazón de Kick copiada
+Cando volves a Streamlign despois de copiala
+Un botón no teu navegador
+Copia isto, ponno como enderezo dun marcador novo e preme ese marcador en calquera páxina de Kick.
+Copiar
+Copiado
+Pasar seguidos e axustes á TV ou desde ela
+Pasar seguidos e axustes ao ordenador ou desde el
+Non se elimina nada en ningún lado.
+Na TV abre Axustes e escolle a mesma opción: amosa un código. Ambos deben estar na mesma rede doméstica.
+En Streamlign no ordenador abre Axustes, escolle a mesma opción e escribe este código. Mantén isto aberto ata que remate.
+Código da TV
+Enviar á TV
+Traer da TV
+Amosar o código
+Feito
+{n} canles engadidas
+A TV non respondeu. Comproba o código e que ambos estean na mesma rede.
+A TV non está nunha rede doméstica
+Avisos de directo
+Coa aplicación aberta
+Tamén coa aplicación pechada
+As notificacións non están permitidas para esta aplicación. Permíteas nos axustes da TV.
+Ver
 `,
 id: `
 Tonton bersama
@@ -3101,6 +3431,36 @@ Belum ada yang ditemukan
 Dicari sampai {time}
 Layanan terjemahan mencapai batas hari ini
 Prediksi memakai poin channel, jadi dilakukan di halaman Kick.
+{a} dan {b} sedang live bersama
+Tonton keduanya
+Buka tautan Kick yang Anda salin?
+Buka
+Beri tahu saya saat dua yang saya ikuti live bersama
+Saat judul salah satunya menyebut yang lain
+Tawarkan membuka tautan Kick yang saya salin
+Saat Anda kembali ke Streamlign setelah menyalinnya
+Tombol di browser Anda
+Salin ini, jadikan alamat bookmark baru, lalu tekan bookmark itu di halaman Kick mana pun.
+Salin
+Disalin
+Pindahkan daftar ikuti dan pengaturan ke atau dari TV
+Pindahkan daftar ikuti dan pengaturan ke atau dari komputer
+Tidak ada yang dihapus di kedua sisi.
+Di TV buka Pengaturan dan pilih menu yang sama: kode akan muncul. Keduanya harus berada di jaringan rumah yang sama.
+Di Streamlign pada komputer buka Pengaturan, pilih menu yang sama dan ketik kode ini. Biarkan ini terbuka sampai selesai.
+Kode dari TV
+Kirim ke TV
+Ambil dari TV
+Tampilkan kode
+Selesai
+{n} kanal ditambahkan
+TV tidak menjawab. Periksa kodenya dan pastikan keduanya di jaringan yang sama.
+TV tidak berada di jaringan rumah
+Pemberitahuan live
+Saat aplikasi terbuka
+Juga saat aplikasi ditutup
+Notifikasi tidak diizinkan untuk aplikasi ini. Izinkan di pengaturan TV.
+Tonton
 `,
 ja: `
 同時視聴
@@ -3359,6 +3719,36 @@ MyMemory による翻訳
 {time} まで検索済み
 翻訳サービスの本日の上限に達しました
 予想はチャンネルポイントを使うため、Kick のページで行います。
+{a} と {b} が一緒に配信中
+両方を見る
+コピーした Kick のリンクを開きますか？
+開く
+フォロー中の2人が一緒に配信しているとき知らせる
+一方のタイトルにもう一方の名前があるとき
+コピーした Kick のリンクを開くか確認する
+コピーした後に Streamlign に戻ったとき
+ブラウザーのボタン
+これをコピーして新しいブックマークのアドレスにし、Kick のページでそのブックマークを押してください。
+コピー
+コピーしました
+フォローと設定をテレビとの間で移す
+フォローと設定をパソコンとの間で移す
+どちらの側でも何も削除されません。
+テレビで設定を開き、同じ項目を選ぶとコードが表示されます。両方が同じ家庭内ネットワークにある必要があります。
+パソコンの Streamlign で設定を開き、同じ項目を選んでこのコードを入力してください。終わるまでこの画面を開いたままにしてください。
+テレビのコード
+テレビへ送る
+テレビから取り込む
+コードを表示
+完了
+{n} チャンネルを追加しました
+テレビから応答がありません。コードと、両方が同じネットワークにあることを確認してください。
+テレビが家庭内ネットワークに接続されていません
+配信開始のお知らせ
+アプリを開いている間
+アプリを閉じているときも
+このアプリの通知は許可されていません。テレビの設定で許可してください。
+見る
 `,
 'zh-CN': `
 同步观看
@@ -3617,6 +4007,36 @@ OK：放大，方向键：移动，返回：完成
 已搜索到 {time}
 翻译服务今天的额度已用完
 预测会花费频道积分，因此请在 Kick 页面上进行。
+{a} 和 {b} 正在一起直播
+同时观看
+打开您复制的 Kick 链接？
+打开
+我关注的两个频道一起直播时通知我
+当其中一个的标题提到另一个时
+提示打开我复制的 Kick 链接
+复制后回到 Streamlign 时
+浏览器中的按钮
+复制此内容，将其设为新书签的地址，然后在任意 Kick 页面上点击该书签。
+复制
+已复制
+与电视互相转移关注和设置
+与电脑互相转移关注和设置
+两边都不会删除任何内容。
+在电视上打开设置并选择同一项，会显示一个代码。两台设备必须在同一家庭网络中。
+在电脑上的 Streamlign 中打开设置，选择同一项并输入此代码。完成前请保持此窗口打开。
+电视上的代码
+发送到电视
+从电视获取
+显示代码
+完成
+已添加 {n} 个频道
+电视没有响应。请检查代码，并确认两台设备在同一网络中。
+电视未连接家庭网络
+开播提醒
+应用打开时
+应用关闭时也提醒
+此应用未获准发送通知。请在电视设置中允许。
+观看
 `,
 'zh-TW': `
 同步觀看
@@ -3875,6 +4295,36 @@ OK：放大，方向鍵：移動，返回：完成
 已搜尋到 {time}
 翻譯服務今天的額度已用完
 預測會花費頻道點數，因此請在 Kick 頁面上進行。
+{a} 和 {b} 正在一起直播
+同時觀看
+開啟您複製的 Kick 連結？
+開啟
+我追隨的兩個頻道一起直播時通知我
+當其中一個的標題提到另一個時
+提示開啟我複製的 Kick 連結
+複製後回到 Streamlign 時
+瀏覽器中的按鈕
+複製此內容，將其設為新書籤的網址，然後在任何 Kick 頁面上按下該書籤。
+複製
+已複製
+與電視互相轉移追隨和設定
+與電腦互相轉移追隨和設定
+兩邊都不會刪除任何內容。
+在電視上開啟設定並選擇同一項，會顯示一個代碼。兩台裝置必須在同一個家用網路中。
+在電腦上的 Streamlign 中開啟設定，選擇同一項並輸入此代碼。完成前請保持此視窗開啟。
+電視上的代碼
+傳送到電視
+從電視取得
+顯示代碼
+完成
+已新增 {n} 個頻道
+電視沒有回應。請檢查代碼，並確認兩台裝置在同一個網路中。
+電視未連上家用網路
+開播提醒
+應用程式開啟時
+應用程式關閉時也提醒
+此應用程式未獲准傳送通知。請在電視設定中允許。
+觀看
 `,
 };
 

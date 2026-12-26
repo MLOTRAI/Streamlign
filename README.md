@@ -23,6 +23,8 @@ When friends play together and each of them streams it, Streamlign finds the rec
 - **Record** a live stream while watching it (Windows): your own channel without a limit, up to 3 minutes of others.
 - **Clearer picture:** the graphics card enlarges and sharpens low-quality streams.
 - **More in the chat:** search the whole chat of a recording and jump to the message, emotes of 7TV, BetterTTV and FrankerFaceZ, repeated messages merged, emotes without movement, messages read aloud. On Windows also: translate a message, private notes about people, ready messages, previews of links and Arabic fonts.
+- **Finding and following:** clips by date, length or views; a notice when two channels you follow are live together; Kick links open in the program (`streamlign:` links, a bookmark button for your browser, links you copied). On the TV the lists renew themselves and it can tell you when a followed channel goes live, also while the app is closed.
+- **Computer and TV:** move follows, videos kept for later and settings between both with a code shown on the TV. It goes straight from one to the other inside your home network, not encrypted, and never contains your Kick account.
 - **Clips** play one after another, and can be saved in the quality you choose (Windows).
 - **Search** channels, categories, titles and recordings; browse categories; follow channels without an account.
 - **15 languages:** English, العربية, Deutsch, Español, Français, Galego, Bahasa Indonesia, Italiano, 日本語, Polski, Português (Brasil), Русский, Türkçe, 简体中文, 繁體中文. Right-to-left pages are supported.

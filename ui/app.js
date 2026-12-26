@@ -3,6 +3,8 @@ import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from
 import { T, setLang } from './strings.js';
 import { setup as setupPlayer, feedOver, clipOpened, sharpen, playerRows, skipIcon, catchUp } from './kick-player.js';
 import { translate, noteField, noteMark, squeeze, choicesPanel, CHOICES } from './kick-chat.js';
+import { start as startLinks, openLink, lookForPairs, rows as linkRows, entries as linkEntries, wire as wireLinks } from './kick-links.js';
+import { readLink } from './kick-find.js';
 import { step, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 const tr = t;
 
@@ -1079,6 +1081,7 @@ async function init() {
   const startPage = state.config.ui.startup_page || 'dashboard';
   navigate(['dashboard', 'home', 'following', 'browse'].includes(startPage) ? startPage : 'dashboard');
 
+  if (!IS_TAB_WINDOW && !IS_POPOUT_WINDOW) startLinks(rafiq, listen);
   loadTopStreams();
   loadTopGames();
   loadFollowedLive();
@@ -4050,12 +4053,14 @@ async function loadFollowedLive() {
             const title = t('notif_live_title', { name: s.channel_name || s.channel_login });
             const body = `${s.title || t('live_now')}${s.game_name ? ` · ${s.game_name}` : ''}`;
             diagLog('APP', `[notif] Notification Windows : ${title} — ${body}`);
-            invoke('send_windows_notification', { title, body }).catch(() => {});
+            invoke('send_windows_notification', { title, body, open: [s.channel_login] }).catch(() => {});
             showToast(`${title} (${s.game_name || 'Live'})`);
           }
         }
       }
     }
+
+    if (!IS_TAB_WINDOW && !IS_POPOUT_WINDOW) lookForPairs(freshLive, state.config?.ui?.live_notifications_enabled === false || Boolean(state.config?.ui?.dnd_fullscreen_notifs && isAppFullscreen()));
 
     renderSidebarFollows();
     renderSidebarRecommended();
@@ -6141,6 +6146,7 @@ async function loadChannelProfileTab() {
   });
   $('chProfVodsSort')?.classList.toggle('hidden', tab === 'ABOUT' || tab === 'CLIPS');
   $('chProfClipsPeriod')?.classList.toggle('hidden', tab !== 'CLIPS');
+  $('chProfClipsSort')?.classList.toggle('hidden', tab !== 'CLIPS');
   $('btnChProfRecoverVod')?.classList.toggle('hidden', tab !== 'ARCHIVE');
 
   const aboutEl = $('chProfAboutPanel');
@@ -6174,6 +6180,7 @@ async function loadChannelProfileTab() {
       const page = await invoke('fetch_channel_clips_page', {
         login: cp.login,
         filter: state.channelProfileClipsPeriod || 'LAST_WEEK',
+        sort: state.channelProfileClipsSort || 'views',
         after: null,
       });
       if (state.channelProfile?.login !== cp.login || state.channelProfileTab !== 'CLIPS') return;
@@ -6239,6 +6246,7 @@ async function loadMoreChannelProfileVodsOrClips() {
       const page = await invoke('fetch_channel_clips_page', {
         login,
         filter: state.channelProfileClipsPeriod || 'LAST_WEEK',
+        sort: state.channelProfileClipsSort || 'views',
         after: state.channelProfileVodsCursor,
       });
       if (state.channelProfile?.login !== login || state.channelProfileTab !== 'CLIPS') return;
@@ -11588,7 +11596,15 @@ async function openClip(clip) {
         })
         .catch(() => {});
     }
-    navigate('watch');
+    // a stream open in a tab would lie over the clip and go on sounding
+    const tabs = !IS_TAB_WINDOW && !IS_POPOUT_WINDOW && state.streamTabs.length > 0;
+    if (tabs) {
+      for (const tb of state.streamTabs) { try { tb.iframe?.contentDocument?.getElementById('mainVideo')?.pause(); } catch (_) {} }
+      if (state.tabMiniPlayerTabId) undockTabFromMiniPlayer();
+      hideStreamTabsStageForBackground();
+    }
+    state._navigatingFromTabSwitch = tabs;
+    try { navigate('watch'); } finally { state._navigatingFromTabSwitch = false; }
     if (clip.broadcaster_login) {
       refreshActiveFollowState();
       loadChannelLowerTab(false);
@@ -11878,6 +11894,7 @@ async function loadChannelLowerTab(preserveScroll = true) {
   });
   $('vodsSortSelect').classList.toggle('hidden', tab === 'ABOUT' || tab === 'CLIPS');
   $('clipsPeriodSelect').classList.toggle('hidden', tab !== 'CLIPS');
+  $('clipsSortSelect').classList.toggle('hidden', tab !== 'CLIPS');
   $('btnWatchRecoverVod')?.classList.toggle('hidden', tab !== 'ARCHIVE');
 
   const aboutPanel = $('channelAboutPanel');
@@ -11906,7 +11923,7 @@ async function loadChannelLowerTab(preserveScroll = true) {
 
   try {
     if (tab === 'CLIPS') {
-      const page = await invoke('fetch_channel_clips_page', { login, filter: state.clipsPeriod, after: null });
+      const page = await invoke('fetch_channel_clips_page', { login, filter: state.clipsPeriod, sort: state.clipsSort || 'views', after: null });
       if (state.activeStream?.channel_login !== login || state.channelTab !== 'CLIPS') return;
       const clips = page.clips || [];
       state.channelVodsList = clips;
@@ -11975,6 +11992,7 @@ async function loadMoreChannelVodsOrClips() {
       const page = await invoke('fetch_channel_clips_page', {
         login,
         filter: state.clipsPeriod,
+        sort: state.clipsSort || 'views',
         after: state.channelVodsCursor,
       });
       if (state.activeStream?.channel_login !== login || state.channelTab !== 'CLIPS') return;
@@ -22767,6 +22785,7 @@ function settingsHero(iconHtml, title, sub) {
   </div>`;
 }
 
+
 function settingRow(iconHtml, tone, label, desc, controlHtml, rowKey = '') {
   const keyAttr = rowKey ? ` data-set-row="${escapeHtml(rowKey)}"` : '';
   const flashCls = rowKey && state.settingsFlashKey === rowKey ? ' flash-hit' : '';
@@ -22806,6 +22825,7 @@ function buildSettingsSearchIndex() {
     // General - Sidebar & Notifs
     { key: 'compact_sb', cat: 'general', sub: 'sidebar', title: t('set_compact_sb'), desc: t('set_compact_sb_desc'), crumb: crumb('general', 'set_sub_sidebar_notifs') },
     { key: 'sb_hover', cat: 'general', sub: 'sidebar', title: t('set_sb_hover'), desc: t('set_sb_hover_desc'), crumb: crumb('general', 'set_sub_sidebar_notifs') },
+    ...linkEntries().map(([key, title, desc]) => ({ key, cat: 'general', sub: 'sidebar', title, desc, crumb: crumb('general', 'set_sub_sidebar_notifs') })),
     { key: 'win_notifs', cat: 'general', sub: 'sidebar', title: t('set_win_notifs'), desc: t('set_win_notifs_desc'), crumb: crumb('general', 'set_sub_sidebar_notifs') },
     { key: 'dnd_fs_notifs', cat: 'general', sub: 'sidebar', title: t('set_dnd_fs_notifs'), desc: t('set_dnd_fs_notifs_desc'), crumb: crumb('general', 'set_sub_sidebar_notifs') },
     { key: 'hide_offline', cat: 'general', sub: 'sidebar', title: t('set_hide_offline'), desc: t('set_hide_offline_desc'), crumb: crumb('general', 'set_sub_sidebar_notifs') },
@@ -23125,6 +23145,7 @@ function renderSettingsPane() {
           `<button class="switch ${c.ui.live_notifications_enabled !== false ? 'on' : ''}" data-uisw="live_notifications_enabled"></button>`,
           'win_notifs'
         )}
+        ${linkRows(settingRow, Icons.bell(15), Icons.grid(15))}
         ${settingRow(
           Icons.moon(15),
           'tone-purple',
@@ -23322,6 +23343,10 @@ function renderSettingsPane() {
       await persistConfig();
       renderSettingsPane();
     };
+    wireLinks(pane, async () => {
+      state.localFollows = (await invoke('get_bootstrap')).local_follows || [];
+      await Promise.all([loadFollowedLive(), loadSidebarExtras(true), loadMarks(invoke)]);
+    });
     pane.querySelectorAll('[data-uisw]').forEach((b) => {
       b.onclick = async () => {
         const k = b.dataset.uisw;
@@ -30257,18 +30282,9 @@ function bindEvents() {
     $('searchInput')?.blur();
     if (!q) return;
     if (q.includes('kick.com/')) {
-      const mVod = q.match(/kick\.com\/([\w-]+)\/videos\/([0-9a-f-]{36})/i);
-      if (mVod) {
-        const page = await invoke('fetch_channel_videos_page', { login: mVod[1] }).catch(() => null);
-        openVod(page?.videos?.find((v) => v.id === mVod[2]) || { id: `https://kick.com/${mVod[1]}/videos/${mVod[2]}`, title: mVod[1], channel_login: mVod[1].toLowerCase(), length_seconds: 0 });
-        return;
-      }
-      const mCh = q.match(/kick\.com\/([a-zA-Z0-9_-]+)/i);
-      if (mCh) {
-        recordSearchHistory({ type: 'channel', login: mCh[1], name: mCh[1] });
-        openByLogin(mCh[1], mCh[1]);
-        return;
-      }
+      const l = readLink(q);
+      if (l?.kind === 'channel') recordSearchHistory({ type: 'channel', login: l.login, name: l.login });
+      if (l) { openLink(q); return; }
     }
     triggerFullSearch(q);
   };
@@ -30445,6 +30461,10 @@ function bindEvents() {
   });
   $('chProfVodsSort')?.addEventListener('change', (e) => {
     state.channelProfileVodsSort = e.target.value;
+    loadChannelProfileTab();
+  });
+  $('chProfClipsSort')?.addEventListener('change', (e) => {
+    state.channelProfileClipsSort = e.target.value;
     loadChannelProfileTab();
   });
   $('chProfClipsPeriod')?.addEventListener('change', (e) => {
@@ -31968,6 +31988,10 @@ function bindEvents() {
   });
   $('vodsSortSelect').onchange = (e) => {
     state.vodsSort = e.target.value;
+    loadChannelLowerTab(true);
+  };
+  $('clipsSortSelect').onchange = (e) => {
+    state.clipsSort = e.target.value;
     loadChannelLowerTab(true);
   };
   $('clipsPeriodSelect').onchange = (e) => {
@@ -35500,6 +35524,7 @@ function syncStreamTabVisibilityStates() {
 
 function showStreamTabStageFor(tabId) {
   if (IS_POPOUT_WINDOW) return;
+  if (state.activeStream && !state.msActive && !$('mainVideo').paused) $('mainVideo').pause();      // a clip that was playing here
   const stage = $('streamTabsStage');
   const tab = (state.streamTabs || []).find((tb) => tb.id === tabId);
   if (!stage || !tab) return;

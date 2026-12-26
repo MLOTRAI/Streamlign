@@ -7,6 +7,7 @@ import { OverChat, overPanel, pref, setPref, levelFor, lowest } from './kick-ext
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
 import { start as startChat, CHOICES, opt, setOpt, hush } from './kick-chat.js';
 import { Zoom, STEPS, step, setStep, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
+import { readLink, newPairs, pack, take } from './kick-find.js';
 import { move, focusFirst, focusOn } from './remote.js';
 
 const $ = (s, from = document) => from.querySelector(s);
@@ -86,14 +87,17 @@ function go(id, arg, back = false) {
 let here = { id: 'home' };
 
 // A row or a grid of cards, filled when its data arrives. Says so when there is none.
-function part(title, load, draw, { grid = false, empty = '' } = {}) {
+// fresh: the list renews itself while it is on the screen
+function part(title, load, draw, { grid = false, empty = '', fresh = false } = {}) {
   const mine = turn;
   const box = el(`<section class="part"><h2>${esc(title)}</h2><div class="${grid ? 'grid' : 'row'}"><p class="dim">${esc(T('Loading…'))}</p></div></section>`);
   page.append(box);
   const inner = box.lastElementChild;
+  if (fresh) box._again = async () => { const list = await load(); if (mine === turn && box.isConnected) renew(box, inner, list || [], draw, empty); };
   load().then((list) => {
     if (mine !== turn) return;
     inner.innerHTML = '';
+    if (!list?.length && fresh && !empty) { box.hidden = true; return; }
     if (!list?.length) { if (empty) inner.append(el(`<p class="dim">${esc(empty)}</p>`)); else box.remove(); return; }
     inner.append(...list.map(draw));
     withWhom(inner);
@@ -104,6 +108,27 @@ function part(title, load, draw, { grid = false, empty = '' } = {}) {
     inner.append(el(`<p class="dim">${esc(plain(e))}</p>`));
   });
   return box;
+}
+
+// New numbers and titles go into the cards that are there, so the chosen card stays where it is.
+function renew(box, inner, list, draw, empty) {
+  const old = new Map([...inner.querySelectorAll('.card')].map((c) => [c._with?.login, c])), held = inner.contains(document.activeElement), cards = [];
+  for (const x of list) {
+    const c = draw(x), was = old.get(c._with?.login);
+    if (!was) { c._new = true; cards.push(c); continue; }
+    old.delete(c._with.login);
+    for (const s of ['.l', '.r', '.text b', '.text small', '.text small:last-child']) { const a = $(s, was), b = $(s, c); if (a && b) a.textContent = b.textContent; }
+    was._with = c._with;
+    was.onclick = c.onclick;
+    near.unobserve(c);
+    cards.push(was);
+  }
+  for (const c of old.values()) if (c === document.activeElement) cards.push(c); else c.remove();
+  if (held) inner.append(...cards.filter((c) => !c.isConnected)); else inner.replaceChildren(...cards);
+  if (!cards.length && empty) inner.replaceChildren(el(`<p class="dim">${esc(empty)}</p>`));
+  if (held || cards.length) inner.querySelector(':scope > p')?.remove();
+  box.hidden = !cards.length && !empty;
+  if (cards.some((c) => c._new)) { cards.forEach((c) => { c._new = false; }); withWhom(inner); }
 }
 
 // pictures are fetched when their card comes near
@@ -138,7 +163,17 @@ const clipCard = (list) => (x, i) => {
   c.onclick = () => openClips(list, i);
   return c;
 };
-const clipPart = (load, more = {}) => { let list = []; return part(t('tab_clips'), async () => (list = await load()), (x, i) => clipCard(list)(x, i), more); };
+const clipPart = (load) => {
+  let list = [];
+  const now = { period: localStorage.getItem('clips_period') || 'LAST_WEEK', sort: localStorage.getItem('clips_sort') || 'views' };
+  const box = part(t('tab_clips'), async () => (list = await load(now)), (x, i) => clipCard(list)(x, i), { empty: t('empty_no_clips') }), chips = el('<div class="chips small"></div>');
+  const add = (k, id, name) => { const b = el(`<button data-chip="${id}" class="${now[k] === id ? 'on' : ''}">${esc(name)}</button>`); b.onclick = () => { localStorage.setItem(`clips_${k}`, id); const next = clipPart(load); box.replaceWith(next); focusOn($(`[data-chip="${id}"]`, next)); }; chips.append(b); };
+  for (const [id, key] of [['LAST_DAY', 'period_day'], ['LAST_WEEK', 'period_week'], ['LAST_MONTH', 'period_month'], ['ALL_TIME', 'period_all']]) add('period', id, t(key));
+  chips.append(el('<i></i>'));
+  for (const [id, key] of [['views', 'sort_views'], ['newest', 'sort_newest'], ['longest', 'fsort_longest']]) add('sort', id, t(key));
+  box.firstElementChild.after(chips);
+  return box;
+};
 
 const channelCard = (s) => {
   const c = el(`<button class="who"><img src="${esc(s.avatar_url || 'icon.png')}" alt=""><span><b>${esc(s.channel_name || s.name || s.channel_login)}</b><small>${s.is_live ? `<b class="live">${esc(T('Live now'))}</b>` : esc(s.followers ? T('{n} followers', { n: few(s.followers) }) : '')}</small></span></button>`);
@@ -172,10 +207,10 @@ async function withWhom(box) {
 const kept = (list) => list.map((v) => ({ ...v, thumbnail_url: v.thumbnail_url || `http://127.0.0.1/video-picture/${v.id}`, length_seconds: v.duration_secs, resume_position_secs: v.position_secs }));
 function showHome() {
   const lang = localStorage.getItem('streams_lang') || '', languages = lang ? [lang] : [];
-  if (follows().length) part(t('nav_following'), () => invoke('fetch_followed_live'), liveCard);
+  if (follows().length) part(t('nav_following'), () => invoke('fetch_followed_live'), liveCard, { fresh: true });
   part(T('Continue watching'), async () => kept(await invoke('fetch_viewed_videos', { limit: 12 })), videoCard);
   if (marks.later.size) part(T('Watch later'), async () => kept(await invoke('later_list')), videoCard);
-  part(t('dash_row_popular'), async () => (await invoke('fetch_top_streams_page', { limit: 24, languages })).streams, liveCard, { grid: true });
+  part(t('dash_row_popular'), async () => (await invoke('fetch_top_streams_page', { limit: 24, languages })).streams, liveCard, { grid: true, fresh: true });
 }
 
 function addByName(done) {
@@ -195,9 +230,9 @@ function addByName(done) {
 function showFollowing() {
   page.append(el(`<h1>${esc(t('nav_following'))}</h1>`), addByName(async (login) => { state.localFollows = await invoke('toggle_local_follow', { login, want_follow: true }); go('following'); }));
   if (!follows().length) { page.append(el(`<p class="dim">${esc(T('Add a channel by name'))}</p>`)); focusFirst(page); return; }
-  part(T('Live now'), () => invoke('fetch_followed_live'), liveCard);
+  part(T('Live now'), () => invoke('fetch_followed_live'), liveCard, { fresh: true });
   part(t('ch_view_vods'), () => invoke('fetch_followed_recent_vods', { limit: 24 }), videoCard);
-  clipPart(() => invoke('fetch_followed_top_clips', { period: 'LAST_WEEK', limit: 24 }));
+  clipPart((x) => invoke('fetch_followed_top_clips', { ...x, limit: 24 }));
   part(t('nav_following'), async () => follows(), (f) => channelCard({ ...f, channel_name: f.name }), { grid: true });
 }
 
@@ -235,7 +270,7 @@ function showBrowse() {
 
 function showCategory(name) {
   page.append(el(`<h1 dir="auto">${esc(name)}</h1>`));
-  part(T('Live now'), async () => (await invoke('fetch_top_streams_page', { game: name, limit: 30 })).streams, liveCard, { grid: true, empty: T('This stream has ended') });
+  part(T('Live now'), async () => (await invoke('fetch_top_streams_page', { game: name, limit: 30 })).streams, liveCard, { grid: true, fresh: true, empty: T('This stream has ended') });
 }
 
 async function showChannel(login, mine) {
@@ -250,7 +285,7 @@ async function showChannel(login, mine) {
   if (now) { const b = el(`<button class="main">${esc(t('ch_watch_live'))}</button>`); b.onclick = () => openLive([{ login, name: a.display_name }]); $('.tools', top).append(b); }
   $('.tools', top).append(followButton(login));
   focusFirst(top);
-  clipPart(() => invoke('fetch_channel_clips', { login, filter: 'LAST_MONTH' }));
+  clipPart(async (x) => (await invoke('fetch_channel_clips_page', { login, filter: x.period, sort: x.sort })).clips);
   part(t('ch_view_vods'), () => invoke('fetch_channel_videos', { login }), videoCard, { grid: true, empty: T('This recording is not available. It may be deleted or for subscribers only.') });
 }
 
@@ -277,6 +312,15 @@ function showSettings() {
   choices(T('After a stutter'), STUTTER.map(([k, name]) => [k, T(name)]), stutter(), (k) => { setStutter(k); go('settings'); });
   choices(T('Catch up with live gently'), [[true, T('On')], [false, T('Off')]], catching(), (on) => { setCatching(on); go('settings'); });
   for (const [k, name] of CHOICES) choices(T(name), [[true, T('On')], [false, T('Off')]], opt(k), (on) => { setOpt(k, on); go('settings'); });
+  choices(T('Live alerts'), [['off', T('Off')], ['open', T('While the app is open')], ['always', T('Also when the app is closed')]], alerts(), (k) => {
+    const set = (yes) => { localStorage.setItem('alerts', yes ? k : 'open'); tellDevice(); go('settings'); if (!yes) showToast(T('Notices are not allowed for this app. Allow them in the settings of the TV.')); };
+    if (k !== 'always') { set(true); return; }
+    window.tvAllowed = (yes) => { window.tvAllowed = null; set(yes); };
+    Device.allowNotices();
+  });
+  const m = el(`<section class="part"><h2>${esc(T('Move follows and settings to or from the computer'))}</h2><div class="chips"><button>${esc(T('Show the code'))}</button></div></section>`);
+  $('button', m).onclick = moveDialog;
+  page.append(m);
   const auto = localStorage.getItem('updates') !== 'off', check = el(`<section class="part"><h2>Streamlign ${esc(Device.version())}</h2><div class="chips"><button class="${auto ? 'on' : ''}">${esc(t('set_sys_auto_update'))}</button><button>${esc(t('about_check_update'))}</button></div></section>`), [sw, now] = check.querySelectorAll('button');
   sw.onclick = () => { localStorage.setItem('updates', auto ? 'off' : 'on'); go('settings'); };
   now.onclick = () => lookForUpdate(true);
@@ -284,6 +328,81 @@ function showSettings() {
   page.append(el('<p class="dim about">Streamlign · AGPL-3.0 · github.com/MLOTRAI/Streamlign<br>Not made or endorsed by Kick. Based on XtraPlus Desktop by razeNFR.</p>'));
   focusFirst(page);
 }
+
+// ------------------------------------------------------------------ to and from the computer
+
+function moveDialog() {
+  const code = Device.transferOpen();
+  if (!code) { showToast(T('The TV is not in a home network')); return; }
+  const d = dialog(T('Move follows and settings to or from the computer')), box = $('.box', d);
+  box.append(el(`<p>${esc(T('In Streamlign on the computer open Settings, choose the same entry and type this code. Keep this open until it is done.'))}</p>`), el(`<p class="code" dir="ltr">${esc(code)}</p>`), el('<p class="dim say"></p>'));
+  const b = el(`<button>${esc(T('Close'))}</button>`), say = $('.say', box), close = d._close;
+  b.onclick = () => d._close();
+  box.append(b);
+  d._close = () => { window.tvTransfer = null; Device.transferClose(); close(); if (here.id === 'settings') go('settings'); };
+  window.tvTransfer = async (id, text) => {
+    try {
+      if (text) {
+        say.textContent = T('Loading…');
+        const added = await take(invoke, JSON.parse(text));
+        state.localFollows = follows();
+        await freshMarks();
+        tellDevice();
+        say.textContent = `${T('Done')} · ${T('{n} channels added', { n: added })}`;
+        Device.transferAnswer(id, JSON.stringify({ added }));
+      } else {
+        Device.transferAnswer(id, JSON.stringify(await pack(invoke)));
+        say.textContent = T('Done');
+      }
+    } catch (e) { say.textContent = plain(e); Device.transferAnswer(id, '{}'); }
+  };
+  focusFirst(d);
+}
+
+// ------------------------------------------------------------------ lists that renew themselves, and alerts
+
+const alerts = () => localStorage.getItem('alerts') || 'open';
+let onAir = null, rounds = 0;
+function tellDevice() {
+  Device.alerts(JSON.stringify({ on: alerts() === 'always', logins: follows().map((f) => f.login), title: T('Live alerts'), text: t('notif_live_title', { name: '{name}' }), live: Object.fromEntries(follows().map((f) => [f.login, onAir?.get(f.login) || ''])) }));
+}
+
+let bannerTimer;
+function banner(text, run) {
+  $('#banner')?.remove();
+  const b = el(`<div id="banner" role="status"><span dir="auto">${esc(text)}</span><button>▲ ${esc(T('Watch'))}</button></div>`);
+  b._close = () => { const had = b.contains(document.activeElement); b.remove(); if (had) focusOn(b._from?.isConnected ? b._from : scope().querySelector('button')); };
+  $('button', b).onclick = () => { b.remove(); document.querySelectorAll('.over').forEach((d) => d._close()); if (playing()) { if (live) closeLive(); else closeSync(); } run(); };
+  document.body.append(b);
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b._close(), 14000);
+}
+
+async function lookAgain() {
+  if (document.hidden) return;
+  if (!page.hidden && !$('.over')) for (const s of page.querySelectorAll('.part')) s._again?.().catch(() => {});
+  if (alerts() === 'off' || !follows().length) return;
+  const list = await invoke('fetch_followed_live').catch(() => null);
+  if (!list) return;
+  const fresh = onAir ? list.filter((s) => onAir.get(s.channel_login) !== s.stream_id) : [];
+  onAir = new Map(list.map((s) => [s.channel_login, s.stream_id]));
+  if (fresh.length) banner(fresh.map((s) => t('notif_live_title', { name: s.channel_name })).join(' · '), () => openLive(fresh.slice(0, MOST).map((s) => ({ login: s.channel_login, name: s.channel_name }))));
+  if (fresh.length || !rounds) tellDevice();
+  if (rounds++ % 3 === 0 && !fresh.length) for (const p of (await newPairs(invoke, list)).slice(0, 1)) banner(T('{a} and {b} are live together', { a: p.streams[0].name, b: p.streams[1].name }), () => openLive(p.streams));
+}
+
+// an address of Kick opened with this app
+async function openLink(url) {
+  const l = readLink(url), no = () => showToast(T('Not found on Kick'));
+  if (!l) return no();
+  document.querySelectorAll('.over').forEach((d) => d._close());
+  if (playing()) { if (live) closeLive(); else closeSync(); }
+  if (l.kind === 'video') return openRecording([{ login: l.login, videos: [l.id] }], 'start');
+  if (l.kind === 'clip') { try { const c = await invoke('clip_info', { slug: l.id }); return c ? openClips([c], 0) : no(); } catch (e) { return e.status === 404 ? no() : showToast(plain(e)); } }
+  const now = await invoke('fetch_channel_live_status', { login: l.login }).catch(() => null);
+  if (now) openLive([{ login: l.login, name: now.channel_name }]); else go('channel', l.login);
+}
+window.tvOpen = () => { const url = Device.opened(); if (url) openLink(url); };
 
 // ------------------------------------------------------------------ newer versions of this app
 
@@ -782,6 +901,13 @@ addEventListener('keydown', (e) => {
   const player = playing() && !live && window.__rafiqSync?.player;
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
   const way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  const b = $('#banner');
+  if (b) {
+    const on = b.contains(now);
+    if (way === 'up' && !on) { stop(); b._from = now; focusOn($('button', b)); return; }
+    if (way && on) { stop(); if (way === 'down') b._close(); return; }
+    if (on) return;
+  }
   if (zooming && playing()) {
     if (way) zooming.move(way === 'right' ? 0.12 : way === 'left' ? -0.12 : 0, way === 'down' ? 0.12 : way === 'up' ? -0.12 : 0);
     else if (e.key === 'Enter') zooming.next();
@@ -825,6 +951,7 @@ window.tvKey = (k) => {
   const player = playing() && !live && window.__rafiqSync?.player;
   Device.awake(true);
   if (k === 'Back') {
+    if ($('#banner')) { $('#banner')._close(); return true; }
     if (zooming && playing()) { zoomEnd(); return true; }
     const over = [...document.querySelectorAll('.over')].at(-1);
     if (over) { over._close(); return true; }
@@ -866,6 +993,8 @@ await language();
 await start();
 await loadMarks(invoke);
 go('home');
-setTimeout(() => import('./kick-sync.js').then((m) => { sync ??= m; }), 1500);
+setTimeout(() => import('./kick-sync.js').then((m) => { sync ??= m; tvOpen(); }), 1500);
+setTimeout(lookAgain, 9000);
+setInterval(lookAgain, 75000);
 if (localStorage.getItem('updates') !== 'off') setTimeout(() => lookForUpdate(false), 5000);
-window.__tv = { go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };
+window.__tv = { lookAgain, banner, openLink, moveDialog, go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };
