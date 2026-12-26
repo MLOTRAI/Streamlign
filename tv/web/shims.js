@@ -63,7 +63,7 @@ const parts = {
   http: { createServer: (f) => { serve = f; return { once() { return this; }, listen(_p, _h, ok) { ok(); }, address: () => ({ port: 8080 }) }; } },
   crypto: { randomUUID: () => crypto.randomUUID() },
   electron: { net: { fetch: ask }, session: { defaultSession: { webRequest: { onHeadersReceived() {} } }, fromPartition: () => guest }, app: {}, dialog: {}, BrowserWindow: {} },
-  child_process: {}, worker_threads: {}, '../ui/strings.js': strings,
+  child_process: {}, os: {}, './kick-tools': {}, '../ui/strings.js': strings,
 };
 // saving writes the file beside the old one and renames it; here one write is enough
 parts.fs.writeFileSync = (f, t) => localStorage.setItem(f.replace(/\.tmp$/, ''), t);

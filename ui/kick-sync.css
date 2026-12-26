@@ -285,3 +285,22 @@ html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-g
 .kf-box input { font-size: 20px; letter-spacing: 2px; text-align: center; text-transform: uppercase; }
 .kf-go { display: flex; flex-wrap: wrap; gap: 8px; }
 .kf-say:empty { display: none; }
+
+/* ---- saving as one video, best moments, the video tool ---- */
+.kv-fields { display: grid; gap: 10px; }
+.kv-row { display: grid; grid-template-columns: 96px 1fr; align-items: center; }
+.kv-row[hidden], .kt-box[hidden] { display: none; }
+.kv-row > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.sy-form .kv-view { display: inline-flex; gap: 6px; align-items: center; }
+.kv-view input, .kv-moment input { accent-color: var(--c, var(--accent)); width: 16px; height: 16px; }
+.kv-list { max-height: 270px; overflow: auto; display: grid; gap: 6px; }
+.kv-moment { display: flex; align-items: center; gap: 10px; }
+.sy-form .kv-moment label { display: flex; align-items: center; gap: 10px; flex: none; }
+.kv-moment .sy-shots { display: flex; gap: 3px; width: auto; }
+.kv-moment .sy-shots > * { width: 84px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #000; }
+.kv-moment button { font-variant-numeric: tabular-nums; }
+.kv-who { display: grid; font-size: 12px; min-width: 0; }
+.kt-box { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: var(--accent-soft); }
+.kt-box p { margin: 0; }
+.kt-box progress { width: 100%; accent-color: var(--accent); }
+[data-kf="tool"] .kt-box { width: 270px; font-size: 12px; }

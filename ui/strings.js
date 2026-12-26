@@ -305,6 +305,23 @@ One video, side by side
 One video, one above the other
 One video for all can be up to {n} minutes long
 The video is made on this device, so it can take a few minutes.
+One video, upright for phones
+Streams
+No chat
+Drawing the chat…
+Making the video…
+Choose at least one
+Video of the best moments
+Length of each moment
+Make the video
+Total length: {time}
+Best moments
+Tool for saving videos (ffmpeg)
+Joins, cuts and shrinks videos and clips.
+Ready
+A free tool that Streamlign needs to save and join videos. It comes from GitHub, from the builds that ffmpeg.org points to.
+Get ffmpeg ({n} MB)
+The download failed. Check the connection and try again.
 `);
 
 const PACKS = {
@@ -609,6 +626,23 @@ OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 فيديو واحد، بعضها فوق بعض
 يمكن أن يصل طول الفيديو الواحد للجميع إلى {n} دقيقة
 يُصنع الفيديو على هذا الجهاز، لذا قد يستغرق بضع دقائق.
+فيديو واحد طولي للهاتف
+البثوث
+بدون دردشة
+جارٍ رسم الدردشة…
+جارٍ صنع الفيديو…
+اختر واحدًا على الأقل
+فيديو أقوى اللحظات
+مدة كل لحظة
+اصنع الفيديو
+المدة الكلية: {time}
+أقوى اللحظات
+أداة حفظ الفيديو (ffmpeg)
+تجمع الفيديوهات والمقاطع وتقصها وتصغّرها.
+جاهزة
+أداة مجانية يحتاجها Streamlign لحفظ الفيديوهات ودمجها. تُنزَّل من GitHub، من النسخ التي يشير إليها موقع ffmpeg.org.
+تنزيل ffmpeg ({n} م.ب)
+فشل التنزيل. تحقق من الاتصال وحاول مرة أخرى.
 `,
 fr: `
 Regarder ensemble
@@ -911,6 +945,23 @@ Une seule vidéo, côte à côte
 Une seule vidéo, l’un au-dessus de l’autre
 Une vidéo commune peut durer jusqu’à {n} minutes
 La vidéo est créée sur cet appareil, cela peut donc prendre quelques minutes.
+Une seule vidéo, verticale pour téléphone
+Streams
+Sans chat
+Dessin du chat…
+Création de la vidéo…
+Choisissez-en au moins un
+Vidéo des meilleurs moments
+Durée de chaque moment
+Créer la vidéo
+Durée totale : {time}
+Meilleurs moments
+Outil d’enregistrement vidéo (ffmpeg)
+Assemble, coupe et réduit les vidéos et les clips.
+Prêt
+Un outil gratuit dont Streamlign a besoin pour enregistrer et assembler des vidéos. Il vient de GitHub, des versions indiquées par ffmpeg.org.
+Obtenir ffmpeg ({n} Mo)
+Le téléchargement a échoué. Vérifiez la connexion et réessayez.
 `,
 de: `
 Gemeinsam ansehen
@@ -1213,6 +1264,23 @@ Ein Video, nebeneinander
 Ein Video, übereinander
 Ein gemeinsames Video kann bis zu {n} Minuten lang sein
 Das Video wird auf diesem Gerät erstellt, das kann einige Minuten dauern.
+Ein Video, hochkant fürs Handy
+Streams
+Ohne Chat
+Chat wird gezeichnet…
+Video wird erstellt…
+Mindestens einen auswählen
+Video der besten Momente
+Länge jedes Moments
+Video erstellen
+Gesamtlänge: {time}
+Beste Momente
+Werkzeug zum Speichern von Videos (ffmpeg)
+Verbindet, schneidet und verkleinert Videos und Clips.
+Bereit
+Ein kostenloses Werkzeug, das Streamlign zum Speichern und Verbinden von Videos braucht. Es kommt von GitHub, aus den Paketen, auf die ffmpeg.org verweist.
+ffmpeg holen ({n} MB)
+Der Download ist fehlgeschlagen. Verbindung prüfen und erneut versuchen.
 `,
 es: `
 Ver juntos
@@ -1515,6 +1583,23 @@ Un solo vídeo, lado a lado
 Un solo vídeo, uno encima de otro
 Un vídeo conjunto puede durar hasta {n} minutos
 El vídeo se crea en este dispositivo, así que puede tardar unos minutos.
+Un solo vídeo, vertical para el móvil
+Directos
+Sin chat
+Dibujando el chat…
+Creando el vídeo…
+Elige al menos uno
+Vídeo de los mejores momentos
+Duración de cada momento
+Crear el vídeo
+Duración total: {time}
+Mejores momentos
+Herramienta para guardar vídeos (ffmpeg)
+Une, corta y reduce vídeos y clips.
+Listo
+Una herramienta gratuita que Streamlign necesita para guardar y unir vídeos. Viene de GitHub, de las versiones que indica ffmpeg.org.
+Obtener ffmpeg ({n} MB)
+La descarga ha fallado. Comprueba la conexión e inténtalo de nuevo.
 `,
 it: `
 Guarda insieme
@@ -1817,6 +1902,23 @@ Un solo video, fianco a fianco
 Un solo video, uno sopra l’altro
 Un video unico può durare fino a {n} minuti
 Il video viene creato su questo dispositivo, quindi può richiedere alcuni minuti.
+Un solo video, verticale per il telefono
+Dirette
+Senza chat
+Disegno della chat…
+Creazione del video…
+Scegline almeno uno
+Video dei momenti migliori
+Durata di ogni momento
+Crea il video
+Durata totale: {time}
+Momenti migliori
+Strumento per salvare i video (ffmpeg)
+Unisce, taglia e riduce video e clip.
+Pronto
+Uno strumento gratuito che serve a Streamlign per salvare e unire i video. Arriva da GitHub, dalle versioni indicate da ffmpeg.org.
+Scarica ffmpeg ({n} MB)
+Download non riuscito. Controlla la connessione e riprova.
 `,
 'pt-BR': `
 Assistir juntos
@@ -2119,6 +2221,23 @@ Um só vídeo, lado a lado
 Um só vídeo, um acima do outro
 Um vídeo único pode ter até {n} minutos
 O vídeo é criado neste dispositivo, então pode levar alguns minutos.
+Um só vídeo, vertical para celular
+Lives
+Sem chat
+Desenhando o chat…
+Criando o vídeo…
+Escolha pelo menos um
+Vídeo dos melhores momentos
+Duração de cada momento
+Criar o vídeo
+Duração total: {time}
+Melhores momentos
+Ferramenta para salvar vídeos (ffmpeg)
+Junta, corta e reduz vídeos e clipes.
+Pronto
+Uma ferramenta gratuita que o Streamlign precisa para salvar e juntar vídeos. Ela vem do GitHub, das versões indicadas pelo ffmpeg.org.
+Baixar ffmpeg ({n} MB)
+O download falhou. Verifique a conexão e tente de novo.
 `,
 ru: `
 Смотреть вместе
@@ -2421,6 +2540,23 @@ OK: крупнее, стрелки: сдвиг, Назад: готово
 Одно видео, друг над другом
 Общее видео может длиться до {n} мин.
 Видео создаётся на этом устройстве, это может занять несколько минут.
+Одно видео, вертикальное для телефона
+Трансляции
+Без чата
+Отрисовка чата…
+Создание видео…
+Выберите хотя бы одно
+Видео лучших моментов
+Длина каждого момента
+Создать видео
+Общая длина: {time}
+Лучшие моменты
+Инструмент для сохранения видео (ffmpeg)
+Соединяет, обрезает и уменьшает видео и клипы.
+Готово
+Бесплатный инструмент, который нужен Streamlign для сохранения и соединения видео. Загружается с GitHub, из сборок, на которые ссылается ffmpeg.org.
+Загрузить ffmpeg ({n} МБ)
+Не удалось загрузить. Проверьте подключение и повторите попытку.
 `,
 pl: `
 Oglądaj razem
@@ -2723,6 +2859,23 @@ Jeden film, obok siebie
 Jeden film, jeden nad drugim
 Wspólny film może trwać do {n} minut
 Film powstaje na tym urządzeniu, więc może to potrwać kilka minut.
+Jeden film, pionowy na telefon
+Transmisje
+Bez czatu
+Rysowanie czatu…
+Tworzenie filmu…
+Wybierz co najmniej jeden
+Film z najlepszych momentów
+Długość każdego momentu
+Utwórz film
+Łączna długość: {time}
+Najlepsze momenty
+Narzędzie do zapisywania filmów (ffmpeg)
+Łączy, przycina i zmniejsza filmy i klipy.
+Gotowe
+Darmowe narzędzie, którego Streamlign potrzebuje do zapisywania i łączenia filmów. Pochodzi z GitHuba, z wersji wskazanych przez ffmpeg.org.
+Pobierz ffmpeg ({n} MB)
+Pobieranie nie powiodło się. Sprawdź połączenie i spróbuj ponownie.
 `,
 tr: `
 Birlikte izle
@@ -3025,6 +3178,23 @@ Tek video, yan yana
 Tek video, üst üste
 Ortak video en fazla {n} dakika olabilir
 Video bu cihazda oluşturulur, bu yüzden birkaç dakika sürebilir.
+Tek video, telefon için dikey
+Yayınlar
+Sohbet yok
+Sohbet çiziliyor…
+Video hazırlanıyor…
+En az birini seçin
+En iyi anların videosu
+Her anın uzunluğu
+Videoyu oluştur
+Toplam uzunluk: {time}
+En iyi anlar
+Video kaydetme aracı (ffmpeg)
+Videoları ve klipleri birleştirir, keser ve küçültür.
+Hazır
+Streamlign’ın videoları kaydetmek ve birleştirmek için ihtiyaç duyduğu ücretsiz bir araç. GitHub’dan, ffmpeg.org’un gösterdiği sürümlerden gelir.
+ffmpeg’i indir ({n} MB)
+İndirme başarısız oldu. Bağlantıyı kontrol edip yeniden deneyin.
 `,
 gl: `
 Ver xuntos
@@ -3327,6 +3497,23 @@ Un só vídeo, un ao lado do outro
 Un só vídeo, un enriba do outro
 Un vídeo conxunto pode durar ata {n} minutos
 O vídeo créase neste dispositivo, así que pode tardar uns minutos.
+Un só vídeo, vertical para o móbil
+Directos
+Sen chat
+Debuxando o chat…
+Creando o vídeo…
+Escolle polo menos un
+Vídeo dos mellores momentos
+Duración de cada momento
+Crear o vídeo
+Duración total: {time}
+Mellores momentos
+Ferramenta para gardar vídeos (ffmpeg)
+Une, corta e reduce vídeos e clips.
+Listo
+Unha ferramenta gratuíta que Streamlign precisa para gardar e unir vídeos. Vén de GitHub, das versións que indica ffmpeg.org.
+Obter ffmpeg ({n} MB)
+A descarga fallou. Comproba a conexión e téntao de novo.
 `,
 id: `
 Tonton bersama
@@ -3629,6 +3816,23 @@ Satu video, berdampingan
 Satu video, atas dan bawah
 Satu video gabungan bisa sampai {n} menit
 Video dibuat di perangkat ini, jadi bisa perlu beberapa menit.
+Satu video, tegak untuk ponsel
+Siaran
+Tanpa chat
+Menggambar chat…
+Membuat video…
+Pilih setidaknya satu
+Video momen terbaik
+Panjang setiap momen
+Buat video
+Panjang total: {time}
+Momen terbaik
+Alat penyimpan video (ffmpeg)
+Menggabungkan, memotong, dan memperkecil video serta klip.
+Siap
+Alat gratis yang diperlukan Streamlign untuk menyimpan dan menggabungkan video. Berasal dari GitHub, dari versi yang ditunjukkan ffmpeg.org.
+Unduh ffmpeg ({n} MB)
+Unduhan gagal. Periksa koneksi lalu coba lagi.
 `,
 ja: `
 同時視聴
@@ -3931,6 +4135,23 @@ MyMemory による翻訳
 1本の動画（縦並び）
 1本にまとめる動画は最長 {n} 分です
 動画はこのデバイスで作成されるため、数分かかることがあります。
+1本の動画（スマホ向け縦長）
+配信
+チャットなし
+チャットを描画中…
+動画を作成中…
+1つ以上選んでください
+名場面の動画
+各場面の長さ
+動画を作成
+合計の長さ: {time}
+名場面
+動画保存ツール (ffmpeg)
+動画やクリップの結合、切り取り、縮小を行います。
+準備完了
+Streamlign が動画の保存と結合に使う無料のツールです。ffmpeg.org が案内しているビルドを GitHub から取得します。
+ffmpeg を入手 ({n} MB)
+ダウンロードに失敗しました。接続を確認してもう一度お試しください。
 `,
 'zh-CN': `
 同步观看
@@ -4233,6 +4454,23 @@ OK：放大，方向键：移动，返回：完成
 一个视频，上下排列
 合并的视频最长 {n} 分钟
 视频在本设备上制作，可能需要几分钟。
+一个视频，适合手机的竖屏
+直播
+不要聊天
+正在绘制聊天…
+正在制作视频…
+请至少选择一个
+精彩时刻视频
+每个时刻的长度
+制作视频
+总长度：{time}
+精彩时刻
+视频保存工具 (ffmpeg)
+合并、剪切和压缩视频与剪辑。
+已就绪
+Streamlign 保存和合并视频所需的免费工具。它来自 GitHub，即 ffmpeg.org 指向的版本。
+获取 ffmpeg ({n} MB)
+下载失败。请检查网络连接后重试。
 `,
 'zh-TW': `
 同步觀看
@@ -4535,6 +4773,23 @@ OK：放大，方向鍵：移動，返回：完成
 一部影片，上下排列
 合併的影片最長 {n} 分鐘
 影片在此裝置上製作，可能需要幾分鐘。
+一部影片，適合手機的直式
+直播
+不要聊天室
+正在繪製聊天室…
+正在製作影片…
+請至少選擇一個
+精彩時刻影片
+每個時刻的長度
+製作影片
+總長度：{time}
+精彩時刻
+影片儲存工具 (ffmpeg)
+合併、剪輯與縮小影片和剪輯片段。
+已就緒
+Streamlign 儲存與合併影片所需的免費工具。它來自 GitHub，即 ffmpeg.org 指向的版本。
+取得 ffmpeg ({n} MB)
+下載失敗。請檢查網路連線後再試一次。
 `,
 };
 

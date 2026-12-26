@@ -6,7 +6,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
-const { Worker } = require('worker_threads');
+const crypto = require('crypto');
+const tools = require('./kick-tools');
 const { app, dialog, net, BrowserWindow } = require('electron');
 const kick = require('./kick');
 const { T } = require('../ui/strings.js');
@@ -17,7 +18,7 @@ const running = new Set();
 const clean = (s) => String(s || '').trim().toLowerCase();
 
 function findFfmpeg() {
-  const names = [process.env.RAFIQ_FFMPEG, ...String(process.env.PATH || '').split(path.delimiter).map((d) => path.join(d, 'ffmpeg.exe'))];
+  const names = [tools.exe?.(), process.env.RAFIQ_FFMPEG, ...String(process.env.PATH || '').split(path.delimiter).map((d) => path.join(d, 'ffmpeg.exe'))];
   try {
     const home = path.join(process.env.LOCALAPPDATA || '', 'ffmpeg');
     for (const d of fs.readdirSync(home)) names.push(path.join(home, d, 'bin', 'ffmpeg.exe'));
@@ -227,27 +228,23 @@ function locate(segs, wall) {
   return s && { id: s.id, file: s.file + (wall - s.wall) / 1000, left: s.length - (wall - s.wall) / 1000 };
 }
 
-async function sound(id, file, seconds) {
-  const rec = await kick.recording(id);
-  return ffmpeg(['-ss', file.toFixed(3), '-i', rec.levels.at(-1).url, '-t', String(seconds), '-vn', '-ac', '1', '-af', 'aresample=8000:async=1000:first_pts=0', '-f', 's16le', 'pipe:1'], { collect: true });
-}
-
-// Listens to a few minutes of all streams and returns how late each one is, in seconds (null when unsure).
-async function align({ streams, wall }) {
+// The pieces of sound around a true time, for the page to listen to: `at` is where each begins, in seconds from that time.
+async function soundParts({ streams, wall, most }) {
   const at = streams.map((segs) => locate(segs, wall));
   const on = at.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
   if (on.length < 2) throw new Error(T('At least two streams must be on air at this moment'));
-  const seconds = Math.min(420, ...on.map((i) => at[i].left - 1));
+  const seconds = Math.min(most || 420, ...on.map((i) => at[i].left - 1));
   if (seconds < 45) throw new Error(T('At least two streams must be on air at this moment'));
-  const pcm = await Promise.all(on.map((i) => sound(at[i].id, at[i].file, seconds)));
-  const lags = await new Promise((ok, no) => {
-    const w = new Worker(path.join(__dirname, 'kick-align.js'), { workerData: pcm.map((b) => new Uint8Array(b)) });
-    w.once('message', ok);
-    w.once('error', no);
-  });
-  const out = streams.map(() => null);
-  on.forEach((i, k) => { out[i] = lags[k]; });
-  return out;
+  const pieces = await Promise.all(on.map(async (i) => {
+    const { url } = (await kick.recording(at[i].id)).levels.at(-1), out = [];
+    let t = 0, long = 0;
+    for (const l of (await kick.request(url, { text: true })).split(/\r?\n/)) {
+      if (l.startsWith('#EXTINF:')) long = parseFloat(l.slice(8)) || 0;
+      else if (l && l[0] !== '#') { if (t + long > at[i].file && t < at[i].file + seconds) out.push({ url: new URL(l, url).href, at: t - at[i].file }); t += long; }
+    }
+    return out;
+  }));
+  return { seconds, on, pieces };
 }
 
 // ---------------------------------------------------------------- saving parts
@@ -314,46 +311,108 @@ async function download(a) {
 
 // ---------------------------------------------------------------- one video with every stream in it
 
-// where each picture goes: next to each other (two rows from three on) or one above the other
-function grid(n, stacked, height) {
-  const cols = stacked ? 1 : n < 3 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols);
+// Where each picture goes. side: next to each other (two rows from three on), stack: one above the other,
+// tall: upright for phones, with a place for the chat in the middle.
+function grid({ n, shape, height, chat }) {
+  if (shape === 'tall') {
+    const W = 1080, H = 1920, h = Math.floor(Math.min(608, (chat ? 1300 : H) / n) / 4) * 4, w = h === 608 ? W : Math.round((h * 16) / 9 / 4) * 4, up = Math.ceil(n / 2), x = (W - w) / 2;
+    const y = (i) => (chat ? (i < up ? i * h : H - (n - i) * h) : Math.round((H - n * h) / 4) * 2 + i * h);
+    return { w, h, W, H, fps: 60, cells: Array.from({ length: n }, (_, i) => ({ x, y: y(i) })), chat: chat ? { x: 0, y: up * h, w: W, h: H - n * h } : null };
+  }
+  const cols = shape === 'stack' ? 1 : n < 3 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols);
   const h = Math.floor(Math.min(height || 1080, 2160 / rows, (3840 / cols) * (9 / 16)) / 4) * 4, w = Math.round((h * 16) / 9 / 4) * 4;
   const cells = Array.from({ length: n }, (_, i) => { const r = Math.floor(i / cols), left = n - r * cols; return { x: (i % cols) * w + (left < cols ? ((cols - left) * w) / 2 : 0), y: r * h }; });
   const W = cols * w, H = rows * h;
-  return { w, h, W, H, cells, fps: W * H > 2600 * 1440 ? 30 : 60 };
+  return { w, h, W, H, cells, fps: W * H > 2600 * 1440 ? 30 : 60, chat: null };
 }
 
-// a.sound: number of the stream that is heard, or -1 for all of them
-async function sideBySide(a) {
-  const seconds = (a.to - a.from) / 1000;
-  if (seconds > 1805) throw new Error(T('One video for all can be up to {n} minutes long', { n: 30 }));
-  const parts = [];
-  for (const [i, s] of a.streams.entries()) for (const p of await plan({ ...a, streams: [s] })) parts.push({ ...p, i });
-  const on = [...new Set(parts.map((p) => p.i))];
-  if (on.length < 2) throw new Error(T('At least two streams must be on air at this moment'));
-  const g = grid(on.length, a.stacked, a.height), free = fs.statfsSync(a.folder);
-  if (free.bavail * free.bsize < (seconds * g.W * g.H * g.fps * 0.12) / 8) throw new Error(T('Not enough free space on this disk'));
-  const heard = parts.map((p, k) => k).filter((k) => a.sound === -1 || parts[k].i === (on.includes(a.sound) ? a.sound : on[0]));
-  const chain = [`color=black:s=${g.W}x${g.H}:r=${g.fps}:d=${seconds.toFixed(3)}[c0]`];
-  parts.forEach((p, k) => {
-    const c = g.cells[on.indexOf(p.i)];
-    chain.push(`[${k}:v:0]setpts=PTS+${p.late.toFixed(3)}/TB,fps=${g.fps},scale=${g.w}:${g.h}:force_original_aspect_ratio=decrease,pad=${g.w}:${g.h}:-1:-1,setsar=1[v${k}]`, `[c${k}][v${k}]overlay=${c.x}:${c.y}:eof_action=pass[c${k + 1}]`);
-  });
-  for (const k of heard) chain.push(`[${k}:a:0]aresample=48000:async=1000:first_pts=0,aformat=channel_layouts=stereo,adelay=${Math.round(parts[k].late * 1000)}:all=1[a${k}]`);
-  chain.push(`${heard.map((k) => `[a${k}]`).join('')}amix=inputs=${heard.length}:duration=longest:normalize=0,alimiter=limit=0.95,apad[a]`);
-  const base = `${on.map((i) => a.streams[i].name).join(' + ')} ${a.label}`.replace(/[<>:"/\\|?*]/g, '.').slice(0, 150);
-  let out = path.join(a.folder, base + '.mp4');
-  for (let k = 2; fs.existsSync(out); k++) out = path.join(a.folder, `${base} (${k}).mp4`);
-  const part = out + '.part';
-  try {
-    await ffmpeg(['-y', '-progress', 'pipe:1', ...parts.flatMap((p) => ['-ss', p.file.toFixed(3), '-t', p.seconds.toFixed(3), '-i', p.url]), '-filter_complex', chain.join(';'), '-map', `[c${parts.length}]`, '-map', '[a]', '-t', seconds.toFixed(3),
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', part], {
-      calm: true,
-      onLine: (t) => { const m = [...t.matchAll(/out_time_us=(\d+)/g)].pop(); if (m) emit({ target: 'main', event: 'sync-progress', payload: { share: Math.min(1, Number(m[1]) / 1e6 / seconds) } }); } });
-    fs.renameSync(part, out);
-  } finally { try { fs.rmSync(part, { force: true }); } catch (_) {} }
-  return [path.basename(out)];
+// Pictures drawn by the page (names, chat) wait in a folder of their own until the video is made.
+const films = new Map();
+// what a sudden end left behind goes after a day
+function sweep() {
+  try { for (const f of fs.readdirSync(os.tmpdir())) if (/^streamlign-(film|tool)-\w+$/.test(f)) { const p = path.join(os.tmpdir(), f); if (Date.now() - fs.statSync(p).mtimeMs > 86400000) fs.rmSync(p, { recursive: true, force: true }); } } catch (_) {}
 }
+async function filmOpen() { sweep(); const id = crypto.randomUUID(); films.set(id, { dir: fs.mkdtempSync(path.join(os.tmpdir(), 'streamlign-film-')), parts: {} }); return id; }
+async function filmDrop({ film }) { const f = films.get(film); films.delete(film); if (f) fs.rmSync(f.dir, { recursive: true, force: true }); return null; }
+// part: number of the stretch it belongs to, or 'names'; at: second within it
+async function filmFrame({ film, part, at, bytes }) {
+  const f = films.get(film);
+  if (!f) throw new Error(T('Cancel'));
+  const list = (f.parts[part] ??= []), file = path.join(f.dir, `${part === 'names' ? 'names' : Number(part)}-${list.length}.png`);
+  await fs.promises.writeFile(file, Buffer.from(bytes));
+  list.push({ file, at: Number(at) || 0 });
+  return null;
+}
+
+// Makes one stretch. a.sound: number of the stream that is heard, or -1 for all of them
+async function makeStretch(a, k, g, out, tell) {
+  // no larger pictures are fetched than their place in the video needs
+  const enough = [360, 480, 720, 1080].find((x) => x >= g.h) || 9999, height = a.shape === 'tall' ? enough : Math.min(a.height || 9999, enough);
+  const { from, to } = a.ranges[k], seconds = (to - from) / 1000, film = films.get(a.film), parts = [];
+  for (const [i, s] of a.streams.entries()) for (const p of await plan({ from, to, height, streams: [s] })) parts.push({ ...p, i });
+  if (!parts.length) throw new Error(T('At least two streams must be on air at this moment'));
+  const sounds = parts.some((p) => p.i === a.sound) ? a.sound : parts[0].i, heard = parts.map((_, i) => i).filter((i) => a.sound === -1 || parts[i].i === sounds);
+  const chain = [`color=0x0e1113:s=${g.W}x${g.H}:r=${g.fps}:d=${seconds.toFixed(3)}[c0]`], more = [];
+  parts.forEach((p, i) => {
+    const c = g.cells[p.i];
+    chain.push(`[${i}:v:0]setpts=PTS+${p.late.toFixed(3)}/TB,fps=${g.fps},scale=${g.w}:${g.h}:force_original_aspect_ratio=decrease,pad=${g.w}:${g.h}:-1:-1,setsar=1[v${i}]`, `[c${i}][v${i}]overlay=${c.x}:${c.y}:eof_action=pass[c${i + 1}]`);
+  });
+  let last = parts.length, input = parts.length;
+  const lay = (args, x, y) => { more.push(...args); chain.push(`[${input++}:v]setpts=PTS-STARTPTS,format=rgba[o${last}]`, `[c${last}][o${last}]overlay=${x}:${y}:eof_action=repeat[c${last + 1}]`); last++; };
+  const chat = film?.parts[k];
+  if (chat && g.chat) {
+    const list = path.join(film.dir, `${k}.txt`), line = (f) => `file '${path.basename(f.file)}'\n`;
+    fs.writeFileSync(list, 'ffconcat version 1.0\n' + chat.map((f, i) => `${line(f)}duration ${Math.max(0.04, (chat[i + 1]?.at ?? seconds) - f.at).toFixed(3)}\n`).join('') + line(chat.at(-1)));
+    lay(['-f', 'concat', '-safe', '0', '-i', list], g.chat.x, g.chat.y);
+  }
+  if (film?.parts.names) lay(['-i', film.parts.names[0].file], 0, 0);
+  for (const i of heard) chain.push(`[${i}:a:0]aresample=48000:async=1000:first_pts=0,aformat=channel_layouts=stereo,adelay=${Math.round(parts[i].late * 1000)}:all=1[a${i}]`);
+  chain.push(`${heard.map((i) => `[a${i}]`).join('')}amix=inputs=${heard.length}:duration=longest:normalize=0,alimiter=limit=0.95,apad[a]`);
+  await ffmpeg(['-y', '-progress', 'pipe:1', ...parts.flatMap((p) => ['-ss', p.file.toFixed(3), '-t', p.seconds.toFixed(3), '-i', p.url]), ...more, '-filter_complex', chain.join(';'), '-map', `[c${last}]`, '-map', '[a]', '-t', seconds.toFixed(3),
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-video_track_timescale', '90000',
+    // stretches that will be joined keep plain sound: packed sound is a little longer than its picture, and that would add up
+    ...(a.ranges.length > 1 ? ['-c:a', 'pcm_s16le', '-f', 'mov'] : ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4']), out], {
+    calm: true, onLine: (t) => { const m = [...t.matchAll(/out_time_us=(\d+)/g)].pop(); if (m) tell(Math.min(seconds, Number(m[1]) / 1e6)); } });
+}
+
+const LONGEST = { side: 30, stack: 30, tall: 5 };
+async function makeVideo(a) {
+  let n = 0;
+  const total = a.ranges.reduce((s, r) => s + (r.to - r.from) / 1000, 0), most = a.ranges.length > 1 ? 30 : LONGEST[a.shape], made = [];
+  try {
+    if (!a.ranges.length || !a.streams.length) throw new Error(T('Choose at least one'));
+    if (!(total <= most * 60 + 5)) throw new Error(T('One video for all can be up to {n} minutes long', { n: most }));
+    const g = grid({ ...a, n: a.streams.length }), free = fs.statfsSync(a.folder);
+    if (free.bavail * free.bsize < (total * g.W * g.H * g.fps * 0.24) / 8) throw new Error(T('Not enough free space on this disk'));
+    const base = `${a.streams.map((s) => s.name).join(' + ')} ${a.label}`.replace(/[<>:"/\\|?*]/g, '.').slice(0, 150);
+    let out = path.join(a.folder, base + '.mp4');
+    for (let k = 2; fs.existsSync(out); k++) out = path.join(a.folder, `${base} (${k}).mp4`);
+    for (const [k, r] of a.ranges.entries()) {
+      const part = `${out}.${k}.part`;
+      made.push(part);
+      await makeStretch(a, k, g, part, (s) => emit({ target: 'main', event: 'sync-progress', payload: { share: Math.min(1, (n + s) / total) } }));
+      n += (r.to - r.from) / 1000;
+    }
+    if (made.length > 1) {
+      const list = `${out}.list.part`, whole = `${out}.all.part`;
+      fs.writeFileSync(list, 'ffconcat version 1.0\n' + made.map((f) => `file '${f.replaceAll('\\', '/').replaceAll("'", "'\\''")}'\n`).join(''));
+      made.unshift(whole, list);
+      await ffmpeg(['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', whole]);
+    }
+    fs.renameSync(made[0], out);
+    return [path.basename(out)];
+  } finally {
+    for (const f of made) try { fs.rmSync(f, { force: true }); } catch (_) {}
+    await filmDrop(a);
+  }
+}
+
+// Pictures of a chat, small and as text, so that the page may draw them. Only from the places chats get them from.
+const PICTURES = /^https:\/\/((files|web)\.kick\.com|cdn\.betterttv\.net|cdn\.frankerfacez\.com)\//;
+const pictures = ({ urls }) => Promise.all(urls.slice(0, 60).map(async (u) => {
+  if (!PICTURES.test(u)) return null;
+  try { const r = await net.fetch(u, { signal: AbortSignal.timeout(6000) }), type = r.headers.get('content-type') || ''; const b = r.ok && /^image\//.test(type) ? Buffer.from(await r.arrayBuffer()) : null; return b && b.length < 3e6 ? `data:${type.split(';')[0]};base64,${b.toString('base64')}` : null; } catch (_) { return null; }
+}));
 
 // ---------------------------------------------------------------- saving a clip
 
@@ -413,7 +472,7 @@ const cancel = async () => { for (const p of running) { p.cancelled = true; p.ki
 
 module.exports = {
   saveClipTo, clipParts, findFfmpeg, ffmpeg,
-  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_align: align, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_side_by_side: sideBySide, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
+  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_sound: soundParts, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_make_video: makeVideo, video_shape: async (a) => grid(a), film_open: filmOpen, film_drop: filmDrop, film_frame: filmFrame, chat_pictures: pictures, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
   start(o) { port = o.port; emit = o.emitEvent; },
   stop: cancel,
 };

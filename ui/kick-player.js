@@ -4,6 +4,7 @@ import { T } from './strings.js';
 import { el, esc } from './kick-allchat.js';
 import { Upscaler, LEVELS, upscaleLevel, setUpscale, onTooSlow, onChange } from './kick-upscale.js';
 import { start as startChat, speak, quickPanel, searchPanel } from './kick-chat.js';
+import { toolBox } from './kick-tools.js';
 import { OverChat, overPanel, overSettings, peakRow, readPeaks } from './kick-extra.js';
 import { Zoom, STEPS, step, setStep, after, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, loopPanel } from './kick-watch.js';
 
@@ -241,6 +242,7 @@ async function chooseClip(m) {
       b.onclick = () => { closeMenu(); saveClip(clip, x); };
       m.append(b);
     }
+    m.append(toolBox(app.invoke, () => { if (m.isConnected) { m.innerHTML = ''; chooseClip(m); } }));
   } catch (e) { wait.textContent = plain(e); }
 }
 

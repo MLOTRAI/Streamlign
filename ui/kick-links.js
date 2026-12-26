@@ -2,6 +2,7 @@
 import { T } from './strings.js';
 import { el, esc } from './kick-allchat.js';
 import { readLink, newPairs, pack, take } from './kick-find.js';
+import { toolBox } from './kick-tools.js';
 
 const isOn = (k) => localStorage.getItem(k) !== 'off';
 export const OPTIONS = [
@@ -72,10 +73,16 @@ export function start(rafiq, listen) {
 
 export const rows = (row, bell, link) => OPTIONS.map(([k, name, about], i) => row(i ? link : bell, i ? 'tone-accent' : 'tone-amber', esc(T(name)), esc(T(about)), `<button class="switch ${isOn(k) ? 'on' : ''}" data-kf="${k}" aria-label="${esc(T(name))}"></button>`, k)).join('')
   + row(link, 'tone-green', esc(T('A button in your browser')), esc(T('Copy this, make it the address of a new bookmark, then press that bookmark on any Kick page.')), `<button class="btn secondary small" data-kf="bookmark">${esc(T('Copy'))}</button>`, 'kf_bookmark')
-  + row(link, 'tone-purple', esc(T('Move follows and settings to or from the TV')), esc(T('Nothing is removed on either side.')), `<button class="btn secondary small" data-kf="move">${esc(T('Open'))}</button>`, 'kf_move');
+  + row(link, 'tone-purple', esc(T('Move follows and settings to or from the TV')), esc(T('Nothing is removed on either side.')), `<button class="btn secondary small" data-kf="move">${esc(T('Open'))}</button>`, 'kf_move')
+  + row(link, 'tone-green', esc(T('Tool for saving videos (ffmpeg)')), esc(T('Joins, cuts and shrinks videos and clips.')), '<span data-kf="tool"></span>', 'kf_tool');
 
 export function wire(pane, after) {
   pane.querySelectorAll('[data-kf]').forEach((b) => {
+    if (b.dataset.kf === 'tool') {
+      const ready = () => { b.textContent = `✓ ${T('Ready')}`; };
+      app.invoke('tool_state').then((s) => (s.have ? ready() : b.append(toolBox(app.invoke, ready)))).catch(() => {});
+      return;
+    }
     b.onclick = () => {
       const k = b.dataset.kf;
       if (k === 'bookmark') { app.invoke('copy_to_clipboard', { text: BOOKMARK }); app.showToast(T('Copied')); }
@@ -110,4 +117,4 @@ function moveDialog(after) {
   input.focus();
 }
 // the same rows for the search in the settings
-export const entries = () => [...OPTIONS.map(([k, name, about]) => [k, T(name), T(about)]), ['kf_bookmark', T('A button in your browser'), ''], ['kf_move', T('Move follows and settings to or from the TV'), '']];
+export const entries = () => [...OPTIONS.map(([k, name, about]) => [k, T(name), T(about)]), ['kf_bookmark', T('A button in your browser'), ''], ['kf_move', T('Move follows and settings to or from the TV'), ''], ['kf_tool', T('Tool for saving videos (ffmpeg)'), 'ffmpeg']];

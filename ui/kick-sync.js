@@ -7,6 +7,7 @@ import { searchPanel, speak, hush } from './kick-chat.js';
 import { OverChat, overPanel, peakRow, readPeaks, pref, setPref, levelFor, lowest } from './kick-extra.js';
 import { writeTogether } from './kick-find.js';
 import { Loudest } from './kick-loudest.js';
+import { matchSound } from './kick-hear.js';
 import { Zoom, STEPS, step, setStep, after, loopPanel } from './kick-watch.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel } from './kick-upscale.js';
 import { T as tr } from './strings.js';
@@ -14,9 +15,9 @@ import { t } from './i18n.js';
 
 const { state, invoke, showToast } = rafiq;
 const root = document.getElementById('view-sync');
-const clock = (s) => { s = Math.max(0, Math.floor(s)); return [s / 3600, (s / 60) % 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':'); };
-const seconds = (t) => { const p = t.trim().split(':').map(Number); return p.length < 2 || p.some((x) => !Number.isFinite(x)) ? null : p.length === 2 ? p[0] * 3600 + p[1] * 60 : p[0] * 3600 + p[1] * 60 + p[2]; };
-const live = (seg) => (seg.live ? Math.max(seg.length, (Date.now() - seg.wall) / 1000 - 25) : seg.length);
+export const clock = (s) => { s = Math.max(0, Math.floor(s)); return [s / 3600, (s / 60) % 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':'); };
+export const seconds = (t) => { const p = t.trim().split(':').map(Number); return p.length < 2 || p.some((x) => !Number.isFinite(x)) ? null : p.length === 2 ? p[0] * 3600 + p[1] * 60 : p[0] * 3600 + p[1] * 60 + p[2]; };
+export const live = (seg) => (seg.live ? Math.max(seg.length, (Date.now() - seg.wall) / 1000 - 25) : seg.length);
 
 // ------------------------------------------------------------------ choosing
 
@@ -122,7 +123,7 @@ async function findTogether() {
   drawFound();
 }
 
-const plain = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+export const plain = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
 function drawFound() {
   const box = root.querySelector('.sy-results');
@@ -290,7 +291,7 @@ class Player {
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
             <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="best">${tr('Strongest shared moment')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
-            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
+            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="film">${tr('Video of the best moments')}</button><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
       </div></div>`;
@@ -310,7 +311,7 @@ class Player {
     this.decks.forEach((d, i) => q('.sy-ears').append(this.button(d.info.name, () => this.listen(i), String(i + 1))));
     q('.sy-ears').append(this.button(tr('All sounds'), () => this.listen(-1), '0'));
     if (this.decks.length > 1) { const b = this.button(tr('Loudest'), () => this.automatic(!this.loudest), 'A'); b.title = `${tr('Goes by itself to the stream that gets loud')} (A)`; b.dataset.auto = ''; b.setAttribute('aria-pressed', 'false'); q('.sy-ears').append(b); }
-    if (this.decks.length < 2) root.querySelectorAll('[data-do="best"], [data-do="share"]').forEach((b) => { b.hidden = true; });
+    if (this.decks.length < 2) root.querySelectorAll('[data-do="best"], [data-do="share"], [data-do="film"], [data-do="align"]').forEach((b) => { b.hidden = true; });
     for (const [id, name] of [['grid', 'Grid'], ['big', 'One large'], ['one', 'One only'], ...(this.decks.length > 1 ? WITH_CHATS : [])]) { const b = this.button(tr(name), () => this.setLayout(id)); b.dataset.view = id; if (LAYOUT_ICONS[id]) { b.innerHTML = LAYOUT_ICONS[id]; b.title = tr(name); b.setAttribute('aria-label', tr(name)); } q('.sy-views').append(b); }
     const where = el(`<select class="pro-select small" aria-label="${tr('Chat position')}" title="${tr('Chat position')}"><option value="left">${tr('Chat on the left')}</option><option value="right">${tr('Chat on the right')}</option><option value="bottom">${tr('Chat below')}</option></select>`);
     where.value = this.chatPlace = localStorage.getItem('rafiq_sync_chat_place') || (pageDir() === 'rtl' ? 'left' : 'right');
@@ -323,7 +324,7 @@ class Player {
     const acts = { home: () => showHome(), play: () => this.play(!this.playing), back10: () => this.seek(this.T - step() * 1000), on10: () => this.seek(this.T + step() * 1000), step: () => { setStep(after(STEPS, step())); this.showStep(); showToast(tr('Skip buttons: {n} s', { n: step() })); }, loop: () => this.dialog(tr('Repeat a part'), loopPanel(this.looper(), 'btn secondary')),
       sleep: () => rafiq.sleepDialog(),
       zoom: () => { const z = this.zoomed(); if (rafiq.zoomMode) { rafiq.zoomMode(z); return; } z.next(); showToast(`${tr('Zoom')}: ${z.k}× · ${tr('Ctrl + wheel to zoom, drag to move')}`); }, back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
-      from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full(),
+      from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), film: () => this.film(), full: () => this.full(),
       live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), best: () => this.best(), share: () => this.share(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
       clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
     this.showClear();
@@ -621,6 +622,8 @@ class Player {
     if (this.aligning) return;
     this.aligning = true;
     this.note = tr('Matching the sound…');
+    // televisions are slower, so they compare less
+    const listen = (T) => matchSound(invoke, { streams: this.decks.map((d) => d.segs), wall: T, most: rafiq.freshOnHeight ? 240 : 420 });
     try {
       const count = (x) => this.decks.filter((d) => d.at(x).seg).length;
       let T = this.T, r;
@@ -632,11 +635,11 @@ class Player {
         for (const f of [0.5, 0.75, 0.25]) {
           T = best[Math.floor(best.length * f)];
           if (T == null) return;
-          r = await invoke('sync_align', { streams: this.decks.map((d) => d.segs), wall: T });
+          r = await listen(T);
           if (this.closed) return;
           if (r.filter(Boolean).length === this.decks.length) break;
         }
-      } else r = await invoke('sync_align', { streams: this.decks.map((d) => d.segs), wall: T });
+      } else r = await listen(T);
       if (this.closed) return;
       const sure = r.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
       if (sure.length > 1) {
@@ -765,31 +768,33 @@ class Player {
   // Goes to the moment in which all chats were busiest at once; asked again, to the next one.
   async best() {
     if (this.reading) return;
-    const step = () => {
-      const n = this.moments.length;
-      if (!n) return showToast(tr('No moment was strong in all the chats at once'));
-      this.turn = ((this.turn ?? -1) + 1) % n;
-      const m = this.moments[this.turn];
-      if (this.from && m.at < this.from) this.from = null;
-      this.seek(m.at);
-      showToast(`${tr('Shared moment {i} of {n}', { i: this.turn + 1, n })} · ${this.decks.map((d, i) => (m.levels[i] ? `${d.info.name} ×${m.levels[i]}` : '')).filter(Boolean).join(' · ')}`);
-    };
+    try { await this.readMoments(); } catch (e) { if (!this.closed) showToast(plain(e)); return; }
+    if (this.closed) return;
+    const n = this.moments.length;
+    if (!n) { showToast(tr('No moment was strong in all the chats at once')); return; }
+    this.turn = ((this.turn ?? -1) + 1) % n;
+    const m = this.moments[this.turn];
+    if (this.from && m.at < this.from) this.from = null;
+    this.seek(m.at);
+    showToast(`${tr('Shared moment {i} of {n}', { i: this.turn + 1, n })} · ${this.decks.map((d, i) => (m.levels[i] ? `${d.info.name} ×${m.levels[i]}` : '')).filter(Boolean).join(' · ')}`);
+  }
+
+  // The first time all chats are read; later it is known, unless the streams were moved against each other.
+  readMoments() {
     const now = this.decks.map((d) => d.adjust).join();
-    if (this.moments && this.momentsFor === now) return step();
-    this.reading = true;
-    const ids = this.decks.map((d) => [...new Set(d.segs.map((s) => s.id))]), text = tr('Reading the chats…');
-    this.note = text;
-    showToast(text);
-    const timer = setInterval(async () => { const s = await invoke('chat_peaks_share', { ids: ids.flat() }).catch(() => 0); if (this.reading) this.note = `${text} ${Math.round(s * 100)}%`; }, 700);
-    try {
-      const list = await invoke('shared_peaks', { streams: this.decks.map((d, i) => ({ adjust: d.adjust, ids: ids[i] })) });
-      if (this.closed) return;
-      this.moments = list;
-      this.momentsFor = now;
-      this.turn = null;
-      this.paint();
-      step();
-    } catch (e) { if (!this.closed) showToast(plain(e)); } finally { clearInterval(timer); this.reading = false; this.note = ''; }
+    if (this.moments && this.momentsFor === now) return Promise.resolve();
+    return (this.reading ||= (async () => {
+      const ids = this.decks.map((d) => [...new Set(d.segs.map((s) => s.id))]), text = tr('Reading the chats…');
+      this.note = text;
+      showToast(text);
+      const timer = setInterval(async () => { const s = await invoke('chat_peaks_share', { ids: ids.flat() }).catch(() => 0); if (this.reading) this.note = `${text} ${Math.round(s * 100)}%`; }, 700);
+      try {
+        this.moments = await invoke('shared_peaks', { streams: this.decks.map((d, i) => ({ adjust: d.adjust, ids: ids[i] })) });
+        this.momentsFor = now;
+        this.turn = null;
+        if (!this.closed) this.paint();
+      } finally { clearInterval(timer); this.reading = null; this.note = ''; }
+    })());
   }
 
   async share() {
@@ -807,52 +812,10 @@ class Player {
 
   // ---- saving
 
-  download() {
-    const now = (this.T - this.start) / 1000;
-    const body = el(`<form class="sy-form"><label>${tr('From')}<input class="sy-input" dir="ltr" value="${clock(now)}"></label><label>${tr('To')}<input class="sy-input" dir="ltr" value="${clock(Math.min(now + 600, (this.end - this.start) / 1000))}"></label>
-      <label>${tr('Quality')}<select class="pro-select small">${[...new Set(this.decks.flatMap((d) => d.segs[0].heights))].sort((a, b) => b - a).map((h) => `<option value="${h}">${h}p</option>`).join('')}</select></label>
-      <label ${this.decks.length > 1 ? '' : 'hidden'}>${tr('Save as')}<select class="pro-select small"><option value="">${tr('One file for each stream')}</option><option value="side">${tr('One video, side by side')}</option><option value="stack">${tr('One video, one above the other')}</option></select></label>
-      <label hidden>${tr('Sound')}<select class="pro-select small">${this.decks.map((d, i) => `<option value="${i}">${esc(d.info.name)}</option>`).join('')}<option value="-1">${tr('All sounds')}</option></select></label>
-      <label>${tr('Folder')}<span class="sy-where"><bdi>${tr('Not chosen yet')}</bdi><button type="button" class="btn secondary">${tr('Choose')}</button></span></label><p class="sy-info"></p><progress max="1" value="0" hidden></progress>
-      <button class="btn primary">${tr('Download')}</button></form>`);
-    const [a, b] = body.querySelectorAll('input'), [sel, as, heard] = body.querySelectorAll('select'), info = body.querySelector('.sy-info'), bar = body.querySelector('progress'), go = body.querySelector('.btn.primary');
-    let folder = null, busy = false, turn = 0;
-    const range = () => { const x = seconds(a.value), y = seconds(b.value); return x == null || y == null || y <= x || y * 1000 > this.end - this.start + 2000 ? null : [this.start + x * 1000, this.start + y * 1000]; };
-    const ask = (r) => ({ streams: this.decks.map((d) => ({ name: d.info.name, segs: d.segs.map((s) => ({ ...s, wall: s.wall - d.adjust, length: live(s) })) })), from: r[0], to: r[1], height: Number(sel.value) });
-    const check = async () => {
-      const r = range(), mine = ++turn;
-      if (busy) return;
-      if (!r) { info.textContent = tr('Write a valid start and end, such as 1:30'); return; }
-      const e = await invoke('sync_estimate', ask(r)).catch((x) => ({ error: plain(x) }));
-      if (mine === turn && !busy) info.textContent = e.error || (!e.ffmpeg ? tr('This needs ffmpeg, which was not found on this device.') : as.value ? tr(r[1] - r[0] > 1805000 ? 'One video for all can be up to {n} minutes long' : 'The video is made on this device, so it can take a few minutes.', { n: 30 }) : tr('{n} files, about {size} GB', { n: e.parts.length, size: (e.bytes / 1e9).toFixed(2) }));
-    };
-    [a, b].forEach((x) => { x.onkeydown = (e) => e.stopPropagation(); x.oninput = check; });
-    heard.value = String(this.ear);
-    sel.onchange = check;
-    as.onchange = () => { heard.parentElement.hidden = !as.value; check(); };
-    body.querySelector('.sy-where button').onclick = async () => { const f = await invoke('sync_choose_folder'); if (f) { folder = f; body.querySelector('.sy-where bdi').textContent = f; } };
-    this.progress = (p) => { bar.value = p.share; };
-    body.onsubmit = async (e) => {
-      e.preventDefault();
-      if (busy) { invoke('sync_cancel'); return; }
-      const r = range();
-      if (!r) return check();
-      if (!folder) { info.textContent = tr('Choose a folder first'); return; }
-      busy = true;
-      go.textContent = tr('Cancel');
-      bar.hidden = false;
-      info.textContent = tr('Downloading…');
-      try {
-        const files = await invoke(as.value ? 'sync_side_by_side' : 'sync_download', { ...ask(r), stacked: as.value === 'stack', sound: Number(heard.value), folder, label: `${new Date(r[0]).toISOString().slice(0, 10)} ${a.value}` });
-        info.textContent = tr('Finished: {files}', { files: files.join(', ') });
-      } catch (x) { info.textContent = plain(x); }
-      busy = false;
-      bar.hidden = true;
-      go.textContent = tr('Download');
-    };
-    this.dialog(tr('Download a clip of every stream'), body, false, () => { this.progress = null; if (busy) invoke('sync_cancel'); });
-    check();
-  }
+  // the dialogs are only for the desktop, so they are fetched when asked for
+  async download() { (await import('./kick-film.js')).saveDialog(this); }
+
+  async film() { (await import('./kick-film.js')).filmDialog(this); }
 
   // ---- the rest
 

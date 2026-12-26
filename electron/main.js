@@ -134,6 +134,7 @@ const kick = require('./kick');
 const kickSync = require('./kick-sync');
 const kickRecord = require('./kick-record');
 const kickTransfer = require('./kick-transfer');
+const kickTools = require('./kick-tools');
 
 const gotLock = SMOKE_TEST ? true : app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -2769,6 +2770,7 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
       }
       return callRustRpc(cmd, args);
     default:
+      if (kickTools.commands[cmd]) return kickTools.commands[cmd](args || {});
       if (kickSync.commands[cmd]) return kickSync.commands[cmd](args || {}, ev.sender);
       if (kickTransfer.commands[cmd]) return kickTransfer.commands[cmd](args || {});
       if (kickRecord.commands[cmd]) return kickRecord.commands[cmd](args || {});
@@ -2799,6 +2801,7 @@ app.on('before-quit', () => {
   quittingApp = true;
   kick.flush();
   kickSync.stop();
+  kickTools.stop();
   kickRecord.stop();
   setPowerSaveBlock(false);
   destroyTray();
@@ -2882,6 +2885,7 @@ app.whenReady().then(async () => {
       return;
     }
     const port = await kick.start({ rustCall: callRustRpc, emitEvent: routeEvent, dataDir: DATA_DIR });
+    kickTools.start({ dataDir: DATA_DIR });
     kickSync.start({ port, emitEvent: routeEvent, dataDir: DATA_DIR });
     connectBackendEvents();
   } catch (err) {

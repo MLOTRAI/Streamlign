@@ -1,11 +1,8 @@
 'use strict';
-// How late each recording is against the first one. Input: 8 kHz mono sound of the same stretch of true time.
-const { workerData, parentPort } = require('worker_threads');
-
+// How late each recording is against the first one. A worker; input: 8 kHz mono sound of the same stretch of true time.
 const HOP = 80, SIZE = 256, BANDS = 16, REACH = 400;      // 100 steps a second, looking up to 4 s either way
 
-function onsets(bytes) {
-  const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1);
+function onsets(pcm) {
   const n = Math.max(0, Math.floor((pcm.length - SIZE) / HOP));
   const win = Float32Array.from({ length: SIZE }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SIZE));
   const cos = Float32Array.from({ length: SIZE / 2 }, (_, i) => Math.cos((2 * Math.PI * i) / SIZE));
@@ -86,17 +83,19 @@ function lag(a, b) {             // b is late by this many seconds (positive: b 
   return { lag: main, sure: top, peaks: near };
 }
 
-const F = workerData.map(onsets);
-const out = F.map(() => null);
-out[0] = { lag: 0, sure: 99, peaks: [] };
-for (let turn = 0; turn < F.length; turn++) {        // reach the rest through whichever stream they share sound with
-  let best = null;
-  for (let i = 0; i < F.length; i++) for (let j = 0; j < F.length; j++) {
-    if (!out[i] || out[j]) continue;
-    const l = lag(F[i], F[j]);
-    if (l && (!best || l.sure > best[1].sure)) best = [j, { ...l, lag: out[i].lag + l.lag }];
+onmessage = ({ data }) => {
+  const F = data.map(onsets);
+  const out = F.map(() => null);
+  out[0] = { lag: 0, sure: 99, peaks: [] };
+  for (let turn = 0; turn < F.length; turn++) {        // reach the rest through whichever stream they share sound with
+    let best = null;
+    for (let i = 0; i < F.length; i++) for (let j = 0; j < F.length; j++) {
+      if (!out[i] || out[j]) continue;
+      const l = lag(F[i], F[j]);
+      if (l && (!best || l.sure > best[1].sure)) best = [j, { ...l, lag: out[i].lag + l.lag }];
+    }
+    if (!best) break;
+    out[best[0]] = best[1];
   }
-  if (!best) break;
-  out[best[0]] = best[1];
-}
-parentPort.postMessage(out);
+  postMessage(out);
+};

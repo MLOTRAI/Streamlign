@@ -108,7 +108,7 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 .sy-group > button, .sy-fine button, .sy-tools > button, .sy-more button { font-size: 16px; padding: 9px 14px; }
 .sy-group > button svg { width: 21px; height: 21px; }
 .sy-panel select { padding: 8px 12px; border-radius: 9px; border: 1px solid #39424c; background: var(--panel); font-size: 16px; }
-.sy-loud, .sy-grip, .ac-tools, [data-do='align'], [data-do='save'], [data-do='share'], [data-do='full'], .sy-more hr:last-of-type, .sy-shots:empty { display: none !important; }
+.sy-loud, .sy-grip, .ac-tools, [data-do='save'], [data-do='share'], [data-do='film'], [data-do='full'], .sy-more hr:last-of-type, .sy-shots:empty { display: none !important; }
 .sy-dialog { z-index: 30; font-size: 17px; }
 .sy-chat > select { font-size: 15px; padding: 6px; border-radius: 8px; border: 1px solid #39424c; background: var(--panel); }
 .sy-row { font-size: 16px; }
