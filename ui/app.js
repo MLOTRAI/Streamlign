@@ -737,7 +737,7 @@ async function init() {
   state.proxyPort = boot.proxy_port;
   state.accounts = boot.accounts || [];
   state.localFollows = boot.local_follows || [];
-  state.isPortable = boot.is_portable;
+  state.isPortable = false;       // the settings are always beside the program, and every copy can renew itself
   state.dataDir = boot.data_dir;
   state.version = boot.version;
   state.langFilter = (boot.config.ui.preferred_languages && boot.config.ui.preferred_languages[0]) || 'auto';
@@ -24886,7 +24886,7 @@ function renderSettingsPane() {
         ${settingRow(Icons.refresh(15), 'tone-purple', escapeHtml(t('set_sys_bg_update')), escapeHtml(bgDesc), `<button id="toggleAutoUpdateBg" class="switch ${bgUpdOn ? 'on' : ''}" ${portableDisabledAttr}></button>`, 'sys_bg_update')}
         ${settingRow(Icons.terminal(15), 'tone-accent', escapeHtml(t('set_sys_logs')), escapeHtml(t('set_sys_logs_desc')), `<button id="toggleDebugLogs" class="switch ${diagOn ? 'on' : ''}"></button>`, 'sys_logs')}
         ${settingRow(Icons.chart(15), 'tone-green', escapeHtml(t('set_sys_watch_stats')), escapeHtml(t('set_sys_watch_stats_desc')), `<button id="toggleWatchStats" class="switch ${watchStatsOn ? 'on' : ''}"></button>`, 'sys_watch_stats')}
-        ${settingRow(Icons.hardDrive(15), 'tone-purple', escapeHtml(t('set_sys_storage')), escapeHtml(state.isPortable ? t('set_sys_portable') : t('set_sys_installed')), `<span style="font-size:12px;color:var(--muted)">${escapeHtml(state.dataDir)}</span>`)}
+        ${settingRow(Icons.hardDrive(15), 'tone-purple', escapeHtml(t('set_sys_storage')), '', `<span style="font-size:12px;color:var(--muted)">${escapeHtml(state.dataDir)}</span>`)}
         ${settingRow(Icons.server(15), 'tone-green', escapeHtml(t('set_sys_proxy')), escapeHtml(t('set_sys_proxy_desc')), `<span class="status-chip ok" style="font-family:ui-monospace,monospace">127.0.0.1:${state.proxyPort}</span>`)}
         ${settingRow(Icons.info(15), '', escapeHtml(t('set_sys_ver')), 'Streamlign, based on XtraPlus Desktop (AGPLv3)', `<span class="proxy-chip">v${escapeHtml(state.version)}</span>`)}
       </div>
