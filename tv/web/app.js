@@ -182,6 +182,7 @@ function showSearch(_a, mine) {
     const q = $('input', f).value.trim(), k = ++n;
     words = q;
     if (!q) { out.innerHTML = ''; return; }
+    if ((q.match(/[\p{L}\p{N}]/gu) || []).length < 3) { out.innerHTML = `<p class="dim">${esc(T('Type at least 3 letters'))}</p>`; return; }
     const r = await invoke('search_all', { query: q }).catch((e) => { showToast(plain(e)); return null; });
     if (!r || k !== n || mine !== turn) return;
     out.innerHTML = '';

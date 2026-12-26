@@ -241,7 +241,9 @@ const rank = (q, list) => {
 };
 
 const order = (s) => (/ASC|LOW/i.test(String(s || '')) ? 'asc' : 'desc');
-const search = (q) => cached('s:' + clean(q), 60000, () => request(`${KICK}/api/search?searched_word=${encodeURIComponent(q)}`));
+// Kick answers anything shorter than three letters with an error
+const tooShort = (q) => (plainQuery(q).match(/[\p{L}\p{N}]/gu) || []).length < 3;
+const search = async (q) => (tooShort(q) ? { channels: [], categories: [] } : cached('s:' + clean(q), 60000, () => request(`${KICK}/api/search?searched_word=${encodeURIComponent(q)}`)));
 const categories = async (q) => ((await search(q)).categories || []).map(toGame);
 const followed = async () => (await rust('get_bootstrap', {})).local_follows || [];
 

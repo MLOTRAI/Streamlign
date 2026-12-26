@@ -163,6 +163,7 @@ Bot
 Language
 Press OK for options
 Choose streams to watch together
+Type at least 3 letters
 `);
 
 const PACKS = {
@@ -325,6 +326,7 @@ ar: `
 اللغة
 اضغط OK للخيارات
 اختر بثوثًا لمشاهدتها معًا
+اكتب 3 أحرف على الأقل
 `,
 fr: `
 Regarder ensemble
@@ -485,6 +487,7 @@ Bot
 Langue
 Appuyez sur OK pour les options
 Choisissez les streams à regarder ensemble
+Saisissez au moins 3 lettres
 `,
 de: `
 Gemeinsam ansehen
@@ -645,6 +648,7 @@ Bot
 Sprache
 OK für Optionen drücken
 Streams zum gemeinsamen Ansehen wählen
+Mindestens 3 Buchstaben eingeben
 `,
 es: `
 Ver juntos
@@ -805,6 +809,7 @@ Bot
 Idioma
 Pulsa OK para ver opciones
 Elige emisiones para verlas juntas
+Escribe al menos 3 letras
 `,
 it: `
 Guarda insieme
@@ -965,6 +970,7 @@ Bot
 Lingua
 Premi OK per le opzioni
 Scegli gli stream da guardare insieme
+Scrivi almeno 3 lettere
 `,
 'pt-BR': `
 Assistir juntos
@@ -1125,6 +1131,7 @@ Bot
 Idioma
 Aperte OK para opções
 Escolha lives para assistir juntas
+Digite pelo menos 3 letras
 `,
 ru: `
 Смотреть вместе
@@ -1285,6 +1292,7 @@ Kick ответил ошибкой {n}
 Язык
 Нажмите OK для настроек
 Выберите стримы для совместного просмотра
+Введите не менее 3 букв
 `,
 pl: `
 Oglądaj razem
@@ -1445,6 +1453,7 @@ Bot
 Język
 Naciśnij OK, aby zobaczyć opcje
 Wybierz transmisje do wspólnego oglądania
+Wpisz co najmniej 3 litery
 `,
 tr: `
 Birlikte izle
@@ -1605,6 +1614,7 @@ Bot
 Dil
 Seçenekler için OK’a bas
 Birlikte izlenecek yayınları seç
+En az 3 harf yazın
 `,
 gl: `
 Ver xuntos
@@ -1765,6 +1775,7 @@ Bot
 Idioma
 Preme OK para ver opcións
 Elixe emisións para velas xuntas
+Escribe polo menos 3 letras
 `,
 id: `
 Tonton bersama
@@ -1925,6 +1936,7 @@ Bot
 Bahasa
 Tekan OK untuk opsi
 Pilih siaran untuk ditonton bersama
+Ketik minimal 3 huruf
 `,
 ja: `
 同時視聴
@@ -2085,6 +2097,7 @@ Kickではまだ使えません
 言語
 OKでメニューを表示
 一緒に見る配信を選んでください
+3文字以上入力してください
 `,
 'zh-CN': `
 同步观看
@@ -2245,6 +2258,7 @@ Kick 返回错误 {n}
 语言
 按 OK 查看选项
 选择要一起观看的直播
+请至少输入 3 个字符
 `,
 'zh-TW': `
 同步觀看
@@ -2405,6 +2419,7 @@ Kick 傳回錯誤 {n}
 語言
 按 OK 查看選項
 選擇要一起觀看的直播
+請至少輸入 3 個字元
 `,
 };
 
