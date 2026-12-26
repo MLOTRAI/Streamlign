@@ -31,3 +31,9 @@ portable.txt
 .idea/
 .DS_Store
 Thumbs.db
+/data/
+
+# TV signing keys
+*.keystore
+*.jks
+*.apk

@@ -1,0 +1,955 @@
+// The "watch together" page: several recordings (or live streams) on one true-time clock.
+import { rafiq } from './app.js';
+import { SharedPanel, hour, day, long } from './kick-shared.js';
+import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHATS, LAYOUT_ICONS, placeWithChats, putAt, pageDir } from './kick-allchat.js';
+
+import { T as tr } from './strings.js';
+
+const { state, invoke, showToast } = rafiq;
+const root = document.getElementById('view-sync');
+const clock = (s) => { s = Math.max(0, Math.floor(s)); return [s / 3600, (s / 60) % 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':'); };
+const seconds = (t) => { const p = t.trim().split(':').map(Number); return p.length < 2 || p.some((x) => !Number.isFinite(x)) ? null : p.length === 2 ? p[0] * 3600 + p[1] * 60 : p[0] * 3600 + p[1] * 60 + p[2]; };
+const live = (seg) => (seg.live ? Math.max(seg.length, (Date.now() - seg.wall) / 1000 - 25) : seg.length);
+
+// ------------------------------------------------------------------ choosing
+
+const pick = { people: [], found: null, busy: false, turn: 0 };
+
+async function showHome() {
+  player?.close();
+  player = null;
+  root.innerHTML = `<div class="sy-home">
+    <h1>${tr('Watch together')}</h1>
+    <p class="sy-dim">${tr('Add two or more channels to see when they were live at the same time. Recordings play straight from Kick.')}</p>
+    <div class="sy-people"></div>
+    <div class="sy-results"></div>
+    <div class="sy-recent"></div>
+    <h2>${tr('Shared by people you follow')}</h2><div class="sy-shared"></div></div>`;
+  drawPeople();
+  drawFound();
+  new SharedPanel(root.querySelector('.sy-shared'), { ...rafiq.sharedDeps, watch: (s) => openPlayer(s) }).load();
+  const old = await invoke('sync_recent').catch(() => []);
+  const box = root.querySelector('.sy-recent');
+  if (!box || !old.length) return;
+  box.innerHTML = `<h2>${tr('Watched recently')}</h2>`;
+  for (const r of old) {
+    const c = el(`<div class="sy-card"><div class="sy-card-main"><b>${esc(r.names.join(' + '))}</b><span class="sy-dim">${esc(day(r.start))} · ${tr('stopped at {time}', { time: clock((r.at - (r.from ?? r.start)) / 1000) })}</span></div>
+      <button class="btn primary">${tr('Continue')}</button><button class="btn secondary" >${tr('Remove')}</button></div>`);
+    const [go, drop] = c.querySelectorAll('button');
+    go.onclick = () => openPlayer(r.streams);
+    drop.onclick = async () => { await invoke('sync_forget', { key: r.key }); c.remove(); };
+    box.append(c);
+  }
+}
+
+function drawPeople() {
+  const box = root.querySelector('.sy-people');
+  if (!box) return;
+  box.innerHTML = '';
+  pick.people.forEach((p, i) => {
+    const c = el(`<span class="sy-person" style="--c:${COLORS[i]}">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<bdi>${esc(p.name)}</bdi><button aria-label="${tr('Remove {name}', { name: esc(p.name) })}">×</button></span>`);
+    c.querySelector('button').onclick = () => { pick.people.splice(i, 1); drawPeople(); findTogether(); };
+    box.append(c);
+  });
+  if (pick.people.length < 6) {
+    const f = el(`<div class="sy-add"><input class="sy-input" placeholder="${tr('Channel name')}" aria-label="${tr('Add a channel by name')}" spellcheck="false"><div class="sy-menu" hidden></div></div>`);
+    const input = f.querySelector('input'), menu = f.querySelector('.sy-menu');
+    let timer, turn = 0;
+    const add = (login, name, avatar) => {
+      login = login.toLowerCase();
+      if (!pick.people.some((p) => p.login === login)) pick.people.push({ login, name, avatar });
+      drawPeople();
+      root.querySelector('.sy-add input')?.focus();
+      findTogether();
+    };
+    const offer = (items) => {
+      menu.innerHTML = '';
+      menu.hidden = !items.length;
+      for (const x of items.slice(0, 7)) {
+        const b = el(`<button>${x.avatar_url ? `<img src="${esc(x.avatar_url)}" alt="">` : ''}<bdi>${esc(x.display_name)}</bdi></button>`);
+        b.onmousedown = (e) => { e.preventDefault(); add(x.login, x.display_name, x.avatar_url); };
+        menu.append(b);
+      }
+    };
+    const followed = () => (state.localFollows || []).map((x) => ({ login: x.login, display_name: x.name || x.login })).filter((x) => !pick.people.some((p) => p.login === x.login));
+    input.onfocus = () => { if (!input.value.trim()) offer(followed()); };
+    input.onblur = () => { menu.hidden = true; };
+    input.oninput = () => {
+      clearTimeout(timer);
+      const q = input.value.trim(), mine = ++turn;
+      if (!q) return offer(followed());
+      timer = setTimeout(async () => {
+        const r = await invoke('search_suggestions', { query: q }).catch(() => []);
+        if (mine === turn) offer(r.filter((x) => x.kind === 'channel'));
+      }, 200);
+    };
+    input.onkeydown = async (e) => {
+      e.stopPropagation();
+      if (e.key !== 'Enter' || !input.value.trim()) return;
+      const name = input.value.trim().replace(/^.*kick\.com\//i, '').split(/[/?]/)[0];
+      ++turn;
+      const p = await invoke('fetch_user_profile', { login: name }).catch(() => null);
+      if (p) add(name, p.display_name, p.avatar_url);
+      else showToast(tr('No Kick channel named {name}', { name }));
+    };
+    box.append(f);
+  }
+}
+
+async function findTogether() {
+  const mine = ++pick.turn;
+  pick.found = null;
+  pick.error = '';
+  pick.busy = pick.people.length > 1;
+  drawFound();
+  if (!pick.busy) return;
+  try {
+    const r = await invoke('sync_sessions', { logins: pick.people.map((p) => p.login) });
+    if (mine !== pick.turn) return;
+    pick.found = r;
+  } catch (e) {
+    if (mine !== pick.turn) return;
+    pick.error = plain(e);
+  }
+  pick.busy = false;
+  drawFound();
+}
+
+const plain = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+function drawFound() {
+  const box = root.querySelector('.sy-results');
+  if (!box) return;
+  if (pick.busy) { box.innerHTML = `<p class="sy-dim">${tr('Searching their recordings…')}</p>`; return; }
+  if (pick.error) { box.innerHTML = `<p>${esc(pick.error)}</p>`; return; }
+  if (!pick.found) { box.innerHTML = ''; return; }
+  if (!pick.found.length) { box.innerHTML = `<p>${tr('Kick has no saved recordings where they were live at the same time.')}</p>`; return; }
+  box.innerHTML = `<h2>${tr('Live at the same time')}</h2>`;
+  for (const s of pick.found) {
+    const span = s.end - s.start;
+    const rows = s.streams.map((x) => {
+      const c = COLORS[Math.max(0, pick.people.findIndex((p) => p.login === x.login))];
+      return `<div class="sy-row"><bdi>${esc(x.name)}</bdi><div class="sy-track" dir="ltr">${x.videos.map((v) => `<i style="left:${((v.start - s.start) / span) * 100}%;width:${((v.end - v.start) / span) * 100}%;background:${c}"></i>`).join('')}</div></div>`;
+    }).join('');
+    const title = s.streams[0].videos[0]?.title || '';
+    const c = el(`<div class="sy-card"><div class="sy-card-main"><b>${esc(day(s.start))} · ${tr('{a} to {b}', { a: esc(hour(s.start)), b: s.live ? tr('now') : esc(hour(s.end)) })}</b>
+      <span class="sy-dim">${tr('together for {time}', { time: long(s.shared) })}${title ? ` · <bdi>${esc(title)}</bdi>` : ''}</span>${rows}</div><button class="btn primary">${tr('Watch together')}</button></div>`);
+    c.querySelector('button').onclick = () => openPlayer(s.streams.map((x) => ({ login: x.login, videos: x.videos.map((v) => v.id) })));
+    box.append(c);
+  }
+}
+
+// ------------------------------------------------------------------ one stream
+
+class Deck {
+  constructor(owner, info, i) {
+    Object.assign(this, { owner, info, i, segs: info.segs, adjust: 0, volume: 100, hls: null, seg: null, trouble: '' });
+    this.box = el(`<div class="sy-tile" style="--c:${COLORS[i]}"><video playsinline></video>
+      <div class="sy-off" hidden><img src="${esc(info.avatar)}" alt=""><b></b></div><div class="sy-wait" hidden>${tr('Loading…')}</div>
+      <div class="sy-name"><i></i><bdi>${esc(info.name)}</bdi><span class="sy-ear"></span></div></div>`);
+    this.video = this.box.querySelector('video');
+    this.off = this.box.querySelector('.sy-off');
+    this.wait = this.box.querySelector('.sy-wait');
+    this.box.onclick = () => owner.listen(i);
+    this.box.ondblclick = () => owner.enlarge(i);
+  }
+
+  at(T) {                          // where this stream is at true time T (after its own correction)
+    const w = T + this.adjust;
+    const seg = this.segs.find((s) => w >= s.wall && w < s.wall + live(s) * 1000);
+    if (seg) return { seg, file: seg.file + (w - seg.wall) / 1000 };
+    const next = this.segs.find((s) => s.wall > w);
+    return { seg: null, next, back: next ? (next.wall - w) / 1000 : null };
+  }
+
+  now() { return this.seg ? this.seg.wall - this.adjust + (this.video.currentTime - this.seg.file) * 1000 : null; }
+
+  load(seg, file) {
+    if (this.seg?.id === seg.id) {
+      this.seg = seg;
+      if (Math.abs(this.video.currentTime - file) > 0.02) this.video.currentTime = file;
+      return;
+    }
+    this.hls?.destroy();
+    this.seg = seg;
+    this.trouble = '';
+    const h = (this.hls = new window.Hls({ startPosition: file, capLevelToPlayerSize: true, maxBufferLength: 18, maxMaxBufferLength: 30, backBufferLength: 12, abrEwmaDefaultEstimate: 12e6, enableWorker: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity }));
+    let tries = 0;
+    h.on(window.Hls.Events.MANIFEST_PARSED, () => this.quality(this.owner.height));
+    h.on(window.Hls.Events.FRAG_BUFFERED, () => { tries = 0; this.trouble = ''; });
+    h.on(window.Hls.Events.ERROR, (_e, d) => {
+      if (!d.fatal || this.hls !== h) return;
+      if (d.type === window.Hls.ErrorTypes.MEDIA_ERROR && tries++ < 3) return h.recoverMediaError();
+      if (tries++ > 5) { this.trouble = tr('This stream could not be loaded'); return; }
+      setTimeout(() => { if (this.hls === h) { if (h.levels?.length) h.startLoad(this.video.currentTime || file); else h.loadSource(seg.url); } }, 1200 * tries);
+    });
+    h.loadSource(seg.url);
+    h.attachMedia(this.video);
+  }
+
+  quality(height) {
+    if (!this.hls?.levels) return;
+    const n = this.hls.levels.findIndex((l) => l.height === height);
+    this.hls.currentLevel = height && n >= 0 ? n : -1;
+  }
+
+  ready() { return Boolean(this.trouble) || (this.video.readyState >= 3 && !this.video.seeking); }
+
+  close() { this.hls?.destroy(); this.video.removeAttribute('src'); this.video.load(); }
+}
+
+// ------------------------------------------------------------------ the player
+
+let player = null;
+
+// at: {id, file} starts at that second of that recording, 'now' at the newest moment of live streams
+export async function openPlayer(streams, at = null) {
+  player?.close();
+  player = null;
+  root.innerHTML = `<div class="sy-home"><p class="sy-dim">${tr('Preparing the streams…')}</p></div>`;
+  try {
+    const j = await invoke('sync_open', { streams });
+    if (state.view !== 'sync') return;
+    player?.close();
+    player = new Player(j, j.used, at);
+    if (j.missing.length) showToast(tr('Some recordings by {names} are no longer on Kick, so they were skipped', { names: j.missing.join(', ') }));
+  } catch (e) {
+    await showHome();
+    showToast(plain(e));
+  }
+}
+
+class Player {
+  constructor(j, streams, at) {
+    this.key = j.key;
+    this.streams = streams;
+    const saved = j.saved || {};
+    this.decks = j.streams.map((s, i) => new Deck(this, s, i));
+    this.first = Math.min(...this.decks.map((d) => d.segs[0].wall));
+    this.from = saved.from ?? null;
+    this.marks = saved.marks || [];
+    this.rate = 1;
+    this.height = 0;
+    this.playing = false;
+    this.held = true;
+    this.ear = saved.ear ?? 0;
+    this.big = 0;
+    this.chatMode = saved.chatMode || 'all';
+    this.chatOpen = Boolean(saved.chatOpen);
+    this.chatOff = new Set(saved.chatOff || []);
+    this.layout = saved.layout || 'grid';
+    this.loud = saved.loud ?? 100;
+    this.decks.forEach((d, i) => { d.adjust = saved.adjust?.[i] || 0; d.volume = saved.volumes?.[i] ?? 100; });
+    this.aligned = Boolean(saved.adjust);
+    this.draw();
+    const deck = at?.id && this.decks.find((d) => d.segs.some((s) => s.id === at.id));
+    const seg = deck?.segs.findLast((s) => s.id === at.id && s.file <= at.file + 1);
+    if (seg) { const T = seg.wall + (at.file - seg.file) * 1000 - deck.adjust; if (this.from > T) this.from = null; this.seek(T); }
+    else this.seek(at === 'now' ? this.end - 30000 : saved.at || this.firstTogether());
+    this.timer = setInterval(() => this.tick(), 80);
+    this.play(true);
+    this.resize = new ResizeObserver(() => this.arrange());
+    this.resize.observe(this.wall);
+    if (!this.aligned) setTimeout(() => !this.closed && this.align(true), 2500);
+  }
+
+  get start() { return this.from ?? this.first; }
+  get end() { return Math.max(...this.decks.flatMap((d) => d.segs.map((s) => s.wall + live(s) * 1000 - d.adjust))); }
+
+  firstTogether() {
+    const edges = this.decks.flatMap((d) => d.segs.map((s) => s.wall)).sort((a, b) => a - b);
+    return edges.find((t) => this.decks.filter((d) => d.at(t + 1500).seg).length > 1) + 1500 || this.first;
+  }
+
+  draw() {
+    root.innerHTML = `<div class="sy-player"><div class="sy-top"><button class="btn secondary" data-do="home">${tr('Back')}</button><span class="sy-title"></span><span class="sy-state"></span></div>
+      <div class="sy-stage"><div class="sy-wall" dir="ltr"></div><aside class="sy-chat" hidden><div class="sy-grip" title="${tr('Drag to change the width')}"></div><select class="pro-select small" aria-label="${tr('Chat')}"></select><div class="ac-bar"></div><div class="ac-body"></div></aside></div>
+      <div class="sy-panel">
+        <div class="sy-line" dir="ltr" tabindex="0" role="slider" aria-label="${tr('Position')}"><canvas></canvas><div class="sy-tip" hidden></div></div>
+        <div class="sy-keys"><div class="sy-group" dir="ltr">
+          <button data-do="back60" title="${tr('1 minute back')} (Shift + ←)">‹‹ 1:00</button><button data-do="back10" title="${tr('10 seconds back')} (←)">‹ 10</button>
+          <button data-do="play" class="sy-play" title="Space"></button>
+          <button data-do="on10" title="${tr('10 seconds forward')} (→)">10 ›</button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><span class="sy-time"></span></div>
+          <div class="sy-group sy-ears"></div>
+          <input type="range" class="sy-loud" min="0" max="100" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div>
+        <div class="sy-keys"><div class="sy-group sy-views" role="group"></div>
+          <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
+          <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
+          <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
+            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
+            <hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
+          <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
+          <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
+      </div></div>`;
+    const q = (s) => root.querySelector(s);
+    this.box = q('.sy-player');
+    this.wall = q('.sy-wall');
+    this.line = q('.sy-line');
+    this.wall.append(...this.decks.map((d) => d.box));
+    q('.sy-title').textContent = `${this.decks.map((d) => d.info.name).join(' + ')} · ${day(this.first)}`;
+    const heights = [...new Set(this.decks.flatMap((d) => d.segs[0].heights))].sort((a, b) => b - a);
+    q('.sy-q').innerHTML = `<option value="0">${tr('Automatic quality')}</option>` + heights.map((h) => `<option value="${h}">${h}p</option>`).join('');
+    q('.sy-q').onchange = (e) => { this.height = Number(e.target.value); this.decks.forEach((d) => d.quality(this.height)); };
+    q('.sy-r').onchange = (e) => { this.sync(); this.rate = Number(e.target.value); };
+    q('.sy-loud').oninput = (e) => { this.loud = Number(e.target.value); this.sound(); this.keep(); };
+    this.decks.forEach((d, i) => q('.sy-ears').append(this.button(d.info.name, () => this.listen(i), String(i + 1))));
+    q('.sy-ears').append(this.button(tr('All sounds'), () => this.listen(-1), '0'));
+    for (const [id, name] of [['grid', 'Grid'], ['big', 'One large'], ['one', 'One only'], ...(this.decks.length > 1 ? WITH_CHATS : [])]) { const b = this.button(tr(name), () => this.setLayout(id)); b.dataset.view = id; if (LAYOUT_ICONS[id]) { b.innerHTML = LAYOUT_ICONS[id]; b.title = tr(name); b.setAttribute('aria-label', tr(name)); } q('.sy-views').append(b); }
+    const where = el(`<select class="pro-select small" aria-label="${tr('Chat position')}" title="${tr('Chat position')}"><option value="left">${tr('Chat on the left')}</option><option value="right">${tr('Chat on the right')}</option><option value="bottom">${tr('Chat below')}</option></select>`);
+    where.value = this.chatPlace = localStorage.getItem('rafiq_sync_chat_place') || (pageDir() === 'rtl' ? 'left' : 'right');
+    q('.sy-stage').dataset.chat = this.chatPlace;
+    where.onchange = () => { this.chatPlace = where.value; localStorage.setItem('rafiq_sync_chat_place', where.value); q('.sy-stage').dataset.chat = where.value; if (!this.chatOpen) this.toggleChat(); this.arrange(); };
+    q('.sy-place').append(where);
+    const chat = q('.sy-chat select');
+    chat.innerHTML = `<option value="all">${tr('All chats merged')}</option><option value="split">${tr('All chats side by side')}</option>` + this.decks.map((d, i) => `<option value="${i}">${tr('Chat of {name}', { name: esc(d.info.name) })}</option>`).join('');
+    chat.onchange = () => { this.chatMode = chat.value; this.drawChat(); this.keep(); };
+    const acts = { home: () => showHome(), play: () => this.play(!this.playing), back10: () => this.seek(this.T - 1e4), on10: () => this.seek(this.T + 1e4), back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
+      from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full() };
+    root.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => { acts[b.dataset.do](); b.blur(); }; });
+    this.acts = acts;
+    const menu = q('.sy-more'), more = q('[data-more]');
+    const open = (on) => { menu.hidden = !on; more.setAttribute('aria-expanded', on); more.classList.toggle('on', on); };
+    more.onclick = () => open(menu.hidden);
+    menu.addEventListener('click', () => open(false));
+    this.box.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.sy-tools')) open(false); });
+    q('.sy-chat .ac-bar').after(chatTools());
+    this.bindGrip();
+    this.bindLine();
+    this.sound();
+    if (this.onWall) this.drawChat();
+    else if (this.chatOpen) this.toggleChat();
+    this.arrange();
+  }
+
+  button(text, fn, key) { const b = el(`<button${key ? ` title="${key}"` : ''}><bdi>${esc(text)}</bdi></button>`); b.onclick = () => { fn(); b.blur(); }; return b; }
+
+  // ---- time
+
+  get T() { return this.held || !this.playing ? this.base : this.base + (performance.now() - this.since) * this.rate; }
+
+  sync(T = this.T) { this.base = T; this.since = performance.now(); }
+
+  seek(T) {
+    T = Math.max(this.start, Math.min(this.end - 1500, T));
+    this.held = true;
+    this.heldAt = performance.now();
+    this.sync(T);
+    for (const d of this.decks) { d.video.pause(); this.put(d, T); }
+    this.chat?.jump(T);
+    this.tick();
+  }
+
+  put(d, T) {
+    const p = d.at(T);
+    d.on = Boolean(p.seg);
+    if (p.seg) d.load(p.seg, p.file);
+    else {
+      d.video.pause();
+      if (p.next && p.back < 90) d.load(p.next, p.next.file);     // have the next part waiting
+    }
+    return p;
+  }
+
+  play(on) {
+    this.sync();
+    this.playing = on;
+    if (on) { this.held = true; this.heldAt = performance.now(); } else { this.decks.forEach((d) => d.video.pause()); this.keep(); }
+    this.tick();
+  }
+
+  tick() {
+    if (this.closed) return;
+    const T = this.T;
+    const places = this.decks.map((d) => {
+      const p = d.at(T);
+      if (Boolean(p.seg) !== d.on || (p.seg && p.seg !== d.seg && p.seg.id !== d.seg?.id)) this.put(d, T);
+      else if (p.seg && p.seg !== d.seg) d.seg = p.seg;
+      else if (!p.seg && p.next && p.back < 60 && d.seg !== p.next) this.put(d, T);
+      return p;
+    });
+    const on = this.decks.filter((d) => d.on);
+    const waiting = on.filter((d) => !d.ready());
+    let worst = 0;
+    if (this.playing) {
+      if (T >= this.end - 1000) { this.play(false); return; }
+      if (this.held) {
+        if (!waiting.length) {
+          this.sync(this.base);
+          this.held = false;
+          for (const d of on) { d.video.playbackRate = this.rate; if (!d.trouble) d.video.play().catch(() => {}); }
+        } else if (T > this.end - 120000 && performance.now() - this.heldAt > 8000 && waiting.some((d) => d.seg?.live)) {
+          this.seek(T - 15000);      // Kick has not published this moment of a live stream yet
+          return;
+        }
+      } else if (waiting.some((d) => d.video.readyState < 3 && (d.starved = (d.starved || 0) + 1) > 4)) {
+        this.sync(T);
+        this.held = true;
+        this.heldAt = performance.now();
+        on.forEach((d) => { d.video.pause(); d.starved = 0; });
+        // begin again from exactly one moment
+        on.forEach((d) => { const p = d.at(this.base); if (p.seg && Math.abs(d.video.currentTime - p.file) > 0.04) d.video.currentTime = p.file; });
+      } else {
+        const lead = on.find((d) => d.i === this.ear && d.ready() && !d.trouble) || on.find((d) => d.ready() && !d.trouble);
+        if (lead && lead.video.paused) lead.video.play().catch(() => {});
+        else if (lead) {
+          const gap = lead.now() - T;
+          if (Math.abs(gap) < 400) this.sync(T + gap * 0.25);
+        }
+        const now = this.T;
+        for (const d of on) {
+          if (d.trouble || !d.ready()) continue;
+          d.starved = 0;
+          if (d.video.paused) d.video.play().catch(() => {});
+          const err = (d.now() - now) / 1000;
+          d.err = d.err == null ? err : d.err * 0.7 + err * 0.3;
+          if (d !== lead) worst = Math.max(worst, Math.abs(d.err));
+          if (Math.abs(err) > 0.5 && performance.now() - (d.jumped || 0) > 2500) { d.jumped = performance.now(); d.err = null; d.video.currentTime = d.at(now + 120 * this.rate).file; } else if (d === lead) { d.video.playbackRate = this.rate; } else {
+            d.fixing = d.fixing ? Math.abs(d.err) > 0.008 : Math.abs(d.err) > 0.03;
+            d.video.playbackRate = this.rate * (d.fixing ? 1 - Math.max(-0.08, Math.min(0.08, d.err * 0.6)) : 1);
+          }
+        }
+      }
+    }
+    this.worst = worst;
+    this.decks.forEach((d, i) => {
+      const p = places[i];
+      d.off.hidden = Boolean(p.seg) && !d.trouble;
+      d.box.classList.toggle('sy-is-off', !p.seg);
+      d.off.querySelector('b').textContent = d.trouble || (p.next ? tr('Offline, back in {time}', { time: clock(p.back) }) : tr('This stream has ended'));
+      d.wait.hidden = !p.seg || Boolean(d.trouble) || d.ready() || performance.now() - (this.heldAt || 0) < 500;
+    });
+    if (performance.now() - (this.drawn || 0) > 240) { this.drawn = performance.now(); this.status(waiting.length); }
+    this.chat?.tick(T);
+    if (performance.now() - (this.kept || 0) > 10000) this.keep();
+  }
+
+  status(waiting) {
+    const q = (s) => root.querySelector(s);
+    if (!q('.sy-time')) return;
+    q('.sy-time').textContent = `${clock((this.T - this.start) / 1000)} / ${clock((this.end - this.start) / 1000)}`;
+    q('.sy-time').title = tr('Real time: {time}', { time: hour(this.T) });
+    q('.sy-play').textContent = this.playing ? tr('Pause') : tr('Play');
+    q('.sy-state').textContent = this.note || (this.playing && this.held && waiting ? tr('Waiting for the streams to load…') : this.playing && this.worst > 0.12 ? tr('Correcting the sync…') : '');
+    q('[data-do="from"]').textContent = this.from ? tr('Show the beginning') : tr('Start here');
+    this.paint();
+  }
+
+  // ---- the line
+
+  bindLine() {
+    const tip = this.line.querySelector('.sy-tip');
+    const at = (e) => { const r = this.line.getBoundingClientRect(); return this.start + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (this.end - this.start); };
+    let drag = false;
+    this.line.onpointerdown = (e) => { drag = true; this.line.setPointerCapture(e.pointerId); this.ghost = at(e); this.paint(); };
+    this.line.onpointermove = (e) => {
+      const T = at(e);
+      if (drag) { this.ghost = T; this.paint(); }
+      const r = this.line.getBoundingClientRect();
+      tip.hidden = false;
+      tip.style.left = `${Math.max(110, Math.min(r.width - 110, e.clientX - r.left))}px`;
+      const mark = this.marks.find((m) => Math.abs(m.at - T) < ((this.end - this.start) / r.width) * 5);
+      tip.innerHTML = `<div class="sy-shots">${this.shots(T)}</div><b>${clock((T - this.start) / 1000)}</b>${mark ? ` <bdi>${esc(mark.name)}</bdi>` : ''}`;
+    };
+    this.line.onpointerup = () => { if (drag) { drag = false; const T = this.ghost; this.ghost = null; this.seek(T); } };
+    this.line.onpointerleave = () => { tip.hidden = true; };
+  }
+
+  shots(T) {
+    return this.decks.map((d) => { const p = d.at(T); return p.seg && !p.seg.live ? `<img src="${esc(p.seg.pictures)}${Math.floor(p.file / 60)}.jpg" alt="${esc(d.info.name)}">` : '<span></span>'; }).join('');
+  }
+
+  paint() {
+    const c = this.line.querySelector('canvas'), r = this.line.getBoundingClientRect(), k = devicePixelRatio;
+    if (!r.width) return;
+    if (c.width !== Math.round(r.width * k)) c.width = Math.round(r.width * k);
+    c.height = Math.round(r.height * k);
+    const g = c.getContext('2d'), span = this.end - this.start, x = (T) => ((T - this.start) / span) * r.width;
+    g.scale(k, k);
+    const n = this.decks.length, gap = 2, top = 9, h = Math.max(3, (r.height - top - 4 - gap * (n - 1)) / n);
+    this.decks.forEach((d, i) => {
+      const y = top + i * (h + gap);
+      g.fillStyle = 'rgba(140,150,160,.16)';
+      g.fillRect(0, y, r.width, h);
+      for (const s of d.segs) {
+        const a = Math.max(0, x(s.wall - d.adjust)), b = Math.min(r.width, x(s.wall - d.adjust + live(s) * 1000));
+        if (b <= a) continue;
+        g.globalAlpha = 0.45;
+        g.fillStyle = COLORS[i];
+        g.fillRect(a, y, b - a, h);
+        g.globalAlpha = 1;
+        const now = Math.min(b, x(this.T));
+        if (now > a) g.fillRect(a, y, now - a, h);
+      }
+    });
+    g.fillStyle = '#f2c14e';
+    for (const m of this.marks) if (m.at >= this.start) { g.beginPath(); g.arc(x(m.at), 4.5, 3.5, 0, 7); g.fill(); }
+    g.fillStyle = getComputedStyle(this.line).color;
+    g.fillRect(x(this.ghost ?? this.T) - 1, 0, 2, r.height);
+  }
+
+  // ---- pictures and sound
+
+  arrange() {
+    const W = this.wall.clientWidth, H = this.wall.clientHeight, n = this.decks.length, gap = 3;
+    if (!W || !H) return;
+    const set = (d, x, y, w, h) => Object.assign(d.box.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, display: '' });
+    this.decks.forEach((d) => { d.box.style.display = 'none'; });
+    if (this.onWall) {
+      const at = placeWithChats(this.layout, n, W, H);
+      this.decks.forEach((d, i) => { set(d, at.videos[i].x, at.videos[i].y, at.videos[i].w, at.videos[i].h); if (this.parts?.[i]) putAt(this.parts[i], at.chats[i]); });
+    } else if (this.layout === 'one' || n === 1) set(this.decks[this.big], 0, 0, W, H);
+    else if (this.layout === 'big') {
+      const rest = this.decks.filter((d) => d.i !== this.big);
+      const side = Math.min(W * 0.34, Math.max(W * 0.18, Math.min(W - (H * 16) / 9, ((H / rest.length) * 16) / 9)));
+      set(this.decks[this.big], 0, 0, W - side - gap, H);
+      const h = Math.min(H / rest.length, (side * 9) / 16), top = (H - h * rest.length) / 2;
+      rest.forEach((d, k) => set(d, W - side, top + k * h, side, h - gap));
+    } else {
+      let best = [0, 1];
+      for (let c = 1; c <= n; c++) { const w = Math.min(W / c, ((H / Math.ceil(n / c)) * 16) / 9); if (w > best[0]) best = [w, c]; }
+      const c = best[1], rows = Math.ceil(n / c), w = best[0], h = Math.min(H / rows, (w * 9) / 16), top = (H - h * rows) / 2;
+      this.decks.forEach((d, i) => { const r = Math.floor(i / c), last = r === rows - 1 && n % c ? n % c : c; set(d, (W - w * last) / 2 + (i % c) * w, top + r * h, w - gap, h - gap); });
+    }
+    root.querySelectorAll('.sy-views button').forEach((b) => b.classList.toggle('on', b.dataset.view === this.layout));
+    this.paint();
+  }
+
+  get onWall() { return this.decks.length > 1 && WITH_CHATS.some(([id]) => id === this.layout); }
+
+  setLayout(id) {
+    const was = this.onWall;
+    this.layout = id;
+    const side = root.querySelector('.sy-chat');
+    if (this.onWall) { side.hidden = true; this.drawChat(); } else if (was) {
+      this.parts.forEach((p) => p.remove());
+      this.parts = [];
+      side.hidden = !this.chatOpen;
+      if (this.chatOpen) this.drawChat(); else this.chat = null;
+    }
+    root.querySelector('[data-do="chat"]').classList.toggle('on', this.chatOpen || this.onWall);
+    this.arrange();
+    this.keep();
+  }
+
+  enlarge(i) {
+    const back = this.layout === 'one';
+    if (!back) this.before = this.layout;
+    this.big = i;
+    this.setLayout(back ? this.before || 'grid' : 'one');
+  }
+
+  listen(i) {
+    if (i >= this.decks.length) return;
+    this.ear = i;
+    if (i >= 0 && this.layout !== 'grid' && !this.onWall) { this.big = i; this.arrange(); }
+    this.sound();
+    this.keep();
+  }
+
+  sound() {
+    this.decks.forEach((d, i) => {
+      const on = this.ear === i || this.ear === -1;
+      d.video.muted = !on;
+      d.video.volume = (this.loud / 100) * (d.volume / 100);
+      d.box.classList.toggle('sy-heard', on);
+      d.box.querySelector('.sy-ear').textContent = on ? tr('Listening') : '';
+    });
+    root.querySelectorAll('.sy-ears button').forEach((b, i) => b.classList.toggle('on', i === (this.ear === -1 ? this.decks.length : this.ear)));
+  }
+
+  // ---- matching
+
+  async align(quiet) {
+    if (this.aligning) return;
+    this.aligning = true;
+    this.note = tr('Matching the sound…');
+    try {
+      const count = (x) => this.decks.filter((d) => d.at(x).seg).length;
+      let T = this.T, r;
+      if (quiet) {                 // the first minutes are often spent apart, so begin in the middle of the shared time
+        const both = [];
+        for (let x = this.first; x < this.end; x += 120000) if (count(x) > 1 && count(x + 420000) > 1) both.push(x);
+        const most = Math.max(...both.map(count));
+        const best = both.filter((x) => count(x) === most);
+        for (const f of [0.5, 0.75, 0.25]) {
+          T = best[Math.floor(best.length * f)];
+          if (T == null) return;
+          r = await invoke('sync_align', { streams: this.decks.map((d) => d.segs), wall: T });
+          if (this.closed) return;
+          if (r.filter(Boolean).length === this.decks.length) break;
+        }
+      } else r = await invoke('sync_align', { streams: this.decks.map((d) => d.segs), wall: T });
+      if (this.closed) return;
+      const sure = r.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+      if (sure.length > 1) {
+        const base = this.decks[sure[0]].adjust - r[sure[0]].lag * 1000;
+        for (const i of sure) this.decks[i].adjust = Math.round(base + r[i].lag * 1000);
+        this.aligned = true;
+        this.seek(this.T);
+        this.keep(true);
+        const missed = this.decks.filter((d, i) => !r[i] && d.at(T).seg).map((d) => d.info.name);
+        showToast(missed.length ? tr('Matched, but not certain about {names}', { names: missed.join(', ') }) : tr('Matched by sound'));
+      } else if (!quiet) showToast(tr('No clear shared sound here. The streams follow their real time. Try again where they talk together.'));
+    } catch (e) {
+      if (!quiet && !this.closed) showToast(plain(e));
+    } finally {
+      this.aligning = false;
+      this.note = '';
+    }
+  }
+
+  fine() {
+    const body = el(`<div><p class="sy-dim">${tr('If one stream is late, move it forward. Changes show at once.')}</p></div>`);
+    this.decks.forEach((d) => {
+      const row = el(`<div class="sy-fine"><bdi>${esc(d.info.name)}</bdi><div dir="ltr"></div><label>${tr('Sound')} <input type="range" min="0" max="100" value="${d.volume}"></label></div>`);
+      const box = row.querySelector('div'), out = el('<b></b>');
+      const show = () => { out.textContent = tr('{n} s', { n: `${d.adjust >= 0 ? '+' : '−'}${Math.abs(d.adjust / 1000).toFixed(2)}` }); };
+      const step = (ms) => { d.adjust += ms; this.aligned = true; show(); this.seek(this.T); this.keep(true); };
+      for (const ms of [-1000, -100, -20]) box.append(this.button(`− ${Math.abs(ms) / 1000}`, () => step(ms), tr('Move back')));
+      box.append(out);
+      for (const ms of [20, 100, 1000]) box.append(this.button(`+ ${ms / 1000}`, () => step(ms), tr('Move forward')));
+      row.querySelector('input').oninput = (e) => { d.volume = Number(e.target.value); this.sound(); this.keep(); };
+      show();
+      body.append(row);
+    });
+    this.dialog(tr('Adjust by hand'), body);
+  }
+
+  // ---- places
+
+  startHere() { this.from = this.from ? null : this.T; this.keep(true); this.status(0); }
+
+  mark() {
+    this.marks.push({ at: this.T, name: tr('Mark {n}', { n: this.marks.length + 1 }) });
+    this.marks.sort((a, b) => a.at - b.at);
+    this.keep(true);
+    this.paint();
+    showToast(tr('Mark added'));
+  }
+
+  showMarks() {
+    const body = el('<div class="sy-list"></div>');
+    const fill = () => {
+      body.innerHTML = this.marks.length ? '' : `<p class="sy-dim">${tr('No marks yet. Press M while watching to add one.')}</p>`;
+      for (const m of this.marks) {
+        const row = el(`<div class="sy-fine"><button><bdi>${clock((m.at - this.start) / 1000)}</bdi></button><input class="sy-input" value="${esc(m.name)}" aria-label="${tr('Mark name')}"><button>${tr('Delete')}</button></div>`);
+        const [go, drop] = row.querySelectorAll('button');
+        go.onclick = () => { if (this.from && m.at < this.from) this.from = null; this.seek(m.at); };
+        drop.onclick = () => { this.marks = this.marks.filter((x) => x !== m); this.keep(true); this.paint(); fill(); };
+        const name = row.querySelector('input');
+        name.onkeydown = (e) => e.stopPropagation();
+        name.onchange = () => { m.name = name.value.trim() || tr('Mark {n}', { n: '' }).trim(); this.keep(true); };
+        body.append(row);
+      }
+    };
+    fill();
+    this.dialog(tr('Marks'), body);
+  }
+
+  goTo() {
+    const body = el(`<form><label>${tr('Time (hours:minutes:seconds)')}<input class="sy-input" dir="ltr" value="${clock((this.T - this.start) / 1000)}"></label><p class="sy-bad"></p><button class="btn primary">${tr('Go')}</button></form>`);
+    const i = body.querySelector('input');
+    i.onkeydown = (e) => e.stopPropagation();
+    const close = this.dialog(tr('Go to time'), body);
+    i.select();
+    body.onsubmit = (e) => {
+      e.preventDefault();
+      const s = seconds(i.value);
+      if (s == null || s * 1000 > this.end - this.start) { body.querySelector('.sy-bad').textContent = tr('Write a time such as 1:30, up to {time}', { time: clock((this.end - this.start) / 1000) }); return; }
+      this.seek(this.start + s * 1000);
+      close();
+    };
+  }
+
+  pictures() {
+    let every = Math.max(1, Math.round((this.end - this.start) / 60000 / 24)), from = this.start;
+    const body = el(`<div><p class="sy-dim">${tr('Click a picture to look closer, double-click to go there.')}</p><div class="sy-pics"></div><button class="btn secondary">${tr('Show everything')}</button></div>`);
+    const grid = body.querySelector('.sy-pics');
+    const fill = () => {
+      grid.innerHTML = '';
+      for (let k = 0; k < 24; k++) {
+        const T = from + k * every * 60000;
+        if (T > this.end) break;
+        const b = el(`<button><span class="sy-shots">${this.shots(T)}</span><bdi>${clock((T - this.start) / 1000)}</bdi></button>`);
+        let timer;
+        b.onclick = () => { clearTimeout(timer); timer = setTimeout(() => { if (every > 1) { from = Math.max(this.start, T - every * 60000); every = Math.max(1, Math.round(every / 10)); fill(); } }, 280); };
+        b.ondblclick = () => { clearTimeout(timer); close(); this.seek(T); };
+        grid.append(b);
+      }
+    };
+    body.querySelector('.btn').onclick = () => { every = Math.max(1, Math.round((this.end - this.start) / 60000 / 24)); from = this.start; fill(); };
+    fill();
+    const close = this.dialog(tr('Find by pictures'), body, true);
+  }
+
+  // ---- saving
+
+  download() {
+    const now = (this.T - this.start) / 1000;
+    const body = el(`<form class="sy-form"><label>${tr('From')}<input class="sy-input" dir="ltr" value="${clock(now)}"></label><label>${tr('To')}<input class="sy-input" dir="ltr" value="${clock(Math.min(now + 600, (this.end - this.start) / 1000))}"></label>
+      <label>${tr('Quality')}<select class="pro-select small">${[...new Set(this.decks.flatMap((d) => d.segs[0].heights))].sort((a, b) => b - a).map((h) => `<option value="${h}">${h}p</option>`).join('')}</select></label>
+      <label>${tr('Folder')}<span class="sy-where"><bdi>${tr('Not chosen yet')}</bdi><button type="button" class="btn secondary">${tr('Choose')}</button></span></label><p class="sy-info"></p><progress max="1" value="0" hidden></progress>
+      <button class="btn primary">${tr('Download')}</button></form>`);
+    const [a, b] = body.querySelectorAll('input'), sel = body.querySelector('select'), info = body.querySelector('.sy-info'), bar = body.querySelector('progress'), go = body.querySelector('.btn.primary');
+    let folder = null, busy = false, turn = 0;
+    const range = () => { const x = seconds(a.value), y = seconds(b.value); return x == null || y == null || y <= x || y * 1000 > this.end - this.start + 2000 ? null : [this.start + x * 1000, this.start + y * 1000]; };
+    const ask = (r) => ({ streams: this.decks.map((d) => ({ name: d.info.name, segs: d.segs.map((s) => ({ ...s, wall: s.wall - d.adjust, length: live(s) })) })), from: r[0], to: r[1], height: Number(sel.value) });
+    const check = async () => {
+      const r = range(), mine = ++turn;
+      if (busy) return;
+      if (!r) { info.textContent = tr('Write a valid start and end, such as 1:30'); return; }
+      const e = await invoke('sync_estimate', ask(r)).catch((x) => ({ error: plain(x) }));
+      if (mine === turn && !busy) info.textContent = e.error || (!e.ffmpeg ? tr('This needs ffmpeg, which was not found on this device.') : tr('{n} files, about {size} GB', { n: e.parts.length, size: (e.bytes / 1e9).toFixed(2) }));
+    };
+    [a, b].forEach((x) => { x.onkeydown = (e) => e.stopPropagation(); x.oninput = check; });
+    sel.onchange = check;
+    body.querySelector('.sy-where button').onclick = async () => { const f = await invoke('sync_choose_folder'); if (f) { folder = f; body.querySelector('.sy-where bdi').textContent = f; } };
+    this.progress = (p) => { bar.value = p.share; };
+    body.onsubmit = async (e) => {
+      e.preventDefault();
+      if (busy) { invoke('sync_cancel'); return; }
+      const r = range();
+      if (!r) return check();
+      if (!folder) { info.textContent = tr('Choose a folder first'); return; }
+      busy = true;
+      go.textContent = tr('Cancel');
+      bar.hidden = false;
+      info.textContent = tr('Downloading…');
+      try {
+        const files = await invoke('sync_download', { ...ask(r), folder, label: `${new Date(r[0]).toISOString().slice(0, 10)} ${a.value}` });
+        info.textContent = tr('Finished: {files}', { files: files.join(', ') });
+      } catch (x) { info.textContent = plain(x); }
+      busy = false;
+      bar.hidden = true;
+      go.textContent = tr('Download');
+    };
+    this.dialog(tr('Download a clip of every stream'), body, false, () => { this.progress = null; if (busy) invoke('sync_cancel'); });
+    check();
+  }
+
+  // ---- the rest
+
+  toggleChat() {
+    if (this.onWall) { this.chatOpen = false; this.setLayout('grid'); return; }
+    const side = root.querySelector('.sy-chat');
+    side.hidden = !side.hidden;
+    this.chatOpen = !side.hidden;
+    if (side.hidden) this.chat = null;
+    else this.drawChat();
+    root.querySelector('[data-do="chat"]').classList.toggle('on', this.chatOpen);
+    this.arrange();
+    this.keep();
+  }
+
+  // width of one chat column, by dragging its edge
+  bindGrip() {
+    const side = root.querySelector('.sy-chat'), grip = side.querySelector('.sy-grip');
+    const use = (w) => { this.chatWidth = Math.max(200, Math.min(620, Math.round(w))); side.style.setProperty('--w', `${this.chatWidth}px`); };
+    use(Number(localStorage.getItem('rafiq_sync_chat_width')) || 290);
+    grip.onpointerdown = (e) => {
+      grip.setPointerCapture(e.pointerId);
+      const n = Number(side.style.getPropertyValue('--n')) || 1, x = e.clientX, was = side.getBoundingClientRect(), way = grip.getBoundingClientRect().left > was.left + was.width / 2 ? 1 : -1;
+      grip.onpointermove = (m) => use((was.width + (m.clientX - x) * way) / n);
+      grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = null; localStorage.setItem('rafiq_sync_chat_width', this.chatWidth); };
+    };
+  }
+
+  drawChat() {
+    this.parts?.forEach((p) => p.remove());
+    this.parts = [];
+    if (this.onWall) {
+      const chats = this.decks.map((d) => {
+        const part = el(`<section class="ac-part ac-wall" dir="${pageDir()}" style="--c:${COLORS[d.i]}"><h4><button type="button" class="sy-from" style="--c:${COLORS[d.i]}" title="${tr('Listen to {name}', { name: esc(d.info.name) })}"><bdi>${esc(d.info.name)}</bdi></button> <small></small></h4><div class="sy-msgs"></div></section>`);
+        part.querySelector('h4 button').onclick = () => this.listen(d.i);
+        this.parts.push(part);
+        this.wall.append(part);
+        const c = new Chat(this, messageBox(part.querySelector('.sy-msgs')), d, false);
+        c.label = part.querySelector('small');
+        return c;
+      });
+      this.chat = { jump: (T) => chats.forEach((c) => c.jump(T)), tick: (T) => chats.forEach((c) => c.tick(T)) };
+      return;
+    }
+    const side = root.querySelector('.sy-chat'), bar = side.querySelector('.ac-bar'), body = side.querySelector('.ac-body');
+    if (/^\d+$/.test(this.chatMode) && !this.decks[this.chatMode]) this.chatMode = 'all';
+    side.querySelector('select').value = this.chatMode;
+    const many = this.chatMode === 'all' || this.chatMode === 'split';
+    const shown = many ? this.decks.filter((d) => !this.chatOff.has(d.info.login)) : [this.decks[this.chatMode]];
+    bar.innerHTML = body.innerHTML = '';
+    bar.hidden = !many;
+    if (many) for (const d of this.decks) {
+      const off = this.chatOff.has(d.info.login);
+      const b = el(`<button class="ac-chip${off ? ' off' : ''}" style="--c:${COLORS[d.i]}" aria-pressed="${!off}" title="${tr('Show or hide the chat of {name}', { name: esc(d.info.name) })}"><bdi>${esc(d.info.name)}</bdi> <small></small></button>`);
+      b.onclick = () => { if (!this.chatOff.delete(d.info.login)) this.chatOff.add(d.info.login); this.drawChat(); this.keep(); };
+      bar.append(b);
+    }
+    side.style.setProperty('--n', this.chatMode === 'split' ? Math.max(1, shown.length) : 1);
+    body.classList.toggle('columns', this.chatMode === 'split');
+    let box = null;
+    const chats = shown.map((d) => {
+      if (this.chatMode === 'split') {
+        const part = el(`<section class="ac-part" style="--c:${COLORS[d.i]}"><h4><button type="button" class="sy-from" style="--c:${COLORS[d.i]}" title="${tr('Listen to {name}', { name: esc(d.info.name) })}"><bdi>${esc(d.info.name)}</bdi></button> <small></small></h4><div class="sy-msgs"></div></section>`);
+        part.querySelector('h4 button').onclick = () => this.listen(d.i);
+        body.append(part);
+        box = messageBox(part.querySelector('.sy-msgs'));
+      } else if (!box) { box = messageBox(el('<div class="sy-msgs"></div>')); body.append(box); }
+      const c = new Chat(this, box, d, this.chatMode === 'all' && this.decks.length > 1);
+      c.label = this.chatMode === 'split' ? box.parentElement.querySelector('small') : bar.children[d.i]?.querySelector('small');
+      return c;
+    });
+    this.chat = { jump: (T) => chats.forEach((c) => c.jump(T)), tick: (T) => chats.forEach((c) => c.tick(T)) };
+  }
+
+  dialog(title, body, wide, onClose) {
+    this.closeDialog?.();
+    const d = el(`<div class="sy-dialog${wide ? ' wide' : ''}" role="dialog" aria-label="${esc(title)}"><div class="sy-dhead"><b>${esc(title)}</b><button class="btn secondary">${tr('Close')}</button></div></div>`);
+    d.append(body);
+    const close = () => { d.remove(); this.closeDialog = null; onClose?.(); };
+    d.querySelector('.sy-dhead button').onclick = close;
+    this.closeDialog = close;
+    this.box.append(d);
+    return close;
+  }
+
+  async full() {
+    this.wide = !this.wide;
+    document.documentElement.classList.toggle('sy-full', this.wide);
+    await invoke('set_window_fullscreen', { enabled: this.wide }).catch(() => {});
+    this.arrange();
+  }
+
+  keep(soon) {
+    this.kept = performance.now();
+    if (this.closed) return;
+    clearTimeout(this.keeper);
+    this.keeper = setTimeout(() => invoke('sync_remember', { key: this.key, data: this.record() }).catch(() => {}), soon ? 50 : 400);
+  }
+
+  record() {
+    return { streams: this.streams, names: this.decks.map((d) => d.info.name), start: this.first, at: this.T, from: this.from, marks: this.marks, ear: this.ear, layout: this.layout, loud: this.loud, chatMode: this.chatMode, chatOpen: this.chatOpen, chatOff: [...this.chatOff], volumes: this.decks.map((d) => d.volume), ...(this.aligned ? { adjust: this.decks.map((d) => d.adjust) } : {}) };
+  }
+
+  key_(e) {
+    if (e.key === 'Escape') { if (this.closeDialog) this.closeDialog(); else if (this.wide) this.full(); else return false; return true; }
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return false;
+    if (e.ctrlKey || e.altKey || e.metaKey) return false;
+    const far = e.shiftKey;
+    if (e.code === 'Space') this.acts.play();
+    else if (e.key === 'ArrowLeft') this.seek(this.T - (far ? 6e4 : 1e4));
+    else if (e.key === 'ArrowRight') this.seek(this.T + (far ? 6e4 : 1e4));
+    else if (e.code === 'KeyM') this.mark();
+    else if (e.code === 'KeyF') this.full();
+    else if (e.code === 'KeyC') this.toggleChat();
+    else if (/^Digit[0-6]$/.test(e.code)) this.listen(Number(e.code.slice(5)) - 1);
+    else return false;
+    return true;
+  }
+
+  close() {
+    if (this.closed) return;
+    clearInterval(this.timer);
+    clearTimeout(this.keeper);
+    invoke('sync_remember', { key: this.key, data: this.record() }).catch(() => {});
+    this.closed = true;
+    this.closeDialog?.();
+    this.resize.disconnect();
+    if (this.wide) this.full();
+    this.decks.forEach((d) => d.close());
+  }
+}
+
+// ------------------------------------------------------------------ chat of one stream at the shown moment; several may share a box
+
+class Chat {
+  constructor(owner, box, deck, named) {
+    Object.assign(this, { owner, box, deck, queue: [], turn: 0, next: null, busy: false, failed: 0, stale: false, from: named ? { name: deck.info.name, color: COLORS[deck.i], pick: () => owner.listen(deck.i) } : null });
+    invoke('fetch_channel_chat_assets', { channel_login: deck.info.login }).catch(() => null).then((a) => { this.assets = a; });
+  }
+
+  clockOf(m) { return m.seg.wall + m.offset_ms - m.seg.file * 1000 - this.deck.adjust; }
+
+  own() { return [...this.box.children].filter((r) => r._chat === this); }
+
+  // The shown lines never vanish while others load: a short jump only winds this list, a long one swaps it when the new lines are here.
+  jump(T) {
+    const p = this.deck.at(T);
+    this.box._stick = true;
+    if (!p.seg) this.own().forEach((r) => { if (r._time > T) r.remove(); });
+    else if (!this.stale && this.next?.seg.id === p.seg.id) {
+      const pos = p.file * 1000, rows = this.own(), last = this.queue.at(-1) || rows.at(-1)?._m, keep = rows.filter((r) => r._time <= T);
+      if (last && pos <= Math.max(last.offset_ms, this.upTo || 0) + 20000 && pos >= this.since * 1000 && (keep.length > 20 || keep.length === rows.length)) {
+        this.queue.unshift(...rows.slice(keep.length).map((r) => { r.remove(); return r._m; }).filter((m) => !m.gap));
+        return;
+      }
+    }
+    this.turn++;
+    this.queue = [];
+    this.next = null;
+    this.busy = false;
+    this.failed = 0;
+    this.stale = true;
+  }
+
+  async more(T) {
+    const mine = this.turn, deck = this.deck, p = deck.at(T);
+    const seg = this.next ? this.next.seg : p.seg;
+    if (!seg || (this.next && this.next.end)) return;
+    this.busy = true;
+    try {
+      const j = await invoke('fetch_vod_comments', this.next ? { video_id: seg.id, cursor: this.next.cursor } : { video_id: seg.id, offset_secs: p.file, before_secs: 40 });
+      if (mine !== this.turn) return;
+      if (!this.next) {
+        this.since = Math.max(0, p.file - 40);
+      }
+      this.upTo = this.next ? this.upTo + 30000 : (p.file + 30) * 1000;
+      for (const c of j.comments) this.queue.push({ ...c, seg });
+      this.next = { seg, cursor: j.next_cursor, end: !j.has_next_page };
+      this.failed = 0;
+    } catch (_) { this.failed = performance.now(); }
+    if (mine === this.turn) { this.busy = false; if (!this.failed && !this.owner.closed) this.tick(this.owner.T); }
+  }
+
+  tick(T) {
+    const p = this.deck.at(T);
+    if (this.label) this.label.textContent = p.seg ? '' : p.next ? tr('Offline, back in {time}', { time: clock(p.back) }) : tr('This stream has ended');
+    if (this.next && p.seg && this.next.seg.id !== p.seg.id) this.jump(T);
+    let n = 0;
+    const stick = this.box._stick;
+    while (p.seg && this.queue.length && this.queue[0].offset_ms <= p.file * 1000 && n++ < 150) {
+      const m = this.queue.shift(), row = chatLine(m, this.assets, this.from);
+      if (this.stale) {              // earlier lines stay; only those from after this moment leave, and just as the new ones come
+        this.stale = false;
+        const again = new Set([m, ...this.queue].map((x) => x.id)), now = this.clockOf(m);
+        this.own().forEach((r) => { if (r._time > T || again.has(r._m.id)) r.remove(); });
+        const last = this.own().at(-1);
+        if (last && now - last._time > 30000) { const gap = el(`<div class="sy-gap">${clock((now - this.owner.start) / 1000)}</div>`); gap._chat = this; gap._m = { id: '', offset_ms: m.offset_ms, seg: m.seg, gap: true }; place(this.box, gap, now - 1); }
+      }
+      row._chat = this;
+      row._m = m;
+      place(this.box, row, this.clockOf(m));
+    }
+    trim(this.box);
+    if (n && stick) this.box.scrollTop = this.box.scrollHeight;
+    const last = this.queue.at(-1);
+    if (!this.busy && p.seg && (!this.next || !last || last.offset_ms < (p.file + 15) * 1000) && performance.now() - (this.failed || -1e9) > 4000) this.more(T);
+  }
+}
+
+// ------------------------------------------------------------------ joining the app
+
+export function opened() {
+  document.querySelectorAll('video').forEach((v) => { if (!root.contains(v)) v.pause(); });
+  if (!root.childElementCount) showHome();
+}
+
+export function left() { if (player?.playing) player.play(false); if (player?.wide) player.full(); }
+
+document.addEventListener('keydown', (e) => {
+  if (state.view !== 'sync' || !player || player.closed) return;
+  if (player.key_(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+window.__TAURI__.event.listen('sync-progress', (e) => player?.progress?.(e.payload));
+
+// for tests
+window.__rafiqSync = { get player() { return player; }, pick, drawPeople, findTogether, openPlayer, showHome };

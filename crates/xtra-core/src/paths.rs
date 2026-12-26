@@ -14,6 +14,11 @@ pub struct AppPaths {
 
 impl AppPaths {
     pub fn resolve() -> Self {
+        if let Some(root) = std::env::var_os("RAFIQ_DATA_DIR") {
+            let paths = Self::from_root(Path::new(&root));
+            let _ = paths.ensure_dirs();
+            return paths;
+        }
         let exe_dir = std::env::current_exe()
             .ok()
             .and_then(|p| p.parent().map(|d| d.to_path_buf()))

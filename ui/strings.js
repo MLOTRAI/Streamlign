@@ -1,0 +1,2428 @@
+// Texts of the parts added to the original program, in every language it offers.
+// The English text is the key. Line n of a language translates line n of the English list; scripts/check-strings.js checks this.
+// Used by the desktop pages, the desktop main process and the TV app.
+
+const lines = (s) => s.trim().split('\n');
+
+const EN = lines(`
+Watch together
+Add two or more channels to see when they were live at the same time. Recordings play straight from Kick.
+Shared by people you follow
+Watched recently
+stopped at {time}
+Continue
+Remove
+Remove {name}
+Channel name
+Add a channel by name
+No Kick channel named {name}
+Searching their recordings…
+Kick has no saved recordings where they were live at the same time.
+Live at the same time
+{a} to {b}
+now
+together for {time}
+{m} min
+{h} h
+{h} h {m} min
+Loading…
+This stream could not be loaded
+Preparing the streams…
+Some recordings by {names} are no longer on Kick, so they were skipped
+Back
+Drag to change the width
+Position
+1 minute back
+10 seconds back
+10 seconds forward
+1 minute forward
+Play
+Pause
+Volume
+Start here
+Show the beginning
+Hides everything before this moment. You can show it again later.
+Go to time
+Find by pictures
+Add mark
+Marks
+Match by sound
+Compares the sound around this moment and corrects the difference
+Adjust by hand
+Chat
+Quality
+Speed
+Automatic quality
+Download clip
+Full screen
+All sounds
+Grid
+One large
+One only
+Chat under each video
+Videos in the middle, chats at the sides
+Chat beside each video
+Chat position
+Chat on the left
+Chat on the right
+Chat below
+All chats merged
+All chats side by side
+Chat of {name}
+Offline, back in {time}
+This stream has ended
+Real time: {time}
+Waiting for the streams to load…
+Correcting the sync…
+Listening
+Matching the sound…
+Matched by sound
+Matched, but not certain about {names}
+No clear shared sound here. The streams follow their real time. Try again where they talk together.
+If one stream is late, move it forward. Changes show at once.
+Sound
+{n} s
+Move back
+Move forward
+Mark {n}
+Mark added
+No marks yet. Press M while watching to add one.
+Mark name
+Delete
+Time (hours:minutes:seconds)
+Go
+Write a time such as 1:30, up to {time}
+Click a picture to look closer, double-click to go there.
+Show everything
+From
+To
+Folder
+Not chosen yet
+Choose
+Download
+Cancel
+Write a valid start and end, such as 1:30
+This needs ffmpeg, which was not found on this device.
+{n} files, about {size} GB
+Choose a folder first
+Downloading…
+Finished: {files}
+Download a clip of every stream
+Close
+Listen to {name}
+Show or hide the chat of {name}
+Search chat
+Smaller text
+Larger text
+Newest messages
+Write to:
+Merge into one list
+Separate
+Write in the chat of {name}
+All chats
+Shared streams
+Watch with those who were live at the same time
+With {names}
+Same time as {names}
+{name} and {n} more
+Click to watch them together
+Add
+Same game only
+Add another channel, or follow your favourites, to see what they streamed at the same time.
+Nobody you follow was live at this time. Add another channel to look there.
+Live now
+Up to {n} streams can be watched together
+Multi-view
+More
+Find a category
+No category found
+{n} followers
+Follow channels with the heart button, or add one here.
+Sign in to Kick first
+Not found on Kick
+Kick answered with error {n}
+This recording is not available. It may be deleted or for subscribers only.
+This does not work with Kick yet
+{name} subscribed
+{n} months
+{name} gifted {n} subscriptions
+{name} redeemed: {what}
+{name} brought {n} viewers here
+Connection lost
+The message was not sent
+Something went wrong
+At least two streams must be on air at this moment
+Not enough free space on this disk
+Broadcaster
+Moderator
+Founder
+Subscriber
+Gifted subscriptions
+Verified
+Bot
+Language
+Press OK for options
+Choose streams to watch together
+`);
+
+const PACKS = {
+ar: `
+المشاهدة المتزامنة
+أضف قناتين أو أكثر لترى متى كانوا يبثّون في الوقت نفسه. تُشاهد التسجيلات من Kick مباشرة.
+مشتركة بين من تتابعهم
+شاهدتها مؤخرًا
+وصلت إلى {time}
+متابعة
+إزالة
+إزالة {name}
+اسم القناة
+أضف قناة بالاسم
+لا توجد قناة باسم {name} على Kick
+أبحث في تسجيلاتهم…
+لا توجد تسجيلات محفوظة على Kick بثّوا فيها في الوقت نفسه.
+بثّوا في الوقت نفسه
+من {a} إلى {b}
+الآن
+معًا {time}
+{m} دقيقة
+{h} س
+{h} س و{m} د
+جارٍ التحميل…
+تعذّر تحميل هذا البث
+أجهّز البثوث…
+بعض تسجيلات {names} لم تعد متاحة على Kick، فتخطيتها
+رجوع
+اسحب لتغيير العرض
+الموضع
+دقيقة للخلف
+10 ثوانٍ للخلف
+10 ثوانٍ للأمام
+دقيقة للأمام
+تشغيل
+إيقاف
+مستوى الصوت
+ابدأ من هنا
+أظهر البداية
+يخفي ما قبل هذه اللحظة، ويمكنك إظهاره لاحقًا.
+انتقال إلى وقت
+بحث بالصور
+أضف علامة
+العلامات
+طابق بالصوت
+يقارن الصوت حول هذه اللحظة ويصحح الفارق
+ضبط يدوي
+الدردشة
+الجودة
+السرعة
+جودة تلقائية
+تنزيل مقطع
+ملء الشاشة
+كل الأصوات
+شبكة
+واحد كبير
+واحد فقط
+دردشة تحت كل فيديو
+الفيديوهات في الوسط والدردشات على الجانبين
+دردشة بجانب كل فيديو
+مكان الدردشة
+الدردشة يسارًا
+الدردشة يمينًا
+الدردشة أسفل
+كل الدردشات مدمجة
+كل الدردشات جنبًا إلى جنب
+دردشة {name}
+البث متوقف، يعود بعد {time}
+انتهى هذا البث
+الوقت الحقيقي: {time}
+أنتظر تحميل البثوث…
+أصحح المزامنة…
+تسمعه الآن
+أطابق الصوت…
+طابقت البثوث بالصوت
+تمت المطابقة، لكن لم أتأكد من {names}
+لا يوجد هنا صوت مشترك واضح. البثوث مضبوطة على وقتها الحقيقي. حاول عند لحظة يتكلمون فيها معًا.
+إن كان أحد البثوث متأخرًا فقدّمه. يظهر التغيير فورًا.
+الصوت
+{n} ث
+أخّر
+قدّم
+علامة {n}
+أُضيفت علامة
+لا توجد علامات بعد. اضغط M أثناء المشاهدة لإضافة علامة.
+اسم العلامة
+حذف
+الوقت (ساعات:دقائق:ثوانٍ)
+انتقال
+اكتب وقتًا مثل 1:30، ولا يزيد على {time}
+انقر على صورة لتقريب ما حولها، وانقر مرتين للانتقال إليها.
+أظهر الكل
+من
+إلى
+المجلد
+لم يُختر بعد
+اختيار
+تنزيل
+إلغاء
+اكتب بداية ونهاية صحيحتين، مثل 1:30
+هذه الميزة تحتاج إلى برنامج ffmpeg، وهو غير موجود على هذا الجهاز.
+{n} ملفات، نحو {size} غيغابايت
+اختر مجلدًا أولًا
+جارٍ التنزيل…
+اكتمل: {files}
+تنزيل مقطع من كل البثوث
+إغلاق
+استمع إلى {name}
+إظهار دردشة {name} أو إخفاؤها
+ابحث في الدردشة
+تصغير الخط
+تكبير الخط
+أحدث الرسائل
+تكتب في:
+ادمجها في قائمة
+افصلها
+اكتب في دردشة {name}
+كل الدردشات
+بثوث مشتركة
+شاهد مع من كانوا يبثّون في الوقت نفسه
+مع {names}
+بالتزامن مع {names}
+{name} و{n} غيره
+انقر لتشاهدهم معًا
+أضف
+نفس اللعبة فقط
+أضف قناة أخرى، أو تابع قنواتك المفضلة، لترى ما بثّوه في الوقت نفسه.
+لم يكن أحد ممن تتابعهم يبث في هذا الوقت. أضف قناة أخرى لأبحث فيها.
+مباشر الآن
+يمكن مشاهدة {n} بثوث معًا على الأكثر
+عرض متعدد
+المزيد
+ابحث عن فئة
+لم أجد فئة بهذا الاسم
+{n} متابع
+تابع القنوات بزر القلب، أو أضف قناة هنا.
+سجّل الدخول إلى Kick أولًا
+غير موجود على Kick
+ردّ Kick بالخطأ {n}
+هذا التسجيل غير متاح. قد يكون محذوفًا أو للمشتركين فقط.
+هذا غير متاح مع Kick بعد
+{name} اشترك في القناة
+{n} أشهر
+{name} أهدى {n} اشتراك
+{name} استبدل: {what}
+{name} حوّل {n} مشاهد إلى هنا
+انقطع الاتصال
+لم تُرسل الرسالة
+حدث خطأ ما
+يجب أن يكون بثّان على الأقل يعملان في هذه اللحظة
+المساحة المتاحة في هذا القرص لا تكفي
+صاحب البث
+مشرف
+مؤسس
+مشترك
+أهدى اشتراكات
+موثّق
+بوت
+اللغة
+اضغط OK للخيارات
+اختر بثوثًا لمشاهدتها معًا
+`,
+fr: `
+Regarder ensemble
+Ajoutez au moins deux chaînes pour voir quand elles étaient en direct en même temps. Les rediffusions se lisent directement depuis Kick.
+En commun parmi vos abonnements
+Vus récemment
+arrêté à {time}
+Reprendre
+Retirer
+Retirer {name}
+Nom de la chaîne
+Ajouter une chaîne par son nom
+Aucune chaîne Kick nommée {name}
+Recherche dans leurs rediffusions…
+Kick n’a aucune rediffusion où ces chaînes étaient en direct en même temps.
+En direct en même temps
+de {a} à {b}
+maintenant
+ensemble pendant {time}
+{m} min
+{h} h
+{h} h {m} min
+Chargement…
+Impossible de charger ce stream
+Préparation des streams…
+Certaines rediffusions de {names} ne sont plus sur Kick et ont été ignorées
+Retour
+Faites glisser pour changer la largeur
+Position
+Reculer d’une minute
+Reculer de 10 secondes
+Avancer de 10 secondes
+Avancer d’une minute
+Lecture
+Pause
+Volume
+Commencer ici
+Afficher le début
+Masque tout ce qui précède ce moment. Vous pourrez l’afficher à nouveau.
+Aller à un moment
+Chercher par images
+Ajouter un repère
+Repères
+Aligner par le son
+Compare le son autour de ce moment et corrige l’écart
+Régler à la main
+Chat
+Qualité
+Vitesse
+Qualité automatique
+Télécharger un extrait
+Plein écran
+Tous les sons
+Grille
+Un grand
+Un seul
+Chat sous chaque vidéo
+Vidéos au centre, chats sur les côtés
+Chat à côté de chaque vidéo
+Position du chat
+Chat à gauche
+Chat à droite
+Chat en bas
+Tous les chats fusionnés
+Tous les chats côte à côte
+Chat de {name}
+Hors ligne, retour dans {time}
+Ce stream est terminé
+Heure réelle : {time}
+En attente du chargement des streams…
+Correction de la synchronisation…
+À l’écoute
+Alignement du son…
+Alignés par le son
+Alignés, mais sans certitude pour {names}
+Aucun son commun net ici. Les streams suivent leur heure réelle. Réessayez quand ils parlent ensemble.
+Si un stream est en retard, avancez-le. L’effet est immédiat.
+Son
+{n} s
+Reculer
+Avancer
+Repère {n}
+Repère ajouté
+Aucun repère. Appuyez sur M pendant la lecture pour en ajouter un.
+Nom du repère
+Supprimer
+Temps (heures:minutes:secondes)
+Aller
+Écrivez un temps comme 1:30, jusqu’à {time}
+Cliquez sur une image pour voir de plus près, double-cliquez pour y aller.
+Tout afficher
+De
+À
+Dossier
+Pas encore choisi
+Choisir
+Télécharger
+Annuler
+Écrivez un début et une fin valides, comme 1:30
+Cette fonction nécessite ffmpeg, introuvable sur cet appareil.
+{n} fichiers, environ {size} Go
+Choisissez d’abord un dossier
+Téléchargement…
+Terminé : {files}
+Télécharger un extrait de chaque stream
+Fermer
+Écouter {name}
+Afficher ou masquer le chat de {name}
+Rechercher dans le chat
+Texte plus petit
+Texte plus grand
+Derniers messages
+Écrire à :
+Fusionner en une liste
+Séparer
+Écrire dans le chat de {name}
+Tous les chats
+Streams en commun
+Regarder avec ceux qui étaient en direct en même temps
+Avec {names}
+En même temps que {names}
+{name} et {n} autres
+Cliquez pour les regarder ensemble
+Ajouter
+Même jeu uniquement
+Ajoutez une autre chaîne ou suivez vos favorites pour voir ce qu’elles ont diffusé en même temps.
+Aucune chaîne suivie n’était en direct à ce moment. Ajoutez-en une autre pour y chercher.
+En direct maintenant
+Jusqu’à {n} streams peuvent être regardés ensemble
+Multi-vue
+Plus
+Chercher une catégorie
+Aucune catégorie trouvée
+{n} abonnés
+Suivez des chaînes avec le cœur, ou ajoutez-en une ici.
+Connectez-vous d’abord à Kick
+Introuvable sur Kick
+Kick a répondu avec l’erreur {n}
+Cette rediffusion n’est pas disponible. Elle est peut-être supprimée ou réservée aux abonnés.
+Cela ne fonctionne pas encore avec Kick
+{name} s’est abonné
+{n} mois
+{name} a offert {n} abonnements
+{name} a utilisé : {what}
+{name} a amené {n} spectateurs ici
+Connexion perdue
+Le message n’a pas été envoyé
+Une erreur s’est produite
+Au moins deux streams doivent être en cours à ce moment
+Espace insuffisant sur ce disque
+Diffuseur
+Modérateur
+Fondateur
+Abonné
+Abonnements offerts
+Vérifié
+Bot
+Langue
+Appuyez sur OK pour les options
+Choisissez les streams à regarder ensemble
+`,
+de: `
+Gemeinsam ansehen
+Füge zwei oder mehr Kanäle hinzu, um zu sehen, wann sie gleichzeitig live waren. Aufzeichnungen laufen direkt von Kick.
+Gemeinsam bei Kanälen, denen du folgst
+Zuletzt angesehen
+angehalten bei {time}
+Fortsetzen
+Entfernen
+{name} entfernen
+Kanalname
+Kanal per Name hinzufügen
+Kein Kick-Kanal namens {name}
+Aufzeichnungen werden durchsucht…
+Kick hat keine Aufzeichnungen, in denen sie gleichzeitig live waren.
+Gleichzeitig live
+{a} bis {b}
+jetzt
+{time} gemeinsam
+{m} Min.
+{h} Std.
+{h} Std. {m} Min.
+Wird geladen…
+Dieser Stream konnte nicht geladen werden
+Streams werden vorbereitet…
+Einige Aufzeichnungen von {names} sind nicht mehr auf Kick und wurden übersprungen
+Zurück
+Ziehen, um die Breite zu ändern
+Position
+1 Minute zurück
+10 Sekunden zurück
+10 Sekunden vor
+1 Minute vor
+Abspielen
+Pause
+Lautstärke
+Hier beginnen
+Anfang anzeigen
+Blendet alles vor diesem Moment aus. Du kannst es später wieder anzeigen.
+Zu Zeit springen
+Mit Bildern suchen
+Marke setzen
+Marken
+Nach Ton abgleichen
+Vergleicht den Ton um diesen Moment und korrigiert den Unterschied
+Von Hand anpassen
+Chat
+Qualität
+Tempo
+Automatische Qualität
+Clip herunterladen
+Vollbild
+Alle Töne
+Raster
+Einer groß
+Nur einer
+Chat unter jedem Video
+Videos in der Mitte, Chats an den Seiten
+Chat neben jedem Video
+Chat-Position
+Chat links
+Chat rechts
+Chat unten
+Alle Chats zusammen
+Alle Chats nebeneinander
+Chat von {name}
+Offline, zurück in {time}
+Dieser Stream ist beendet
+Echte Zeit: {time}
+Warten auf die Streams…
+Synchronisierung wird korrigiert…
+Zu hören
+Ton wird abgeglichen…
+Nach Ton abgeglichen
+Abgeglichen, aber unsicher bei {names}
+Hier gibt es keinen klaren gemeinsamen Ton. Die Streams folgen ihrer echten Zeit. Versuche es, wenn sie miteinander sprechen.
+Wenn ein Stream hinterherhinkt, schiebe ihn vor. Änderungen wirken sofort.
+Ton
+{n} s
+Zurückschieben
+Vorschieben
+Marke {n}
+Marke gesetzt
+Noch keine Marken. Drücke beim Ansehen M, um eine zu setzen.
+Name der Marke
+Löschen
+Zeit (Stunden:Minuten:Sekunden)
+Los
+Gib eine Zeit wie 1:30 ein, höchstens {time}
+Klicke auf ein Bild für mehr Details, doppelklicke, um dorthin zu springen.
+Alles anzeigen
+Von
+Bis
+Ordner
+Noch nicht gewählt
+Wählen
+Herunterladen
+Abbrechen
+Gib einen gültigen Anfang und ein Ende ein, z. B. 1:30
+Dafür wird ffmpeg benötigt, das auf diesem Gerät nicht gefunden wurde.
+{n} Dateien, etwa {size} GB
+Wähle zuerst einen Ordner
+Wird heruntergeladen…
+Fertig: {files}
+Clip von jedem Stream herunterladen
+Schließen
+{name} anhören
+Chat von {name} ein- oder ausblenden
+Chat durchsuchen
+Kleinerer Text
+Größerer Text
+Neueste Nachrichten
+Schreiben an:
+Zu einer Liste zusammenfassen
+Trennen
+Im Chat von {name} schreiben
+Alle Chats
+Gemeinsame Streams
+Mit denen ansehen, die gleichzeitig live waren
+Mit {names}
+Gleichzeitig mit {names}
+{name} und {n} weitere
+Klicken, um sie gemeinsam anzusehen
+Hinzufügen
+Nur gleiches Spiel
+Füge einen weiteren Kanal hinzu oder folge deinen Favoriten, um zu sehen, was sie gleichzeitig gestreamt haben.
+Niemand, dem du folgst, war zu dieser Zeit live. Füge einen weiteren Kanal hinzu.
+Jetzt live
+Bis zu {n} Streams können gemeinsam angesehen werden
+Multi-Ansicht
+Mehr
+Kategorie suchen
+Keine Kategorie gefunden
+{n} Follower
+Folge Kanälen mit dem Herz oder füge hier einen hinzu.
+Melde dich zuerst bei Kick an
+Auf Kick nicht gefunden
+Kick antwortete mit Fehler {n}
+Diese Aufzeichnung ist nicht verfügbar. Sie wurde vielleicht gelöscht oder ist nur für Abonnenten.
+Das funktioniert mit Kick noch nicht
+{name} hat abonniert
+{n} Monate
+{name} hat {n} Abos verschenkt
+{name} hat eingelöst: {what}
+{name} hat {n} Zuschauer mitgebracht
+Verbindung verloren
+Die Nachricht wurde nicht gesendet
+Etwas ist schiefgelaufen
+Mindestens zwei Streams müssen in diesem Moment laufen
+Nicht genug Speicherplatz auf diesem Laufwerk
+Streamer
+Moderator
+Gründer
+Abonnent
+Verschenkte Abos
+Verifiziert
+Bot
+Sprache
+OK für Optionen drücken
+Streams zum gemeinsamen Ansehen wählen
+`,
+es: `
+Ver juntos
+Añade dos o más canales para ver cuándo estuvieron en directo a la vez. Las grabaciones se ven directamente desde Kick.
+En común entre los que sigues
+Vistos hace poco
+parado en {time}
+Continuar
+Quitar
+Quitar a {name}
+Nombre del canal
+Añadir un canal por nombre
+No hay ningún canal de Kick llamado {name}
+Buscando en sus grabaciones…
+Kick no tiene grabaciones en las que estuvieran en directo a la vez.
+En directo a la vez
+de {a} a {b}
+ahora
+juntos durante {time}
+{m} min
+{h} h
+{h} h {m} min
+Cargando…
+No se pudo cargar esta emisión
+Preparando las emisiones…
+Algunas grabaciones de {names} ya no están en Kick y se han omitido
+Atrás
+Arrastra para cambiar el ancho
+Posición
+1 minuto atrás
+10 segundos atrás
+10 segundos adelante
+1 minuto adelante
+Reproducir
+Pausa
+Volumen
+Empezar aquí
+Mostrar el principio
+Oculta todo lo anterior a este momento. Puedes volver a mostrarlo después.
+Ir a un momento
+Buscar por imágenes
+Añadir marca
+Marcas
+Ajustar por sonido
+Compara el sonido alrededor de este momento y corrige la diferencia
+Ajustar a mano
+Chat
+Calidad
+Velocidad
+Calidad automática
+Descargar un clip
+Pantalla completa
+Todos los sonidos
+Cuadrícula
+Uno grande
+Solo uno
+Chat debajo de cada vídeo
+Vídeos en el centro, chats a los lados
+Chat junto a cada vídeo
+Posición del chat
+Chat a la izquierda
+Chat a la derecha
+Chat abajo
+Todos los chats unidos
+Todos los chats lado a lado
+Chat de {name}
+Desconectado, vuelve en {time}
+Esta emisión ha terminado
+Hora real: {time}
+Esperando a que carguen las emisiones…
+Corrigiendo la sincronización…
+Escuchando
+Ajustando el sonido…
+Ajustadas por sonido
+Ajustadas, pero sin certeza sobre {names}
+Aquí no hay un sonido común claro. Las emisiones siguen su hora real. Prueba cuando hablen juntos.
+Si una emisión va con retraso, adelántala. Los cambios se ven al momento.
+Sonido
+{n} s
+Retrasar
+Adelantar
+Marca {n}
+Marca añadida
+Aún no hay marcas. Pulsa M mientras miras para añadir una.
+Nombre de la marca
+Eliminar
+Tiempo (horas:minutos:segundos)
+Ir
+Escribe un tiempo como 1:30, hasta {time}
+Haz clic en una imagen para acercarte y doble clic para ir allí.
+Mostrar todo
+Desde
+Hasta
+Carpeta
+Sin elegir
+Elegir
+Descargar
+Cancelar
+Escribe un inicio y un final válidos, como 1:30
+Esto necesita ffmpeg, que no se encontró en este dispositivo.
+{n} archivos, unos {size} GB
+Elige primero una carpeta
+Descargando…
+Terminado: {files}
+Descargar un clip de cada emisión
+Cerrar
+Escuchar a {name}
+Mostrar u ocultar el chat de {name}
+Buscar en el chat
+Texto más pequeño
+Texto más grande
+Mensajes más recientes
+Escribir a:
+Unir en una lista
+Separar
+Escribir en el chat de {name}
+Todos los chats
+Emisiones en común
+Ver con quienes estaban en directo a la vez
+Con {names}
+A la vez que {names}
+{name} y {n} más
+Haz clic para verlos juntos
+Añadir
+Solo el mismo juego
+Añade otro canal o sigue a tus favoritos para ver qué emitieron a la vez.
+Nadie a quien sigues estaba en directo entonces. Añade otro canal para buscar en él.
+En directo ahora
+Se pueden ver juntas hasta {n} emisiones
+Multivista
+Más
+Buscar una categoría
+No se encontró ninguna categoría
+{n} seguidores
+Sigue canales con el corazón o añade uno aquí.
+Primero inicia sesión en Kick
+No está en Kick
+Kick respondió con el error {n}
+Esta grabación no está disponible. Puede estar eliminada o ser solo para suscriptores.
+Esto aún no funciona con Kick
+{name} se ha suscrito
+{n} meses
+{name} regaló {n} suscripciones
+{name} canjeó: {what}
+{name} trajo {n} espectadores
+Conexión perdida
+El mensaje no se envió
+Algo salió mal
+Al menos dos emisiones deben estar activas en este momento
+No hay suficiente espacio en este disco
+Streamer
+Moderador
+Fundador
+Suscriptor
+Suscripciones regaladas
+Verificado
+Bot
+Idioma
+Pulsa OK para ver opciones
+Elige emisiones para verlas juntas
+`,
+it: `
+Guarda insieme
+Aggiungi due o più canali per vedere quando erano in diretta nello stesso momento. Le registrazioni si guardano direttamente da Kick.
+In comune tra chi segui
+Visti di recente
+fermato a {time}
+Continua
+Rimuovi
+Rimuovi {name}
+Nome del canale
+Aggiungi un canale per nome
+Nessun canale Kick chiamato {name}
+Ricerca nelle registrazioni…
+Kick non ha registrazioni in cui erano in diretta nello stesso momento.
+In diretta nello stesso momento
+dalle {a} alle {b}
+adesso
+insieme per {time}
+{m} min
+{h} h
+{h} h {m} min
+Caricamento…
+Impossibile caricare questo stream
+Preparazione degli stream…
+Alcune registrazioni di {names} non sono più su Kick e sono state saltate
+Indietro
+Trascina per cambiare la larghezza
+Posizione
+Indietro di 1 minuto
+Indietro di 10 secondi
+Avanti di 10 secondi
+Avanti di 1 minuto
+Riproduci
+Pausa
+Volume
+Inizia qui
+Mostra l’inizio
+Nasconde tutto ciò che precede questo momento. Puoi mostrarlo di nuovo dopo.
+Vai al momento
+Cerca per immagini
+Aggiungi segno
+Segni
+Allinea con l’audio
+Confronta l’audio intorno a questo momento e corregge la differenza
+Regola a mano
+Chat
+Qualità
+Velocità
+Qualità automatica
+Scarica una clip
+Schermo intero
+Tutti gli audio
+Griglia
+Uno grande
+Solo uno
+Chat sotto ogni video
+Video al centro, chat ai lati
+Chat accanto a ogni video
+Posizione della chat
+Chat a sinistra
+Chat a destra
+Chat in basso
+Tutte le chat unite
+Tutte le chat affiancate
+Chat di {name}
+Offline, torna tra {time}
+Questo stream è finito
+Ora reale: {time}
+In attesa del caricamento degli stream…
+Correzione della sincronia…
+In ascolto
+Allineamento dell’audio…
+Allineati con l’audio
+Allineati, ma senza certezza per {names}
+Qui non c’è un audio comune chiaro. Gli stream seguono l’ora reale. Riprova quando parlano insieme.
+Se uno stream è in ritardo, portalo avanti. Le modifiche sono immediate.
+Audio
+{n} s
+Sposta indietro
+Sposta avanti
+Segno {n}
+Segno aggiunto
+Ancora nessun segno. Premi M mentre guardi per aggiungerne uno.
+Nome del segno
+Elimina
+Tempo (ore:minuti:secondi)
+Vai
+Scrivi un tempo come 1:30, fino a {time}
+Clicca un’immagine per avvicinarti, doppio clic per andarci.
+Mostra tutto
+Da
+A
+Cartella
+Non ancora scelta
+Scegli
+Scarica
+Annulla
+Scrivi un inizio e una fine validi, come 1:30
+Serve ffmpeg, che non è stato trovato su questo dispositivo.
+{n} file, circa {size} GB
+Scegli prima una cartella
+Download in corso…
+Completato: {files}
+Scarica una clip di ogni stream
+Chiudi
+Ascolta {name}
+Mostra o nascondi la chat di {name}
+Cerca nella chat
+Testo più piccolo
+Testo più grande
+Messaggi più recenti
+Scrivi a:
+Unisci in un elenco
+Separa
+Scrivi nella chat di {name}
+Tutte le chat
+Stream in comune
+Guarda con chi era in diretta nello stesso momento
+Con {names}
+Insieme a {names}
+{name} e altri {n}
+Clicca per guardarli insieme
+Aggiungi
+Solo lo stesso gioco
+Aggiungi un altro canale o segui i tuoi preferiti per vedere cosa hanno trasmesso nello stesso momento.
+Nessuno di quelli che segui era in diretta allora. Aggiungi un altro canale per cercare lì.
+In diretta ora
+Si possono guardare insieme fino a {n} stream
+Multi-vista
+Altro
+Cerca una categoria
+Nessuna categoria trovata
+{n} follower
+Segui i canali con il cuore o aggiungine uno qui.
+Prima accedi a Kick
+Non trovato su Kick
+Kick ha risposto con l’errore {n}
+Questa registrazione non è disponibile. Forse è stata eliminata o è solo per abbonati.
+Con Kick non funziona ancora
+{name} si è abbonato
+{n} mesi
+{name} ha regalato {n} abbonamenti
+{name} ha riscattato: {what}
+{name} ha portato qui {n} spettatori
+Connessione persa
+Il messaggio non è stato inviato
+Qualcosa è andato storto
+Almeno due stream devono essere attivi in questo momento
+Spazio insufficiente su questo disco
+Streamer
+Moderatore
+Fondatore
+Abbonato
+Abbonamenti regalati
+Verificato
+Bot
+Lingua
+Premi OK per le opzioni
+Scegli gli stream da guardare insieme
+`,
+'pt-BR': `
+Assistir juntos
+Adicione dois ou mais canais para ver quando estavam ao vivo ao mesmo tempo. As gravações tocam direto da Kick.
+Em comum entre quem você segue
+Vistos recentemente
+parou em {time}
+Continuar
+Remover
+Remover {name}
+Nome do canal
+Adicionar um canal pelo nome
+Nenhum canal da Kick chamado {name}
+Procurando nas gravações…
+A Kick não tem gravações em que estavam ao vivo ao mesmo tempo.
+Ao vivo ao mesmo tempo
+das {a} às {b}
+agora
+juntos por {time}
+{m} min
+{h} h
+{h} h {m} min
+Carregando…
+Não foi possível carregar esta live
+Preparando as lives…
+Algumas gravações de {names} não estão mais na Kick e foram puladas
+Voltar
+Arraste para mudar a largura
+Posição
+Voltar 1 minuto
+Voltar 10 segundos
+Avançar 10 segundos
+Avançar 1 minuto
+Reproduzir
+Pausar
+Volume
+Começar aqui
+Mostrar o início
+Oculta tudo antes deste momento. Você pode mostrar de novo depois.
+Ir para um momento
+Procurar por imagens
+Adicionar marca
+Marcas
+Alinhar pelo som
+Compara o som em torno deste momento e corrige a diferença
+Ajustar à mão
+Chat
+Qualidade
+Velocidade
+Qualidade automática
+Baixar um clipe
+Tela cheia
+Todos os sons
+Grade
+Um grande
+Só um
+Chat embaixo de cada vídeo
+Vídeos no meio, chats nos lados
+Chat ao lado de cada vídeo
+Posição do chat
+Chat à esquerda
+Chat à direita
+Chat embaixo
+Todos os chats juntos
+Todos os chats lado a lado
+Chat de {name}
+Offline, volta em {time}
+Esta live terminou
+Hora real: {time}
+Esperando as lives carregarem…
+Corrigindo a sincronia…
+Ouvindo
+Alinhando o som…
+Alinhadas pelo som
+Alinhadas, mas sem certeza sobre {names}
+Não há um som comum claro aqui. As lives seguem a hora real. Tente quando eles falarem juntos.
+Se uma live estiver atrasada, adiante-a. As mudanças aparecem na hora.
+Som
+{n} s
+Atrasar
+Adiantar
+Marca {n}
+Marca adicionada
+Ainda não há marcas. Aperte M enquanto assiste para adicionar uma.
+Nome da marca
+Excluir
+Tempo (horas:minutos:segundos)
+Ir
+Escreva um tempo como 1:30, até {time}
+Clique em uma imagem para ver de perto e clique duas vezes para ir até lá.
+Mostrar tudo
+De
+Até
+Pasta
+Ainda não escolhida
+Escolher
+Baixar
+Cancelar
+Escreva um início e um fim válidos, como 1:30
+Isto precisa do ffmpeg, que não foi encontrado neste aparelho.
+{n} arquivos, cerca de {size} GB
+Escolha uma pasta primeiro
+Baixando…
+Concluído: {files}
+Baixar um clipe de cada live
+Fechar
+Ouvir {name}
+Mostrar ou ocultar o chat de {name}
+Pesquisar no chat
+Texto menor
+Texto maior
+Mensagens mais novas
+Escrever para:
+Juntar em uma lista
+Separar
+Escrever no chat de {name}
+Todos os chats
+Lives em comum
+Assistir com quem estava ao vivo ao mesmo tempo
+Com {names}
+Ao mesmo tempo que {names}
+{name} e mais {n}
+Clique para assistir juntos
+Adicionar
+Só o mesmo jogo
+Adicione outro canal ou siga seus favoritos para ver o que transmitiram ao mesmo tempo.
+Ninguém que você segue estava ao vivo nesse horário. Adicione outro canal para procurar nele.
+Ao vivo agora
+Até {n} lives podem ser assistidas juntas
+Multi-tela
+Mais
+Procurar uma categoria
+Nenhuma categoria encontrada
+{n} seguidores
+Siga canais com o coração ou adicione um aqui.
+Entre na Kick primeiro
+Não encontrado na Kick
+A Kick respondeu com o erro {n}
+Esta gravação não está disponível. Pode ter sido excluída ou ser só para inscritos.
+Isto ainda não funciona com a Kick
+{name} se inscreveu
+{n} meses
+{name} deu {n} inscrições de presente
+{name} resgatou: {what}
+{name} trouxe {n} espectadores
+Conexão perdida
+A mensagem não foi enviada
+Algo deu errado
+Pelo menos duas lives precisam estar no ar neste momento
+Não há espaço suficiente neste disco
+Streamer
+Moderador
+Fundador
+Inscrito
+Inscrições de presente
+Verificado
+Bot
+Idioma
+Aperte OK para opções
+Escolha lives para assistir juntas
+`,
+ru: `
+Смотреть вместе
+Добавьте два или более каналов, чтобы увидеть, когда они были в эфире одновременно. Записи идут прямо с Kick.
+Общее у тех, на кого вы подписаны
+Недавно просмотренные
+остановлено на {time}
+Продолжить
+Убрать
+Убрать {name}
+Название канала
+Добавить канал по имени
+На Kick нет канала {name}
+Ищу в записях…
+На Kick нет записей, где они были в эфире одновременно.
+В эфире одновременно
+с {a} до {b}
+сейчас
+вместе {time}
+{m} мин
+{h} ч
+{h} ч {m} мин
+Загрузка…
+Не удалось загрузить этот стрим
+Подготовка стримов…
+Некоторых записей {names} больше нет на Kick, они пропущены
+Назад
+Потяните, чтобы изменить ширину
+Позиция
+На минуту назад
+На 10 секунд назад
+На 10 секунд вперёд
+На минуту вперёд
+Воспроизвести
+Пауза
+Громкость
+Начать отсюда
+Показать начало
+Скрывает всё до этого момента. Позже можно показать снова.
+Перейти ко времени
+Поиск по кадрам
+Добавить метку
+Метки
+Совместить по звуку
+Сравнивает звук около этого момента и исправляет разницу
+Настроить вручную
+Чат
+Качество
+Скорость
+Автоматическое качество
+Скачать отрывок
+Во весь экран
+Все звуки
+Сетка
+Один большой
+Только один
+Чат под каждым видео
+Видео в центре, чаты по бокам
+Чат рядом с каждым видео
+Место чата
+Чат слева
+Чат справа
+Чат снизу
+Все чаты в одном
+Все чаты рядом
+Чат {name}
+Не в эфире, вернётся через {time}
+Этот стрим закончился
+Настоящее время: {time}
+Жду загрузки стримов…
+Исправляю синхронизацию…
+Звучит
+Совмещаю звук…
+Совмещено по звуку
+Совмещено, но без уверенности насчёт {names}
+Здесь нет чёткого общего звука. Стримы идут по настоящему времени. Попробуйте там, где они говорят вместе.
+Если стрим отстаёт, сдвиньте его вперёд. Изменения видны сразу.
+Звук
+{n} с
+Сдвинуть назад
+Сдвинуть вперёд
+Метка {n}
+Метка добавлена
+Меток пока нет. Нажмите M во время просмотра, чтобы добавить.
+Название метки
+Удалить
+Время (часы:минуты:секунды)
+Перейти
+Введите время, например 1:30, не больше {time}
+Нажмите на кадр, чтобы приблизить, дважды — чтобы перейти к нему.
+Показать всё
+От
+До
+Папка
+Ещё не выбрана
+Выбрать
+Скачать
+Отмена
+Введите правильные начало и конец, например 1:30
+Для этого нужен ffmpeg, он не найден на этом устройстве.
+Файлов: {n}, около {size} ГБ
+Сначала выберите папку
+Скачивание…
+Готово: {files}
+Скачать отрывок каждого стрима
+Закрыть
+Слушать {name}
+Показать или скрыть чат {name}
+Поиск в чате
+Мельче текст
+Крупнее текст
+Новые сообщения
+Писать в:
+Объединить в один список
+Разделить
+Написать в чат {name}
+Все чаты
+Общие стримы
+Смотреть с теми, кто был в эфире одновременно
+С {names}
+Одновременно с {names}
+{name} и ещё {n}
+Нажмите, чтобы смотреть вместе
+Добавить
+Только та же игра
+Добавьте ещё канал или подпишитесь на любимые, чтобы увидеть, что они вели одновременно.
+Никто из ваших подписок не был в эфире в это время. Добавьте другой канал.
+Сейчас в эфире
+Вместе можно смотреть до {n} стримов
+Мультипросмотр
+Ещё
+Найти категорию
+Категория не найдена
+Подписчиков: {n}
+Подписывайтесь на каналы сердечком или добавьте канал здесь.
+Сначала войдите в Kick
+Не найдено на Kick
+Kick ответил ошибкой {n}
+Эта запись недоступна. Возможно, она удалена или только для платных подписчиков.
+Это пока не работает с Kick
+{name} оформил подписку
+Месяцев: {n}
+{name} подарил подписок: {n}
+{name} использовал: {what}
+{name} привёл сюда зрителей: {n}
+Соединение потеряно
+Сообщение не отправлено
+Что-то пошло не так
+В этот момент должны идти хотя бы два стрима
+Недостаточно места на этом диске
+Стример
+Модератор
+Основатель
+Подписчик
+Подаренные подписки
+Подтверждён
+Бот
+Язык
+Нажмите OK для настроек
+Выберите стримы для совместного просмотра
+`,
+pl: `
+Oglądaj razem
+Dodaj dwa lub więcej kanałów, aby zobaczyć, kiedy nadawały jednocześnie. Nagrania odtwarzane są prosto z Kick.
+Wspólne u obserwowanych
+Ostatnio oglądane
+zatrzymano na {time}
+Kontynuuj
+Usuń
+Usuń {name}
+Nazwa kanału
+Dodaj kanał po nazwie
+Na Kick nie ma kanału {name}
+Przeszukuję nagrania…
+Kick nie ma nagrań, w których nadawali jednocześnie.
+Na żywo jednocześnie
+od {a} do {b}
+teraz
+razem przez {time}
+{m} min
+{h} godz.
+{h} godz. {m} min
+Wczytywanie…
+Nie udało się wczytać tej transmisji
+Przygotowuję transmisje…
+Niektórych nagrań {names} nie ma już na Kick, więc je pominięto
+Wstecz
+Przeciągnij, aby zmienić szerokość
+Pozycja
+Minutę wstecz
+10 sekund wstecz
+10 sekund naprzód
+Minutę naprzód
+Odtwórz
+Pauza
+Głośność
+Zacznij tutaj
+Pokaż początek
+Ukrywa wszystko przed tą chwilą. Później możesz to znów pokazać.
+Przejdź do czasu
+Szukaj po obrazach
+Dodaj znacznik
+Znaczniki
+Dopasuj dźwiękiem
+Porównuje dźwięk wokół tej chwili i poprawia różnicę
+Ustaw ręcznie
+Czat
+Jakość
+Prędkość
+Automatyczna jakość
+Pobierz klip
+Pełny ekran
+Wszystkie dźwięki
+Siatka
+Jeden duży
+Tylko jeden
+Czat pod każdym filmem
+Filmy na środku, czaty po bokach
+Czat obok każdego filmu
+Położenie czatu
+Czat po lewej
+Czat po prawej
+Czat na dole
+Wszystkie czaty razem
+Wszystkie czaty obok siebie
+Czat {name}
+Offline, wróci za {time}
+Ta transmisja się skończyła
+Prawdziwy czas: {time}
+Czekam na wczytanie transmisji…
+Poprawiam synchronizację…
+Słychać
+Dopasowuję dźwięk…
+Dopasowano dźwiękiem
+Dopasowano, ale bez pewności co do {names}
+Nie ma tu wyraźnego wspólnego dźwięku. Transmisje idą według prawdziwego czasu. Spróbuj tam, gdzie rozmawiają.
+Jeśli transmisja się spóźnia, przesuń ją naprzód. Zmiany widać od razu.
+Dźwięk
+{n} s
+Przesuń wstecz
+Przesuń naprzód
+Znacznik {n}
+Dodano znacznik
+Nie ma jeszcze znaczników. Naciśnij M podczas oglądania, aby dodać.
+Nazwa znacznika
+Usuń
+Czas (godziny:minuty:sekundy)
+Przejdź
+Wpisz czas, np. 1:30, najwyżej {time}
+Kliknij obraz, aby przybliżyć, kliknij dwukrotnie, aby tam przejść.
+Pokaż wszystko
+Od
+Do
+Folder
+Jeszcze nie wybrano
+Wybierz
+Pobierz
+Anuluj
+Wpisz poprawny początek i koniec, np. 1:30
+To wymaga ffmpeg, którego nie ma na tym urządzeniu.
+Pliki: {n}, około {size} GB
+Najpierw wybierz folder
+Pobieranie…
+Gotowe: {files}
+Pobierz klip z każdej transmisji
+Zamknij
+Słuchaj {name}
+Pokaż lub ukryj czat {name}
+Szukaj w czacie
+Mniejszy tekst
+Większy tekst
+Najnowsze wiadomości
+Pisz do:
+Połącz w jedną listę
+Rozdziel
+Napisz na czacie {name}
+Wszystkie czaty
+Wspólne transmisje
+Oglądaj z tymi, którzy nadawali jednocześnie
+Z {names}
+Jednocześnie z {names}
+{name} i jeszcze {n}
+Kliknij, aby oglądać ich razem
+Dodaj
+Tylko ta sama gra
+Dodaj inny kanał lub obserwuj ulubione, aby zobaczyć, co nadawali jednocześnie.
+Nikt z obserwowanych nie nadawał w tym czasie. Dodaj inny kanał.
+Teraz na żywo
+Razem można oglądać do {n} transmisji
+Wiele naraz
+Więcej
+Znajdź kategorię
+Nie znaleziono kategorii
+Obserwujący: {n}
+Obserwuj kanały sercem lub dodaj kanał tutaj.
+Najpierw zaloguj się do Kick
+Nie znaleziono na Kick
+Kick odpowiedział błędem {n}
+To nagranie jest niedostępne. Mogło zostać usunięte lub jest tylko dla subskrybentów.
+To jeszcze nie działa z Kick
+{name} zasubskrybował
+Miesiące: {n}
+{name} podarował subskrypcje: {n}
+{name} wymienił: {what}
+{name} przyprowadził widzów: {n}
+Utracono połączenie
+Wiadomość nie została wysłana
+Coś poszło nie tak
+W tej chwili muszą trwać co najmniej dwie transmisje
+Za mało miejsca na tym dysku
+Streamer
+Moderator
+Założyciel
+Subskrybent
+Podarowane subskrypcje
+Zweryfikowany
+Bot
+Język
+Naciśnij OK, aby zobaczyć opcje
+Wybierz transmisje do wspólnego oglądania
+`,
+tr: `
+Birlikte izle
+Aynı anda ne zaman yayında olduklarını görmek için iki veya daha fazla kanal ekle. Kayıtlar doğrudan Kick’ten oynatılır.
+Takip ettiklerinin ortak yayınları
+Son izlenenler
+{time} anında durduruldu
+Devam et
+Kaldır
+{name} kaldır
+Kanal adı
+Adıyla kanal ekle
+{name} adında bir Kick kanalı yok
+Kayıtları aranıyor…
+Kick’te aynı anda yayında oldukları bir kayıt yok.
+Aynı anda yayında
+{a} – {b}
+şimdi
+birlikte {time}
+{m} dk
+{h} sa
+{h} sa {m} dk
+Yükleniyor…
+Bu yayın yüklenemedi
+Yayınlar hazırlanıyor…
+{names} kanalının bazı kayıtları artık Kick’te yok, atlandı
+Geri
+Genişliği değiştirmek için sürükle
+Konum
+1 dakika geri
+10 saniye geri
+10 saniye ileri
+1 dakika ileri
+Oynat
+Duraklat
+Ses düzeyi
+Buradan başlat
+Başlangıcı göster
+Bu andan öncesini gizler. Sonra yeniden gösterebilirsin.
+Zamana git
+Resimlerle bul
+İşaret ekle
+İşaretler
+Sesle eşleştir
+Bu an çevresindeki sesi karşılaştırır ve farkı düzeltir
+Elle ayarla
+Sohbet
+Kalite
+Hız
+Otomatik kalite
+Klip indir
+Tam ekran
+Tüm sesler
+Izgara
+Biri büyük
+Yalnızca biri
+Her videonun altında sohbet
+Videolar ortada, sohbetler yanlarda
+Her videonun yanında sohbet
+Sohbetin yeri
+Sohbet solda
+Sohbet sağda
+Sohbet altta
+Tüm sohbetler birleşik
+Tüm sohbetler yan yana
+{name} sohbeti
+Çevrimdışı, {time} sonra dönecek
+Bu yayın bitti
+Gerçek saat: {time}
+Yayınların yüklenmesi bekleniyor…
+Eşzamanlama düzeltiliyor…
+Dinleniyor
+Ses eşleştiriliyor…
+Sesle eşleştirildi
+Eşleştirildi, ama {names} için emin değil
+Burada net bir ortak ses yok. Yayınlar gerçek saatlerini izliyor. Birlikte konuştukları bir yerde yeniden dene.
+Bir yayın geride kalıyorsa ileri al. Değişiklik hemen görünür.
+Ses
+{n} sn
+Geri al
+İleri al
+İşaret {n}
+İşaret eklendi
+Henüz işaret yok. Eklemek için izlerken M’ye bas.
+İşaret adı
+Sil
+Zaman (saat:dakika:saniye)
+Git
+1:30 gibi bir zaman yaz, en çok {time}
+Yakından bakmak için resme tıkla, oraya gitmek için çift tıkla.
+Tümünü göster
+Başlangıç
+Bitiş
+Klasör
+Henüz seçilmedi
+Seç
+İndir
+İptal
+1:30 gibi geçerli bir başlangıç ve bitiş yaz
+Bunun için ffmpeg gerekiyor, bu cihazda bulunamadı.
+{n} dosya, yaklaşık {size} GB
+Önce bir klasör seç
+İndiriliyor…
+Tamamlandı: {files}
+Her yayından bir klip indir
+Kapat
+{name} dinle
+{name} sohbetini göster veya gizle
+Sohbette ara
+Daha küçük yazı
+Daha büyük yazı
+En yeni mesajlar
+Yazılacak sohbet:
+Tek listede birleştir
+Ayır
+{name} sohbetine yaz
+Tüm sohbetler
+Ortak yayınlar
+Aynı anda yayında olanlarla izle
+{names} ile
+{names} ile aynı anda
+{name} ve {n} kişi daha
+Birlikte izlemek için tıkla
+Ekle
+Yalnızca aynı oyun
+Aynı anda ne yayınladıklarını görmek için başka bir kanal ekle veya favorilerini takip et.
+Takip ettiklerinden kimse o sırada yayında değildi. Başka bir kanal ekle.
+Şu an yayında
+En çok {n} yayın birlikte izlenebilir
+Çoklu görünüm
+Daha fazla
+Kategori bul
+Kategori bulunamadı
+{n} takipçi
+Kanalları kalp düğmesiyle takip et veya buradan ekle.
+Önce Kick’e giriş yap
+Kick’te bulunamadı
+Kick {n} hatasıyla yanıt verdi
+Bu kayıt kullanılamıyor. Silinmiş veya yalnızca abonelere açık olabilir.
+Bu henüz Kick ile çalışmıyor
+{name} abone oldu
+{n} ay
+{name} {n} abonelik hediye etti
+{name} kullandı: {what}
+{name} buraya {n} izleyici getirdi
+Bağlantı koptu
+Mesaj gönderilmedi
+Bir şeyler ters gitti
+Bu anda en az iki yayın açık olmalı
+Bu diskte yeterli yer yok
+Yayıncı
+Moderatör
+Kurucu
+Abone
+Hediye abonelikler
+Doğrulanmış
+Bot
+Dil
+Seçenekler için OK’a bas
+Birlikte izlenecek yayınları seç
+`,
+gl: `
+Ver xuntos
+Engade dúas ou máis canles para ver cando estiveron en directo á vez. As gravacións vense directamente desde Kick.
+En común entre os que segues
+Vistos hai pouco
+parado en {time}
+Continuar
+Quitar
+Quitar a {name}
+Nome da canle
+Engadir unha canle polo nome
+Non hai ningunha canle de Kick chamada {name}
+Buscando nas súas gravacións…
+Kick non ten gravacións nas que estivesen en directo á vez.
+En directo á vez
+de {a} a {b}
+agora
+xuntos durante {time}
+{m} min
+{h} h
+{h} h {m} min
+Cargando…
+Non se puido cargar esta emisión
+Preparando as emisións…
+Algunhas gravacións de {names} xa non están en Kick e omitíronse
+Atrás
+Arrastra para cambiar o ancho
+Posición
+1 minuto atrás
+10 segundos atrás
+10 segundos adiante
+1 minuto adiante
+Reproducir
+Pausa
+Volume
+Comezar aquí
+Mostrar o principio
+Oculta todo o anterior a este momento. Podes mostralo de novo despois.
+Ir a un momento
+Buscar por imaxes
+Engadir marca
+Marcas
+Axustar polo son
+Compara o son arredor deste momento e corrixe a diferenza
+Axustar á man
+Chat
+Calidade
+Velocidade
+Calidade automática
+Descargar un clip
+Pantalla completa
+Todos os sons
+Grella
+Un grande
+Só un
+Chat debaixo de cada vídeo
+Vídeos no centro, chats aos lados
+Chat xunto a cada vídeo
+Posición do chat
+Chat á esquerda
+Chat á dereita
+Chat abaixo
+Todos os chats unidos
+Todos os chats lado a lado
+Chat de {name}
+Desconectado, volve en {time}
+Esta emisión rematou
+Hora real: {time}
+Agardando a que carguen as emisións…
+Corrixindo a sincronización…
+Escoitando
+Axustando o son…
+Axustadas polo son
+Axustadas, pero sen certeza sobre {names}
+Aquí non hai un son común claro. As emisións seguen a súa hora real. Proba cando falen xuntos.
+Se unha emisión vai con atraso, adiántaa. Os cambios vense ao momento.
+Son
+{n} s
+Atrasar
+Adiantar
+Marca {n}
+Marca engadida
+Aínda non hai marcas. Preme M mentres miras para engadir unha.
+Nome da marca
+Eliminar
+Tempo (horas:minutos:segundos)
+Ir
+Escribe un tempo como 1:30, ata {time}
+Preme nunha imaxe para achegarte e dúas veces para ir alí.
+Mostrar todo
+Desde
+Ata
+Cartafol
+Sen elixir
+Elixir
+Descargar
+Cancelar
+Escribe un inicio e un final válidos, como 1:30
+Isto precisa ffmpeg, que non se atopou neste dispositivo.
+{n} ficheiros, uns {size} GB
+Elixe primeiro un cartafol
+Descargando…
+Rematado: {files}
+Descargar un clip de cada emisión
+Pechar
+Escoitar a {name}
+Mostrar ou ocultar o chat de {name}
+Buscar no chat
+Texto máis pequeno
+Texto máis grande
+Mensaxes máis recentes
+Escribir a:
+Unir nunha lista
+Separar
+Escribir no chat de {name}
+Todos os chats
+Emisións en común
+Ver con quen estaba en directo á vez
+Con {names}
+Á vez que {names}
+{name} e {n} máis
+Preme para velos xuntos
+Engadir
+Só o mesmo xogo
+Engade outra canle ou segue as túas favoritas para ver que emitiron á vez.
+Ninguén a quen segues estaba en directo entón. Engade outra canle para buscar nela.
+En directo agora
+Pódense ver xuntas ata {n} emisións
+Multivista
+Máis
+Buscar unha categoría
+Non se atopou ningunha categoría
+{n} seguidores
+Segue canles co corazón ou engade unha aquí.
+Primeiro inicia sesión en Kick
+Non está en Kick
+Kick respondeu co erro {n}
+Esta gravación non está dispoñible. Pode estar eliminada ou ser só para subscritores.
+Isto aínda non funciona con Kick
+{name} subscribiuse
+{n} meses
+{name} regalou {n} subscricións
+{name} trocou: {what}
+{name} trouxo {n} espectadores
+Conexión perdida
+A mensaxe non se enviou
+Algo saíu mal
+Polo menos dúas emisións deben estar activas neste momento
+Non hai espazo suficiente neste disco
+Streamer
+Moderador
+Fundador
+Subscritor
+Subscricións regaladas
+Verificado
+Bot
+Idioma
+Preme OK para ver opcións
+Elixe emisións para velas xuntas
+`,
+id: `
+Tonton bersama
+Tambahkan dua kanal atau lebih untuk melihat kapan mereka siaran bersamaan. Rekaman diputar langsung dari Kick.
+Siaran bersama dari yang kamu ikuti
+Baru ditonton
+berhenti di {time}
+Lanjutkan
+Hapus
+Hapus {name}
+Nama kanal
+Tambah kanal dengan nama
+Tidak ada kanal Kick bernama {name}
+Mencari di rekaman mereka…
+Kick tidak punya rekaman saat mereka siaran bersamaan.
+Siaran bersamaan
+{a} sampai {b}
+sekarang
+bersama selama {time}
+{m} mnt
+{h} jam
+{h} jam {m} mnt
+Memuat…
+Siaran ini tidak bisa dimuat
+Menyiapkan siaran…
+Beberapa rekaman {names} sudah tidak ada di Kick, jadi dilewati
+Kembali
+Seret untuk mengubah lebar
+Posisi
+Mundur 1 menit
+Mundur 10 detik
+Maju 10 detik
+Maju 1 menit
+Putar
+Jeda
+Volume
+Mulai di sini
+Tampilkan awal
+Menyembunyikan semua sebelum saat ini. Kamu bisa menampilkannya lagi nanti.
+Pergi ke waktu
+Cari dengan gambar
+Tambah tanda
+Tanda
+Cocokkan dengan suara
+Membandingkan suara di sekitar saat ini dan memperbaiki selisihnya
+Atur manual
+Chat
+Kualitas
+Kecepatan
+Kualitas otomatis
+Unduh klip
+Layar penuh
+Semua suara
+Kisi
+Satu besar
+Satu saja
+Chat di bawah tiap video
+Video di tengah, chat di samping
+Chat di sebelah tiap video
+Posisi chat
+Chat di kiri
+Chat di kanan
+Chat di bawah
+Semua chat digabung
+Semua chat berdampingan
+Chat {name}
+Offline, kembali dalam {time}
+Siaran ini sudah selesai
+Waktu nyata: {time}
+Menunggu siaran dimuat…
+Memperbaiki sinkronisasi…
+Didengar
+Mencocokkan suara…
+Dicocokkan dengan suara
+Dicocokkan, tetapi belum pasti untuk {names}
+Tidak ada suara bersama yang jelas di sini. Siaran mengikuti waktu nyata. Coba saat mereka berbicara bersama.
+Jika satu siaran terlambat, majukan. Perubahan langsung terlihat.
+Suara
+{n} dtk
+Mundurkan
+Majukan
+Tanda {n}
+Tanda ditambahkan
+Belum ada tanda. Tekan M saat menonton untuk menambahkan.
+Nama tanda
+Hapus
+Waktu (jam:menit:detik)
+Pergi
+Tulis waktu seperti 1:30, paling lama {time}
+Klik gambar untuk melihat lebih dekat, klik dua kali untuk ke sana.
+Tampilkan semua
+Dari
+Sampai
+Folder
+Belum dipilih
+Pilih
+Unduh
+Batal
+Tulis awal dan akhir yang benar, seperti 1:30
+Ini memerlukan ffmpeg, yang tidak ditemukan di perangkat ini.
+{n} berkas, sekitar {size} GB
+Pilih folder dulu
+Mengunduh…
+Selesai: {files}
+Unduh klip dari tiap siaran
+Tutup
+Dengarkan {name}
+Tampilkan atau sembunyikan chat {name}
+Cari di chat
+Teks lebih kecil
+Teks lebih besar
+Pesan terbaru
+Tulis ke:
+Gabungkan jadi satu daftar
+Pisahkan
+Tulis di chat {name}
+Semua chat
+Siaran bersama
+Tonton dengan yang siaran bersamaan
+Bersama {names}
+Bersamaan dengan {names}
+{name} dan {n} lainnya
+Klik untuk menonton bersama
+Tambah
+Hanya gim yang sama
+Tambah kanal lain atau ikuti favoritmu untuk melihat siaran mereka yang bersamaan.
+Tidak ada yang kamu ikuti sedang siaran saat itu. Tambah kanal lain untuk mencari di sana.
+Sedang siaran
+Paling banyak {n} siaran bisa ditonton bersama
+Multi-tampilan
+Lainnya
+Cari kategori
+Kategori tidak ditemukan
+{n} pengikut
+Ikuti kanal dengan tombol hati, atau tambah di sini.
+Masuk ke Kick dulu
+Tidak ditemukan di Kick
+Kick menjawab dengan kesalahan {n}
+Rekaman ini tidak tersedia. Mungkin sudah dihapus atau hanya untuk pelanggan.
+Ini belum bisa dipakai dengan Kick
+{name} berlangganan
+{n} bulan
+{name} menghadiahkan {n} langganan
+{name} menukar: {what}
+{name} membawa {n} penonton ke sini
+Koneksi terputus
+Pesan tidak terkirim
+Terjadi kesalahan
+Setidaknya dua siaran harus berjalan pada saat ini
+Ruang di disk ini tidak cukup
+Penyiar
+Moderator
+Pendiri
+Pelanggan
+Langganan hadiah
+Terverifikasi
+Bot
+Bahasa
+Tekan OK untuk opsi
+Pilih siaran untuk ditonton bersama
+`,
+ja: `
+同時視聴
+チャンネルを2つ以上追加すると、同じ時間に配信していた時間帯が分かります。録画はKickから直接再生します。
+フォロー中の人の同時配信
+最近見たもの
+{time}で停止
+続きを見る
+削除
+{name}を削除
+チャンネル名
+名前でチャンネルを追加
+{name}というKickチャンネルはありません
+録画を検索中…
+同じ時間に配信していた録画はKickにありません。
+同じ時間の配信
+{a}～{b}
+現在
+{time}同時
+{m}分
+{h}時間
+{h}時間{m}分
+読み込み中…
+この配信を読み込めませんでした
+配信を準備中…
+{names}の一部の録画はKickにないため、とばしました
+戻る
+ドラッグで幅を変更
+位置
+1分戻る
+10秒戻る
+10秒進む
+1分進む
+再生
+一時停止
+音量
+ここから始める
+最初を表示
+この時点より前を隠します。あとでまた表示できます。
+時間を指定
+画像で探す
+しるしを追加
+しるし
+音で合わせる
+この時点の前後の音を比べて、ずれを直します
+手動で調整
+チャット
+画質
+速度
+自動画質
+クリップを保存
+全画面
+すべての音
+グリッド
+1つを大きく
+1つだけ
+各動画の下にチャット
+動画を中央、チャットを両側
+各動画の横にチャット
+チャットの位置
+チャットを左に
+チャットを右に
+チャットを下に
+すべてのチャットをまとめる
+すべてのチャットを並べる
+{name}のチャット
+オフライン、{time}後に再開
+この配信は終了しました
+実際の時刻: {time}
+配信の読み込みを待っています…
+同期を直しています…
+再生中の音
+音を合わせています…
+音で合わせました
+合わせましたが、{names}は確実ではありません
+ここには共通のはっきりした音がありません。配信は実際の時刻に合わせています。一緒に話している所で試してください。
+遅れている配信は前に進めてください。変更はすぐに反映されます。
+音
+{n}秒
+遅らせる
+進める
+しるし{n}
+しるしを追加しました
+しるしはまだありません。視聴中にMキーで追加できます。
+しるしの名前
+削除
+時間（時:分:秒）
+移動
+1:30のように、{time}までの時間を入力してください
+画像をクリックすると細かく表示、ダブルクリックで移動します。
+すべて表示
+開始
+終了
+フォルダー
+未選択
+選択
+保存
+キャンセル
+1:30のように、正しい開始と終了を入力してください
+ffmpegが必要ですが、この端末に見つかりません。
+{n}ファイル、約{size} GB
+先にフォルダーを選んでください
+保存中…
+完了: {files}
+すべての配信のクリップを保存
+閉じる
+{name}の音を聞く
+{name}のチャットを表示または非表示
+チャットを検索
+文字を小さく
+文字を大きく
+最新のメッセージ
+送信先:
+1つにまとめる
+分ける
+{name}のチャットに書く
+すべてのチャット
+同時配信
+同じ時間に配信していた人と一緒に見る
+{names}と一緒
+{names}と同じ時間
+{name}ほか{n}人
+クリックで一緒に見る
+追加
+同じゲームのみ
+ほかのチャンネルを追加するか、お気に入りをフォローすると、同じ時間の配信が分かります。
+この時間に配信していたフォロー中の人はいません。ほかのチャンネルを追加してください。
+配信中
+一緒に見られるのは{n}配信までです
+マルチビュー
+その他
+カテゴリを探す
+カテゴリが見つかりません
+フォロワー{n}人
+ハートでチャンネルをフォローするか、ここで追加してください。
+先にKickにログインしてください
+Kickに見つかりません
+Kickがエラー{n}を返しました
+この録画は見られません。削除されたか、サブスク限定の可能性があります。
+Kickではまだ使えません
+{name}がサブスクしました
+{n}か月
+{name}がサブスクを{n}件ギフトしました
+{name}が交換: {what}
+{name}が視聴者{n}人を連れてきました
+接続が切れました
+メッセージを送信できませんでした
+問題が発生しました
+この時点で2つ以上の配信が必要です
+このディスクの空き容量が足りません
+配信者
+モデレーター
+ファウンダー
+サブスクライバー
+ギフトサブスク
+認証済み
+ボット
+言語
+OKでメニューを表示
+一緒に見る配信を選んでください
+`,
+'zh-CN': `
+同步观看
+添加两个或更多频道，查看它们何时同时直播。录像直接从 Kick 播放。
+你关注的人的共同直播
+最近观看
+停在 {time}
+继续
+移除
+移除 {name}
+频道名
+按名称添加频道
+Kick 上没有名为 {name} 的频道
+正在搜索他们的录像…
+Kick 上没有他们同时直播的录像。
+同时直播
+{a} 至 {b}
+现在
+共同 {time}
+{m} 分钟
+{h} 小时
+{h} 小时 {m} 分钟
+加载中…
+无法加载此直播
+正在准备直播…
+{names} 的部分录像已不在 Kick 上，已跳过
+返回
+拖动以改变宽度
+位置
+后退 1 分钟
+后退 10 秒
+前进 10 秒
+前进 1 分钟
+播放
+暂停
+音量
+从这里开始
+显示开头
+隐藏此刻之前的内容，之后可以再次显示。
+跳到时间
+按画面查找
+添加标记
+标记
+按声音对齐
+比较此刻前后的声音并修正差距
+手动调整
+聊天
+画质
+速度
+自动画质
+下载片段
+全屏
+全部声音
+网格
+一个放大
+只看一个
+每个视频下方显示聊天
+视频居中，聊天在两侧
+每个视频旁边显示聊天
+聊天位置
+聊天在左
+聊天在右
+聊天在下
+合并所有聊天
+并排所有聊天
+{name} 的聊天
+离线，{time} 后恢复
+此直播已结束
+真实时间：{time}
+正在等待直播加载…
+正在修正同步…
+正在收听
+正在对齐声音…
+已按声音对齐
+已对齐，但 {names} 不确定
+这里没有清晰的共同声音。直播按真实时间播放。请在他们一起说话时再试。
+如果某个直播落后，请将它提前。更改立即生效。
+声音
+{n} 秒
+推后
+提前
+标记 {n}
+已添加标记
+还没有标记。观看时按 M 添加。
+标记名称
+删除
+时间（时:分:秒）
+跳转
+输入时间，例如 1:30，最多 {time}
+单击画面可放大范围，双击可跳到该处。
+显示全部
+从
+到
+文件夹
+尚未选择
+选择
+下载
+取消
+请输入正确的开始和结束，例如 1:30
+此功能需要 ffmpeg，本设备上未找到。
+{n} 个文件，约 {size} GB
+请先选择文件夹
+正在下载…
+完成：{files}
+下载每个直播的片段
+关闭
+收听 {name}
+显示或隐藏 {name} 的聊天
+搜索聊天
+缩小文字
+放大文字
+最新消息
+发送到：
+合并成一个列表
+分开
+在 {name} 的聊天中发言
+所有聊天
+共同直播
+与同时直播的人一起观看
+与 {names} 一起
+与 {names} 同时
+{name} 和另外 {n} 人
+点击一起观看
+添加
+仅同一游戏
+添加其他频道，或关注你喜欢的频道，查看他们同时播了什么。
+你关注的人当时都没有直播。请添加其他频道。
+正在直播
+最多可同时观看 {n} 个直播
+多画面
+更多
+查找分类
+未找到分类
+{n} 位关注者
+用爱心按钮关注频道，或在此添加。
+请先登录 Kick
+在 Kick 上未找到
+Kick 返回错误 {n}
+此录像不可用，可能已删除或仅限订阅者。
+此功能暂不支持 Kick
+{name} 订阅了频道
+{n} 个月
+{name} 赠送了 {n} 个订阅
+{name} 兑换了：{what}
+{name} 带来了 {n} 名观众
+连接已断开
+消息未发送
+出了点问题
+此刻至少要有两个直播在进行
+此磁盘空间不足
+主播
+管理员
+创始订阅者
+订阅者
+赠送订阅
+已认证
+机器人
+语言
+按 OK 查看选项
+选择要一起观看的直播
+`,
+'zh-TW': `
+同步觀看
+加入兩個或更多頻道，查看它們何時同時直播。錄影直接從 Kick 播放。
+你追隨的人的共同直播
+最近觀看
+停在 {time}
+繼續
+移除
+移除 {name}
+頻道名稱
+依名稱加入頻道
+Kick 上沒有名為 {name} 的頻道
+正在搜尋他們的錄影…
+Kick 上沒有他們同時直播的錄影。
+同時直播
+{a} 至 {b}
+現在
+共同 {time}
+{m} 分鐘
+{h} 小時
+{h} 小時 {m} 分鐘
+載入中…
+無法載入此直播
+正在準備直播…
+{names} 的部分錄影已不在 Kick 上，已略過
+返回
+拖曳以改變寬度
+位置
+倒退 1 分鐘
+倒退 10 秒
+前進 10 秒
+前進 1 分鐘
+播放
+暫停
+音量
+從這裡開始
+顯示開頭
+隱藏此刻之前的內容，之後可以再次顯示。
+跳到時間
+依畫面尋找
+新增標記
+標記
+依聲音對齊
+比較此刻前後的聲音並修正差距
+手動調整
+聊天室
+畫質
+速度
+自動畫質
+下載片段
+全螢幕
+全部聲音
+格狀
+一個放大
+只看一個
+每部影片下方顯示聊天室
+影片置中，聊天室在兩側
+每部影片旁邊顯示聊天室
+聊天室位置
+聊天室在左
+聊天室在右
+聊天室在下
+合併所有聊天室
+並排所有聊天室
+{name} 的聊天室
+離線，{time} 後恢復
+此直播已結束
+真實時間：{time}
+正在等待直播載入…
+正在修正同步…
+正在收聽
+正在對齊聲音…
+已依聲音對齊
+已對齊，但 {names} 不確定
+這裡沒有清楚的共同聲音。直播依真實時間播放。請在他們一起說話時再試。
+如果某個直播落後，請將它提前。變更立即生效。
+聲音
+{n} 秒
+延後
+提前
+標記 {n}
+已新增標記
+還沒有標記。觀看時按 M 新增。
+標記名稱
+刪除
+時間（時:分:秒）
+前往
+輸入時間，例如 1:30，最多 {time}
+按一下畫面可放大範圍，按兩下可跳到該處。
+顯示全部
+從
+到
+資料夾
+尚未選擇
+選擇
+下載
+取消
+請輸入正確的開始和結束，例如 1:30
+此功能需要 ffmpeg，本裝置上找不到。
+{n} 個檔案，約 {size} GB
+請先選擇資料夾
+正在下載…
+完成：{files}
+下載每個直播的片段
+關閉
+收聽 {name}
+顯示或隱藏 {name} 的聊天室
+搜尋聊天室
+縮小文字
+放大文字
+最新訊息
+傳送到：
+合併成一個清單
+分開
+在 {name} 的聊天室發言
+所有聊天室
+共同直播
+與同時直播的人一起觀看
+與 {names} 一起
+與 {names} 同時
+{name} 和另外 {n} 人
+按一下一起觀看
+加入
+僅相同遊戲
+加入其他頻道，或追隨你喜歡的頻道，查看他們同時播了什麼。
+你追隨的人當時都沒有直播。請加入其他頻道。
+正在直播
+最多可同時觀看 {n} 個直播
+多畫面
+更多
+尋找分類
+找不到分類
+{n} 位追隨者
+用愛心按鈕追隨頻道，或在此加入。
+請先登入 Kick
+在 Kick 上找不到
+Kick 傳回錯誤 {n}
+此錄影無法觀看，可能已刪除或僅限訂閱者。
+此功能尚未支援 Kick
+{name} 訂閱了頻道
+{n} 個月
+{name} 贈送了 {n} 個訂閱
+{name} 兌換了：{what}
+{name} 帶來了 {n} 名觀眾
+連線已中斷
+訊息未傳送
+發生問題
+此刻至少要有兩個直播在進行
+此磁碟空間不足
+實況主
+管理員
+創始訂閱者
+訂閱者
+贈送訂閱
+已認證
+機器人
+語言
+按 OK 查看選項
+選擇要一起觀看的直播
+`,
+};
+
+const INDEX = new Map(EN.map((k, i) => [k, i]));
+const READY = {};
+let lang = 'en';
+
+export const LANGS = { ar: 'العربية', en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', 'pt-BR': 'Português (Brasil)', ru: 'Русский', pl: 'Polski', tr: 'Türkçe', gl: 'Galego', id: 'Bahasa Indonesia', ja: '日本語', 'zh-CN': '简体中文', 'zh-TW': '繁體中文' };
+
+export function setLang(l) { lang = LANGS[l] ? l : 'en'; }
+export const getLang = () => lang;
+
+export function T(key, vars) {
+  let s = key;
+  if (lang !== 'en') s = (READY[lang] ||= lines(PACKS[lang]))[INDEX.get(key)] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
+// for the check script
+export const tables = () => ({ EN, ...Object.fromEntries(Object.entries(PACKS).map(([k, v]) => [k, lines(v)])) });

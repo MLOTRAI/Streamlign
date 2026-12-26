@@ -1,5 +1,6 @@
 import { Icons } from './icons.js';
 import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from './i18n.js';
+import { T, setLang } from './strings.js';
 const tr = t;
 
 const _xtraUrlParams = new URLSearchParams(window.location.search);
@@ -366,7 +367,7 @@ const state = {
   // Integrated Multi-Stream (lives directly inside #view-watch — zero double playback, zero reload on layout switch!)
   msActive: false,
   msTiles: [], // { login, name, channelId, avatarUrl, isPrimary, hls, videoEl, volume, muted, paused, osdTimer }
-  msLayout: 'auto', // 'auto' | 'focus' | 'cinema' | 'side' | 'stack'
+  msLayout: (() => { try { return localStorage.getItem('rafiq_ms_layout') || 'auto'; } catch (_) { return 'auto'; } })(), // 'auto' | 'focus' | 'cinema' | 'side' | 'stack'
   msFocusIndex: 0,
   msAudioIndex: 0,
   msGroups: [],
@@ -657,6 +658,11 @@ function hideVideoLoaderSmooth(immediate = false) {
   }, 210);
 }
 
+function chatBadgeAsset(setId, ver) {
+  if (String(ver).startsWith('https://')) return { image_url: ver, title: setId === 'subscriber' ? T('Subscriber') : setId };
+  return state.chatBadges[`${setId}/${ver}`];
+}
+
 function showVideoLoader(text, mediaObj = null) {
   const loader = $('videoLoader');
   if (!loader) return;
@@ -670,7 +676,7 @@ function showVideoLoader(text, mediaObj = null) {
   if (thumbEl) {
     let rawThumb = s.thumbnail_url || '';
     if (!rawThumb && s.channel_login && !state.isVod && s.is_live !== false) {
-      rawThumb = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${s.channel_login.toLowerCase()}-640x360.jpg`;
+      rawThumb = `http://127.0.0.1:${state.proxyPort}/thumb/${s.channel_login.toLowerCase()}`;
     }
     rawThumb = rawThumb.replace('{width}', '640').replace('{height}', '360').replace('%{width}', '640').replace('%{height}', '360');
     if (rawThumb) {
@@ -734,6 +740,12 @@ async function init() {
   state.dataDir = boot.data_dir;
   state.version = boot.version;
   state.langFilter = (boot.config.ui.preferred_languages && boot.config.ui.preferred_languages[0]) || 'auto';
+  if (state.langFilter === 'auto' && !localStorage.getItem('rafiq_lang_seen') && boot.config.ui.language === 'ar') {
+    state.langFilter = 'ar';
+    boot.config.ui.preferred_languages = ['ar'];
+    setTimeout(() => persistConfig(), 1500);
+  }
+  localStorage.setItem('rafiq_lang_seen', '1');
   try {
     state.recentEmotes = JSON.parse(localStorage.getItem('xtraplus_recent_emotes') || '[]');
   } catch (_) {
@@ -788,7 +800,7 @@ async function init() {
         if (!state.popoutHandoffDone) completePopoutInitialHandoff();
       }, 3500);
     }
-    document.title = `${sess.channel_name || sess.channel_login || 'XtraPlus'} — XtraPlus Desktop`;
+    document.title = `${sess.channel_name || sess.channel_login || 'Streamlign'} — Streamlign`;
     if (IS_POPOUT_ONLY) {
       setupPopoutTopBar(sess);
     } else if (IS_TAB_WINDOW) {
@@ -1217,7 +1229,7 @@ function mountStaticIcons() {
   $('btnTheatre').innerHTML = Icons.theatre(20);
   $('btnFullscreen').innerHTML = Icons.maximize(20);
   updateWatchAdblockButton();
-  $('btnWatchMulti').innerHTML = `${Icons.grid(14)}<span class="cag-lbl">Multi-Stream</span>`;
+  $('btnWatchMulti').innerHTML = `${Icons.grid(14)}<span class="cag-lbl">${T('Multi-view')}</span>`;
   $('btnWatchMulti').title = 'Multi-Stream';
   if ($('btnWatchPipOverlay')) {
     const ovN = state.pipOverlays?.length || 0;
@@ -1266,7 +1278,7 @@ function mountStaticIcons() {
   $('btnCancelReply').innerHTML = Icons.x(13);
   if ($('btnChatIdentity')) $('btnChatIdentity').innerHTML = Icons.star(14);
   $('btnEmotePicker').innerHTML = Icons.smile(17);
-  if ($('epBrandMark')) $('epBrandMark').innerHTML = '<img src="icon.png" class="ep-brand-img" alt="XtraPlus" />';
+  if ($('epBrandMark')) $('epBrandMark').innerHTML = '<img src="icon.png" class="ep-brand-img" alt="Streamlign" />';
   if ($('epSearchIcon')) $('epSearchIcon').innerHTML = Icons.search(14);
   if ($('btnCloseEmotePicker')) $('btnCloseEmotePicker').innerHTML = Icons.x(14);
   if ($('epFavTipText')) $('epFavTipText').innerHTML = t('ep_fav_tip_html');
@@ -1286,6 +1298,9 @@ function mountStaticIcons() {
   $('msLayoutSeg').querySelector('[data-layout="cinema"]').innerHTML = Icons.layoutCinema(15);
   $('msLayoutSeg').querySelector('[data-layout="side"]').innerHTML = Icons.layoutSide(15);
   $('msLayoutSeg').querySelector('[data-layout="stack"]').innerHTML = Icons.layoutStack(15);
+  import('./kick-allchat.js').then(({ WITH_CHATS, LAYOUT_ICONS }) => {
+    for (const [id, name] of WITH_CHATS) document.querySelectorAll(`[data-layout="${id}"], [data-mlay="${id}"]`).forEach((b) => { b.innerHTML = LAYOUT_ICONS[id]; b.title = T(name); b.setAttribute('aria-label', T(name)); });
+  });
   if ($('btnMiniExtPip')) $('btnMiniExtPip').innerHTML = Icons.pip(13);
   $('btnMiniExpand').innerHTML = Icons.maximize(13);
   $('btnMiniClose').innerHTML = Icons.x(13);
@@ -1301,6 +1316,11 @@ function mountStaticIcons() {
 
 async function applyLanguageFromConfig() {
   await setAppLanguage(state.config?.ui?.language || 'auto');
+  setLang(getAppLanguage());
+  if (!IS_POPOUT_WINDOW) invoke('ui_language', { lang: getAppLanguage() }).catch(() => {});
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
+  document.querySelectorAll('[data-t-title]').forEach((e) => { e.title = T(e.dataset.tTitle); });
+  document.querySelectorAll('[data-t-ph]').forEach((e) => { e.placeholder = T(e.dataset.tPh); });
   const sysCode = detectSystemLang().toUpperCase();
   ['homeLangSelect', 'browseLangSelect'].forEach((id) => {
     const sel = $(id);
@@ -1407,6 +1427,7 @@ function renderMainNav() {
     { id: 'home', label: t('nav_popular'), icon: Icons.flame(16) },
     { id: 'browse', label: t('nav_browse'), icon: Icons.compass(16) },
     { id: 'following', label: t('nav_following'), icon: Icons.heart(16) },
+    { id: 'sync', label: T('Watch together'), icon: Icons.grid(16) },
     { id: 'stats', label: t('nav_stats'), icon: Icons.chart(16) },
     { id: 'settings', label: t('nav_settings'), icon: Icons.settings(16) },
   ];
@@ -1525,7 +1546,6 @@ function renderSettingsNav() {
   const hasQuery = Boolean(state.settingsSearch && state.settingsSearch.trim());
   const cats = [
     { id: 'general', label: t('set_cat_general'), icon: Icons.sliders(15), count: 3 },
-    { id: 'adblock', label: t('set_cat_adblock'), icon: Icons.shield(15) },
     { id: 'player', label: t('set_cat_player'), icon: Icons.tv(15), count: 5 },
     { id: 'chat', label: t('set_cat_chat'), icon: Icons.chat(15), count: 3 },
     { id: 'discord', label: t('set_cat_discord'), icon: Icons.socialDiscord(15) },
@@ -1606,7 +1626,7 @@ function openSettingsAt(cat, sub = '') {
 }
 
 const ACCENT_PRESETS = {
-  Violet:  '#9146ff',
+  Violet:  '#1fa33f',
   Indigo:  '#6366f1',
   Blue:    '#3b82f6',
   Cyan:    '#0ea5e9',
@@ -1621,7 +1641,7 @@ const ACCENT_PRESETS = {
 };
 
 function parseHexRgb(hex) {
-  const clean = String(hex || '#9146ff').trim().replace(/^#/, '');
+  const clean = String(hex || '#1fa33f').trim().replace(/^#/, '');
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
   if (!/^[0-9a-fA-F]{6}$/.test(full)) return [145, 70, 255];
   return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
@@ -1844,9 +1864,9 @@ function syncMediaSession() {
       }
       return;
     }
-    const artist = s.channel_name || s.channel_login || 'Twitch';
+    const artist = s.channel_name || s.channel_login || 'Kick';
     const title = s.title || artist;
-    const album = s.game_name || 'Twitch';
+    const album = s.game_name || 'Kick';
     const art = s.avatar_url || state.avatarCache?.[(s.channel_login || '').toLowerCase()] || '';
     const key = `${artist}|${title}|${album}|${art}`;
     if (state._lastMediaSessionKey !== key && typeof MediaMetadata !== 'undefined') {
@@ -2114,7 +2134,7 @@ function applyThemeFromConfig() {
   document.documentElement.style.setProperty('--app-font', UI_FONT_STACKS[appFontKey]);
 
   const rawHex = ui.accent === 'Custom'
-    ? (ui.custom_accent_hex || '#9146ff')
+    ? (ui.custom_accent_hex || '#1fa33f')
     : (ACCENT_PRESETS[ui.accent] || ACCENT_PRESETS.Violet);
   const rgb = parseHexRgb(rawHex);
   const lightRgb = mixRgb(rgb, [255, 255, 255], 0.34);
@@ -2581,6 +2601,152 @@ function setTheatreMode(enabled) {
   }
 }
 
+let rafiqSync = null;
+async function openSyncView() {
+  rafiqSync ??= await import('./kick-sync.js');
+  if (state.view === 'sync') rafiqSync.opened();
+}
+
+// ---- streams that ran at the same time
+
+const sharedDeps = { invoke, showToast, follows: () => getAllFollowedLoginsOrdered() };
+
+async function watchTogether(streams, at = null) {
+  if (IS_TAB_WINDOW) {
+    getTabParentBridge()?.actionToMain(TAB_ID, { action: 'watch_together', streams, at });
+    return;
+  }
+  hideStreamTabsStageForBackground();
+  rafiqSync ??= await import('./kick-sync.js');
+  navigate('sync');
+  if (state.tabMiniPlayerTabId) undockTabFromMiniPlayer();     // it would cover the controls, and it is the same stream
+  if (state.inMiniPlayer) undockFromMiniPlayer();
+  rafiqSync.openPlayer(streams, at);
+}
+
+let followingShared = null;
+async function loadFollowingShared() {
+  const { SharedPanel } = await import('./kick-shared.js');
+  followingShared ??= new SharedPanel($('followingSharedWrap'), { ...sharedDeps, watch: (s) => watchTogether(s) });
+  if (Date.now() - (followingShared.at || 0) < 60_000 && followingShared.for === sharedDeps.follows().join()) return;
+  followingShared.at = Date.now();
+  followingShared.for = sharedDeps.follows().join();
+  followingShared.load();
+}
+
+// The panel over the stream or video being watched: one click continues from the same moment, together.
+async function toggleWatchShared() {
+  const s = state.activeStream;
+  if (!s?.channel_login) return;
+  openSharedFor({ login: s.channel_login, name: s.channel_name, id: state.isVod ? String(state.activeVodMeta?.id || '') : '', watching: true });
+}
+
+async function openSharedFor(s) {
+  const old = $('watchShared');
+  if (old) { old.remove(); return; }
+  const { SharedPanel } = await import('./kick-shared.js');
+  const login = s.login.toLowerCase();
+  const id = s.id || '';
+  const box = document.createElement('div');
+  box.id = 'watchShared';
+  box.className = 'sy-dialog sh-dialog';
+  box.setAttribute('role', 'dialog');
+  box.innerHTML = `<div class="sy-dhead"><b>${T('Watch with those who were live at the same time')}</b><button type="button" class="btn secondary">${T('Close')}</button></div><div></div>`;
+  box.querySelector('button').onclick = () => box.remove();
+  document.body.append(box);
+  new SharedPanel(box.lastElementChild, { ...sharedDeps, watch: (streams) => {
+    const video = $('mainVideo');
+    const at = !id ? 'now' : s.watching ? { id, file: video?.currentTime || 0 } : null;
+    if (s.watching) {
+      if (id) flushVodProgressNow();
+      video?.pause();
+    }
+    box.remove();
+    watchTogether(streams, at);
+  } }, { login, name: s.name || login, id }).load();
+}
+
+// ---- "with whom" on pictures, and fetching ahead what the pointer rests on
+
+const withWhom = new Map();        // card key -> {at, found}
+const cardKey = (c) => (c.dataset.tv ? `v:${c.dataset.tv}` : c._streamData?.is_live ? `l:${c.dataset.login}` : '');
+
+function showWith(card, found) {
+  const title = card.querySelector('.card-title');
+  const old = card.querySelector('.with-whom');
+  const people = found?.sure.length ? found.sure : found?.same || [];
+  if (!title || !people.length) { old?.remove(); return; }
+  const names = people.length > 1 ? T('{name} and {n} more', { name: people[0].name, n: people.length - 1 }) : people[0].name;
+  const text = T(found.sure.length ? 'With {names}' : 'Same time as {names}', { names });
+  if (old?.textContent === text) return;
+  old?.remove();
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'with-whom';
+  b.innerHTML = `${Icons.users ? Icons.users(13) : Icons.grid(13)}<span>${escapeHtml(text)}</span>`;
+  b.title = `${people.map((p) => p.name).join(', ')}\n${T('Click to watch them together')}`;
+  b.onclick = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    stopCardHoverPreview();
+    openSharedFor({ login: card.dataset.tl || card.dataset.login, name: card._streamData?.channel_name, id: card.dataset.tv || '' });
+  };
+  title.after(b);
+}
+
+let withTimer = null;
+let withKnown = '';
+function markCards() {
+  clearTimeout(withTimer);
+  withTimer = setTimeout(async () => {
+    if (document.hidden) return;
+    let extra = [];
+    try { extra = JSON.parse(localStorage.getItem('rafiq_shared_people')) || []; } catch (_) {}
+    const recent = (await invoke('sync_recent').catch(() => [])).flatMap((r) => r.streams.map((s) => s.login));
+    const known = [...new Set([...getAllFollowedLoginsOrdered(), ...extra, ...recent])];
+    if (known.join() !== withKnown) { withKnown = known.join(); withWhom.clear(); }      // someone new was followed: look again
+    const ask = [];
+    for (const c of document.querySelectorAll('.stream-card')) {
+      const key = cardKey(c);
+      if (!key || !c.offsetParent) continue;
+      const hit = withWhom.get(key);
+      if (hit) showWith(c, hit.found);
+      if (hit && Date.now() - hit.at < 300_000) continue;
+      if (ask.length >= 80 || ask.some((x) => x.key === key)) continue;
+      withWhom.set(key, { at: Date.now(), found: hit?.found });
+      const s = c._streamData;
+      ask.push({ key, id: c.dataset.tv || '', login: c.dataset.tl || c.dataset.login, name: s?.channel_name, title: s?.title, game: s?.game_name });
+    }
+    if (!ask.length) return;
+    const found = await invoke('with_whom', { items: ask, known }).catch(() => null);
+    if (!found) { ask.forEach((x) => withWhom.delete(x.key)); return; }
+    for (const x of ask) withWhom.set(x.key, { at: Date.now(), found: found[x.key] });
+    for (const c of document.querySelectorAll('.stream-card')) { const hit = withWhom.get(cardKey(c)); if (hit) showWith(c, hit.found); }
+    if (withWhom.size > 1500) withWhom.clear();
+  }, 350);
+}
+
+function watchCards() {
+  new MutationObserver((list) => {
+    if (list.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !n.classList.contains('with-whom') && (n.matches('.stream-card') || n.querySelector('.stream-card'))) || (m.type === 'attributes' && m.target.matches('.view-section')))) markCards();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  let warmTimer = null;
+  let last = null;
+  document.addEventListener('pointerover', (e) => {
+    const c = e.target.closest?.('.stream-card, .channel-tile-card, [data-login]');
+    if (!c || c === last) return;
+    last = c;
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(() => {
+      if (c.dataset.tv) invoke('warm', { video: c.dataset.tv }).catch(() => {});
+      else if (c.dataset.login) invoke('warm', { login: c.dataset.login }).catch(() => {});
+    }, 90);
+  }, { passive: true });
+}
+if (typeof document !== 'undefined') setTimeout(watchCards, 0);
+export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, multi: (g) => launchMultiGroupSafely(g) };
+if (typeof window !== 'undefined') window.__rafiq = rafiq;
+
 function navigate(view) {
   stopCardHoverPreview();
   hideChatEmoteTooltip();
@@ -2619,7 +2785,9 @@ function navigate(view) {
     state.lastNonWatchView = view;
   }
 
+  if (state.view === 'sync' && view !== 'sync') rafiqSync?.left();
   state.view = view;
+  if (view === 'sync') openSyncView();
   document.querySelectorAll('.view-section').forEach((s) => s.classList.remove('active'));
   const target = $(`view-${view}`);
   if (target) target.classList.add('active');
@@ -3391,6 +3559,7 @@ async function openBrowseCategory(gameName, boxArtUrl = '') {
 
   navigate('browse');
   $('browseRootHeader').classList.add('hidden');
+  $('gamesFound')?.classList.add('hidden');
   $('gamesGrid').classList.add('hidden');
   $('gamesScrollSentinel')?.classList.add('hidden');
   $('browseCatHeader').classList.remove('hidden');
@@ -3416,6 +3585,7 @@ function closeBrowseCategory() {
   $('browseCatGrid').classList.add('hidden');
   $('browseCatScrollSentinel')?.classList.add('hidden');
   $('browseRootHeader').classList.remove('hidden');
+  if ($('gamesSearch')) $('gamesSearch').value = '';
   $('gamesGrid').classList.remove('hidden');
   updateScrollSentinel('gamesScrollSentinel', state.gamesHasNext, false);
 }
@@ -3544,6 +3714,63 @@ function renderTopGamesGrid(appendGames = null) {
     }
   });
 }
+
+// Finds a category by name while typing: first among the shown ones, then on Kick.
+function bindCategorySearch() {
+  const input = $('gamesSearch');
+  const box = $('gamesFound');
+  if (!input || !box) return;
+  let timer = null;
+  let turn = 0;
+  const show = (list) => { box.innerHTML = ''; list.forEach((g) => box.append(buildGameCardEl(g))); };
+  input.oninput = () => {
+    clearTimeout(timer);
+    const mine = ++turn;
+    const q = input.value.trim().toLowerCase();
+    box.classList.toggle('hidden', !q);
+    $('gamesGrid').classList.toggle('hidden', Boolean(q));
+    updateScrollSentinel('gamesScrollSentinel', !q && state.gamesHasNext, false);
+    if (!q) return;
+    const here = (state.topGames || []).filter((g) => g.name.toLowerCase().includes(q));
+    show(here);
+    timer = setTimeout(async () => {
+      const more = await invoke('search_categories', { query: q }).catch(() => []);
+      if (mine !== turn) return;
+      const seen = new Set(here.map((g) => g.name));
+      const all = [...here, ...more.filter((g) => !seen.has(g.name))];
+      show(all);
+      if (!all.length) box.innerHTML = `<p class="sy-dim">${escapeHtml(T('No category found'))}</p>`;
+    }, 220);
+  };
+}
+
+// Follows a channel by typing its name, so nobody has to look for it first.
+function bindFollowByName() {
+  const form = $('followByName');
+  if (!form) return;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const input = form.querySelector('input');
+    const login = input.value.trim().replace(/^.*kick\.com\//i, '').replace(/^@/, '').split(/[/?]/)[0].toLowerCase();
+    if (!login) return;
+    const p = await invoke('fetch_user_profile', { login }).catch(() => null);
+    if (!p) { showToast(T('No Kick channel named {name}', { name: login })); return; }
+    input.value = '';
+    if (!isKnownFollowed(login)) await toggleLocalFollow({ channel_login: login, channel_name: p.display_name, channel_id: p.id, avatar_url: p.avatar_url });
+  };
+}
+
+// A person without a picture gets the first letter of the name instead of a broken image.
+document.addEventListener('error', (e) => {
+  const i = e.target;
+  if (i?.tagName !== 'IMG' || !/avatar/.test(i.className) || i.dataset.letter) return;
+  i.dataset.letter = '1';
+  const near = i.closest('.search-ac-item, .channel-result-card, .stream-card, .channel-tile-card, .sidebar-item, [data-login]');
+  const name = near?.querySelector('.search-ac-name, .channel-result-name, .card-channel-name, [class*=name]')?.textContent.trim() || '?';
+  const letter = [...name][0].toUpperCase();
+  const hue = [...name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 360, 7);
+  i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="hsl(${hue} 38% 34%)"/><text x="20" y="27" font-family="sans-serif" font-size="19" font-weight="600" text-anchor="middle" fill="#fff">${escapeHtml(letter)}</text></svg>`)}`;
+}, true);
 
 async function loadTopGames(force = false) {
   if (!force && state._topGamesInFlight) {
@@ -3998,7 +4225,7 @@ function bindSidebarHoverPreview(btn, stream) {
       const left = Math.round(sbRect.right + 10);
       box.style.left = `${left}px`;
       box.style.top = `${top}px`;
-      const thumb = s.thumbnail_url || `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(s.channel_login.toLowerCase())}-440x248.jpg`;
+      const thumb = s.thumbnail_url || `http://127.0.0.1:${state.proxyPort}/thumb/${encodeURIComponent(s.channel_login.toLowerCase())}`;
       const co = s.channel_id ? state.coStreamMap?.[String(s.channel_id)] : null;
       const coPartners = co?.partners || [];
       const collabHtml = coPartners.length
@@ -4866,7 +5093,7 @@ function renderContinueWatchingGrid() {
       const liveMatch = liveByLogin.get((v.channel_login || '').toLowerCase());
       const thumbUrl = resolveVodThumbUrl(v, liveMatch);
       const av = v.avatar_url || liveMatch?.avatar_url || findKnownAvatar(v.channel_login);
-      return `<article class="stream-card vod-card" data-cw="${i}">
+      return `<article class="stream-card vod-card" data-cw="${i}" data-tv="${escapeHtml(String(v.id))}" data-tl="${escapeHtml(v.channel_login || '')}">
         <div class="thumb-wrap">
           ${thumbUrl ? `<img class="thumb-img cw-vod-img" src="${escapeHtml(thumbUrl)}" data-fallback-av="${escapeHtml(av)}" loading="lazy" decoding="async" alt="" />` : blurredAvatarPlaceholderHtml(av)}
           <button type="button" class="cw-remove-btn" data-cw-rm="${escapeHtml(String(v.id))}" title="${escapeHtml(t('cw_remove_tip'))}">${Icons.x(13)}</button>
@@ -5051,6 +5278,8 @@ function buildFollowingVodCardEl(v, liveByLogin) {
   const card = document.createElement('article');
   card.className = `stream-card vod-card${isWatched ? ' is-vod-watched' : ''}`;
   card.dataset.fvodId = String(v.id);
+  card.dataset.tv = String(v.id);
+  card.dataset.tl = low;
   card.innerHTML = `
     <div class="thumb-wrap">
       ${thumbUrl ? `<img class="thumb-img fvod-thumb-img" src="${escapeHtml(thumbUrl)}" data-fallback-av="${escapeHtml(av)}" loading="lazy" decoding="async" alt="" />` : blurredAvatarPlaceholderHtml(av)}
@@ -5517,6 +5746,8 @@ function renderFollowingPage() {
   });
   $('followingLiveWrap')?.classList.toggle('hidden', tab !== 'live');
   $('followingVodsWrap')?.classList.toggle('hidden', tab !== 'vods');
+  $('followingSharedWrap')?.classList.toggle('hidden', tab !== 'shared');
+  if (tab === 'shared') loadFollowingShared();
   $('followingClipsWrap')?.classList.toggle('hidden', tab !== 'clips');
   $('followingChannelsWrap')?.classList.toggle('hidden', tab !== 'channels');
   $('followingContinueWrap')?.classList.toggle('hidden', tab !== 'continue');
@@ -5756,7 +5987,7 @@ function renderChannelProfileHeader() {
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <button id="btnChProfPlayLive" class="btn primary small">${Icons.play(14)}<span>${escapeHtml(t('ch_watch_live'))}</span></button>
-              <button id="btnChProfAddMulti" class="btn secondary small">${Icons.grid(13)}<span>+ Multi-Stream</span></button>
+              <button id="btnChProfAddMulti" class="btn secondary small">${Icons.grid(13)}<span>+ ${T('Multi-view')}</span></button>
             </div>
           </div>`
         : `<div class="ch-prof-actions">
@@ -6145,7 +6376,7 @@ function paintSliderFill(input, val, max = 100) {
   if (pct <= 0) {
     input.style.background = 'rgba(255,255,255,0.28)';
   } else {
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9146ff';
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1fa33f';
     input.style.background = `linear-gradient(to right, ${accent} 0%, ${accent} ${pct}%, rgba(255,255,255,0.28) ${pct}%, rgba(255,255,255,0.28) 100%)`;
   }
 }
@@ -9263,7 +9494,7 @@ function renderAudioOnlyOverlay() {
     return;
   }
   const video = $('mainVideo');
-  const name = s.channel_name || s.channel_login || 'Twitch';
+  const name = s.channel_name || s.channel_login || 'Kick';
   const title = s.title || (state.isVod ? 'VOD' : t('live_now'));
   const cat = s.game_name || '';
   const bgSrc = s.thumbnail_url || s.avatar_url || '';
@@ -10000,7 +10231,7 @@ function updateBackToMultiButton() {
   );
   btn.classList.toggle('hidden', !show);
   if (show) {
-    btn.innerHTML = `${Icons.arrowLeft(14)}${Icons.grid(14)}<span>Multi-Stream (${sess.tiles.length})</span>`;
+    btn.innerHTML = `${Icons.arrowLeft(14)}${Icons.grid(14)}<span>${T('Multi-view')} (${sess.tiles.length})</span>`;
   }
 }
 
@@ -11064,7 +11295,7 @@ function getCategoryMiniBoxArtUrl(gameName) {
       .replace(/%\{width\}|\{width\}/g, '52')
       .replace(/%\{height\}|\{height\}/g, '72');
   }
-  return `https://static-cdn.jtvnw.net/ttv-boxart/${encodeURIComponent(clean)}-52x72.jpg`;
+  return `http://127.0.0.1:${state.proxyPort}/art/${encodeURIComponent(clean)}`;
 }
 
 function fmtLocaleNumber(n) {
@@ -11311,6 +11542,11 @@ async function openClip(clip) {
     }
     const video = $('mainVideo');
     $('videoLoader').classList.add('hidden');
+    if (/\.m3u8/.test(mp4Url)) {
+      startHlsPlayback(mp4Url, true);
+      applyAudioSettings();
+      return;
+    }
     state.activeHlsUrl = mp4Url;
     video.src = mp4Url;
     applyAudioSettings();
@@ -11402,6 +11638,8 @@ function buildChannelVodCardEl(v, avatar) {
   const ago = fmtRelativeAgo(v.created_at);
   const card = document.createElement('article');
   card.className = 'stream-card vod-card';
+  card.dataset.tv = String(v.id);
+  card.dataset.tl = String(v.channel_login || '').toLowerCase();
   const viewed = getViewedVodProgress(v.id);
   const resumePct = viewed && v.length_seconds > 0
     ? Math.max(2, Math.min(100, (viewed.position_secs / v.length_seconds) * 100))
@@ -12413,7 +12651,7 @@ function buildMultiTileElement(t, i) {
         floatH = Math.round((floatW * 9) / 16);
         tileEl.classList.add('ms-drag-source');
         const av = t.avatarUrl || t.avatar || findKnownAvatar(draggedLogin);
-        const bgThumb = draggedLogin ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${draggedLogin}-320x180.jpg` : '';
+        const bgThumb = draggedLogin ? `http://127.0.0.1:${state.proxyPort}/thumb/${draggedLogin}` : '';
         floatEl = document.createElement('div');
         floatEl.className = 'ms-drag-float';
         floatEl.style.width = `${floatW}px`;
@@ -12686,10 +12924,15 @@ async function replaceMultiTile(idx, stream) {
   }
 }
 
+const MS_WITH_CHATS = ['under', 'sides', 'beside'];       // every stream has its own chat next to it
+const msChatsOnWall = () => state.msActive && state.msTiles.length > 1 && MS_WITH_CHATS.includes(state.msLayout);
+let chatPlacing = null;
+import('./kick-allchat.js').then((m) => { chatPlacing = m; });
+
 function syncMsLayoutButtons() {
   const count = state.msTiles.length;
   // Adapt available layout buttons cleanly to stream count!
-  const allowed = count <= 2 ? ['side', 'stack', 'focus'] : ['auto', 'focus', 'cinema'];
+  const allowed = [...(count <= 2 ? ['side', 'stack', 'focus'] : ['auto', 'focus', 'cinema']), ...(count > 1 ? MS_WITH_CHATS : [])];
   if (!allowed.includes(state.msLayout)) {
     state.msLayout = allowed[0];
   }
@@ -12698,6 +12941,7 @@ function syncMsLayoutButtons() {
     b.classList.toggle('hidden', !ok);
     b.classList.toggle('active', b.dataset.layout === state.msLayout);
   });
+  $('watchLayout')?.classList.toggle('chats-on-wall', msChatsOnWall());
   const addBtn = $('btnMsAddPicker');
   if (addBtn) {
     const isFull = count >= 6;
@@ -12917,7 +13161,9 @@ function applySmart169Layout() {
   const H = grid.clientHeight;
   if (W < 80 || H < 80) return;
 
-  const rects = computeSmart169Rects(W, H, state.msTiles.length, state.msLayout, state.msFocusIndex);
+  const spread = msChatsOnWall() && chatPlacing ? chatPlacing.placeWithChats(state.msLayout, state.msTiles.length, W, H, 6) : null;
+  if (spread) grid.querySelectorAll('.ac-wall').forEach((c, i) => spread.chats[i] && chatPlacing.putAt(c, spread.chats[i]));
+  const rects = spread ? spread.videos : computeSmart169Rects(W, H, state.msTiles.length, state.msLayout, state.msFocusIndex);
   grid.querySelectorAll('.ms-tile').forEach((el) => {
     const idx = Number(el.dataset.idx);
     const r = rects[idx];
@@ -13007,7 +13253,7 @@ function updatePipOverlayButtonBadge() {
   btn.classList.toggle('active', n > 0);
   const msBtn = $('btnWatchMulti');
   if (msBtn) {
-    msBtn.innerHTML = `${Icons.grid(14)}<span class="cag-lbl">Multi-Stream</span>${coBadge}`;
+    msBtn.innerHTML = `${Icons.grid(14)}<span class="cag-lbl">${T('Multi-view')}</span>${coBadge}`;
     msBtn.title = 'Multi-Stream';
   }
   renderMainNav();
@@ -13860,7 +14106,7 @@ function updateMsPickerFooter() {
   const totalAfter = baseCount + n;
   const layPick = $('msPickerLayoutPick');
   if (layPick) {
-    const allowed = totalAfter <= 2 ? ['side', 'focus'] : ['auto', 'focus', 'cinema'];
+    const allowed = [...(totalAfter <= 2 ? ['side', 'focus'] : ['auto', 'focus', 'cinema']), ...MS_WITH_CHATS];
     if (!allowed.includes(state.msLayout)) state.msLayout = allowed[0];
     layPick.querySelectorAll('.ms-dl-btn').forEach((b) => {
       const ok = allowed.includes(b.dataset.mlay);
@@ -14281,9 +14527,9 @@ function renderPickerCardMarkup(s, multiMode) {
   const low = (s.channel_login || '').toLowerCase();
   const checked = multiMode && state.msPickerSelected.has(low);
   const thumb = buildFreshLiveThumbUrl(
-    s.thumbnail_url || `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(low)}-320x180.jpg`
+    s.thumbnail_url || `http://127.0.0.1:${state.proxyPort}/thumb/${encodeURIComponent(low)}`
   );
-  return `<div class="picker-card ${checked ? 'checked' : ''}" tabindex="0" data-login="${escapeHtml(s.channel_login)}" data-name="${escapeHtml(s.channel_name)}" data-cid="${escapeHtml(s.channel_id || '')}" data-avatar="${escapeHtml(s.avatar_url || '')}" data-thumb="${escapeHtml((s.thumbnail_url || `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(low)}-320x180.jpg`).split('?')[0])}">
+  return `<div class="picker-card ${checked ? 'checked' : ''}" tabindex="0" data-login="${escapeHtml(s.channel_login)}" data-name="${escapeHtml(s.channel_name)}" data-cid="${escapeHtml(s.channel_id || '')}" data-avatar="${escapeHtml(s.avatar_url || '')}" data-thumb="${escapeHtml((s.thumbnail_url || `http://127.0.0.1:${state.proxyPort}/thumb/${encodeURIComponent(low)}`).split('?')[0])}">
     <div class="picker-card-thumb-wrap">
       <img class="picker-card-thumb" src="${escapeHtml(thumb)}" loading="lazy" alt="" />
       ${s.viewer_count ? `<span class="picker-card-viewers">${fmtCompact(s.viewer_count)}</span>` : ''}
@@ -14294,7 +14540,7 @@ function renderPickerCardMarkup(s, multiMode) {
           ${s.avatar_url ? `<img class="follow-avatar" src="${escapeHtml(s.avatar_url)}" alt="" />` : '<div class="follow-avatar"></div>'}
           <div class="picker-card-name">${escapeHtml(s.channel_name || s.channel_login)}</div>
         </div>
-        <div class="picker-card-game">${escapeHtml(s.game_name || 'Twitch')}</div>
+        <div class="picker-card-game">${escapeHtml(s.game_name || 'Kick')}</div>
         ${s.title ? `<div class="picker-card-title">${escapeHtml(s.title)}</div>` : ''}
       </div>
       <span class="picker-card-act">${checked ? Icons.check(13) : Icons.plus(13)}</span>
@@ -14473,7 +14719,7 @@ async function launchMultiGroupSafely(group) {
     return;
   }
   for (const s of online) {
-    await enterMultiStreamWith(s);
+    await enterMultiStreamWith(s, online.length > 1);
   }
   if (offline.length) {
     showToast(t('toast_group_partial_live', { online: online.length, total: logins.length, offline: offline.join(', ') }));
@@ -14554,6 +14800,51 @@ function updateChatSwitcherFades(bar) {
   bar.classList.toggle('fade-right', !hasL && hasR);
 }
 
+// The merged view lies over the normal chat, which stays connected for writing and for switching back.
+let allChats = null;
+let allChatsTurn = 0;
+async function syncAllChats(sources) {
+  const mine = ++allChatsTurn;
+  const onWall = msChatsOnWall();
+  const wanted = (state.allChatsOn || onWall) && sources.length > 1;
+  $('watchLayout')?.classList.toggle('chats-on-wall', onWall);
+  $('chatPanel')?.classList.toggle('all-chats', wanted);
+  if (!wanted) {
+    allChats?.close();
+    allChats = null;
+    if (sources.length <= 1) state.allChatsOn = false;
+    return;
+  }
+  const { AllLive } = await import('./kick-allchat.js');
+  if (mine !== allChatsTurn) return;
+  if (!allChats) {
+    const holder = document.createElement('div');
+    holder.id = 'allChatsHolder';
+    $('chatMessages').after(holder);
+    allChats = new AllLive(holder, invoke, CHILD_SESSION_ID || '');
+    const close = allChats.close.bind(allChats);
+    allChats.close = () => { close(); holder.remove(); };
+  }
+  const current = sources.find((s) => s.login === state.chatChannelLogin);
+  allChats.set(sources, current?.name, {
+    writeTo: (s) => connectChatTo(s.login, s.channelId, s.name),
+    listen: state.msActive ? (s) => {
+      const i = state.msTiles.findIndex((x) => x.login === s.login);
+      if (i >= 0) focusMultiTile(i);
+    } : null,
+  });
+  allChats.spread(onWall ? $('msGrid') : null, onWall && getActiveAccount() ? async (s, text) => {
+    try {
+      await invoke('send_chat_message', { channelLogin: s.login, text, replyParentMsgId: null });
+      return true;
+    } catch (err) {
+      showToast(String(err?.message || err));
+      return false;
+    }
+  } : null);
+  if (onWall) applySmart169Layout();
+}
+
 function renderChatSourceSwitcher() {
   const bar = $('chatSourceSwitcher');
   if (!bar) return;
@@ -14603,15 +14894,16 @@ function renderChatSourceSwitcher() {
       });
     }
   }
+  syncAllChats(sources);
   if (sources.length <= 1) {
     bar.classList.add('hidden');
     bar.innerHTML = '';
     return;
   }
   bar.classList.remove('hidden');
-  bar.innerHTML = sources
+  bar.innerHTML = `<button type="button" class="chat-src-pill no-av ${state.allChatsOn ? 'active' : ''}" data-all><span>${T('All chats')}</span></button>` + sources
     .map((s, idx) => {
-      const active = state.chatChannelLogin === s.login;
+      const active = !state.allChatsOn && state.chatChannelLogin === s.login;
       const avHtml = s.avatar ? `<img class="chat-src-av" src="${escapeHtml(s.avatar)}" alt="" />` : '';
       return `<button type="button" class="chat-src-pill ${active ? 'active' : ''} ${avHtml ? '' : 'no-av'}" data-csrc="${idx}" title="${escapeHtml(t('ms_tile_chat', { name: s.name }))}">
         ${avHtml || (s.isMain ? '<span class="live-dot"></span>' : '')}
@@ -14619,9 +14911,17 @@ function renderChatSourceSwitcher() {
       </button>`;
     })
     .join('');
-  bar.querySelectorAll('.chat-src-pill').forEach((btn) => {
+  bar.querySelector('[data-all]').onclick = () => {
+    state.allChatsOn = true;
+    renderChatSourceSwitcher();
+  };
+  bar.querySelectorAll('.chat-src-pill[data-csrc]').forEach((btn) => {
     btn.onclick = () => {
       const s = sources[Number(btn.dataset.csrc)];
+      if (state.allChatsOn) {
+        state.allChatsOn = false;
+        renderChatSourceSwitcher();
+      }
       if (s && s.login !== state.chatChannelLogin) {
         connectChatTo(s.login, s.channelId, s.name);
       }
@@ -14799,8 +15099,8 @@ function connectChatTo(login, channelId, displayName) {
 }
 
 // ==================== SYNCHRONIZED VOD & LIVE DVR REPLAY CHAT (XtraPlus Android PR 1.4.19 parity) ====================
-const CHAT_REPLAY_CONTEXT_LOOKBACK_MS = 12_000;
-const CHAT_REPLAY_MAX_CONTEXT_MSGS = 35;
+const CHAT_REPLAY_CONTEXT_LOOKBACK_MS = 45_000;
+const CHAT_REPLAY_MAX_CONTEXT_MSGS = 80;
 const CHAT_REPLAY_MAX_EMITTED_IDS = 300;
 const CHAT_REPLAY_MAX_CURSOR_RETRIES = 1;
 const CHAT_REPLAY_STALL_ADVANCE_MS = 10_000;
@@ -14960,6 +15260,7 @@ function stopChatReplay(keepReadOnly = false) {
   rp.sessionToken = (rp.sessionToken || 0) + 1;
   rp.generation = (rp.generation || 0) + 1;
   rp.active = false;
+  rp.swapUi = false;
   rp.kind = null;
   rp.videoId = '';
   rp.queue = [];
@@ -15039,6 +15340,7 @@ function convertVodCommentToChatMessage(c) {
     is_broadcaster: Boolean(c.is_broadcaster),
     is_historical: true,
     _isVodReplay: true,
+    _off: Number(c.offset_ms) || 0,
     repeat_count: 1,
   };
 }
@@ -15077,7 +15379,7 @@ function loadLocalDvrReplaySlice(rp, targetPosMs, clearUi) {
   }
 }
 
-async function fetchChatReplayPage(rp, { offsetSecs = null, cursor = null, gen }) {
+async function fetchChatReplayPage(rp, { offsetSecs = null, beforeSecs = 0, cursor = null, gen }) {
   if (!rp.active || rp.generation !== gen || !rp.videoId) return null;
   rp.isLoading = true;
   rp.lastProbeWallMs = Date.now();
@@ -15086,7 +15388,10 @@ async function fetchChatReplayPage(rp, { offsetSecs = null, cursor = null, gen }
   try {
     const payload = { videoId: rp.videoId };
     if (cursor) payload.cursor = cursor;
-    else payload.offsetSecs = Math.max(0, Math.floor(offsetSecs || 0));
+    else {
+      payload.offsetSecs = Math.max(0, Math.floor(offsetSecs || 0));
+      payload.beforeSecs = beforeSecs;
+    }
     const page = await invoke('fetch_vod_comments', payload);
     return page;
   } finally {
@@ -15109,7 +15414,7 @@ function scheduleChatReplayRetry(rp, gen, fromCursor, fallbackOffsetMs) {
       loadChatReplayNextPage(rp, gen);
     } else {
       const posNow = getChatReplayPlaybackPosMs();
-      loadChatReplayByOffset(rp, posNow != null ? posNow : fallbackOffsetMs, false, gen);
+      loadChatReplayByOffset(rp, posNow != null ? posNow : fallbackOffsetMs, Boolean(rp.swapUi), gen);
     }
   }, delayMs);
 }
@@ -15122,10 +15427,10 @@ async function loadChatReplayByOffset(rp, targetOffsetMs, includeContext, gen) {
   }
   clearTimeout(rp.retryTimer);
   rp.cursor = null;
-  const queryMs = includeContext ? Math.max(0, targetOffsetMs - CHAT_REPLAY_CONTEXT_LOOKBACK_MS) : Math.max(0, targetOffsetMs);
+  const queryMs = Math.max(0, targetOffsetMs);
   let page = null;
   try {
-    page = await fetchChatReplayPage(rp, { offsetSecs: Math.floor(queryMs / 1000), gen });
+    page = await fetchChatReplayPage(rp, { offsetSecs: Math.floor(queryMs / 1000), beforeSecs: includeContext ? CHAT_REPLAY_CONTEXT_LOOKBACK_MS / 1000 : 0, gen });
   } catch (err) {
     diagLog('CHAT', `[replay:${rp.videoId}] Erreur offset ${Math.floor(queryMs / 1000)}s: ${err}`, 'WARN');
     scheduleChatReplayRetry(rp, gen, false, targetOffsetMs);
@@ -15148,7 +15453,7 @@ async function loadChatReplayByOffset(rp, targetOffsetMs, includeContext, gen) {
     const futureItems = [];
     for (const c of comments) {
       const off = Number(c.offset_ms) || 0;
-      if (off < nowOffsetMs - 30_000) continue;
+      if (off < nowOffsetMs - CHAT_REPLAY_CONTEXT_LOOKBACK_MS - 5_000) continue;
       if (off <= nowOffsetMs) {
         if (markChatReplayEmitted(rp, c.id)) {
           contextBatch.push(convertVodCommentToChatMessage(c));
@@ -15157,8 +15462,26 @@ async function loadChatReplayByOffset(rp, targetOffsetMs, includeContext, gen) {
         futureItems.push(c);
       }
     }
-    if (contextBatch.length) {
-      renderChatMessageBatch(contextBatch.slice(-CHAT_REPLAY_MAX_CONTEXT_MSGS), { isRerender: false });
+    let fresh = contextBatch.slice(-CHAT_REPLAY_MAX_CONTEXT_MSGS);
+    if (rp.swapUi) {
+      // What was said before this moment stays above; only lines from after it leave.
+      rp.swapUi = false;
+      const ids = new Set(contextBatch.map((m) => m.id));
+      const before = state.chatRecentMsgs.filter((m) => m._isVodReplay && m._off <= nowOffsetMs && !ids.has(m.id));
+      const all = [...before, ...fresh].sort((a, b) => a._off - b._off).slice(-150);
+      all.forEach((m) => markChatReplayEmitted(rp, m.id));
+      clearChatReplayUiMessages();
+      fresh = all;
+    }
+    if (fresh.length) {
+      renderChatMessageBatch(fresh, { isRerender: false });
+      const gapAt = fresh.findIndex((m, i) => i && m._off - fresh[i - 1]._off > 30_000 && !fresh.slice(i + 1).some((x, k) => x._off - fresh[i + k]._off > 30_000));
+      if (gapAt > 0) {
+        const line = document.createElement('div');
+        line.className = 'sy-gap';
+        line.textContent = fmtDurationSecs(Math.floor(fresh[gapAt]._off / 1000));
+        $('chatMessages')?.querySelector(`.chat-row[data-msgid="${CSS.escape(fresh[gapAt].id)}"]`)?.before(line);
+      }
     }
     appendChatReplayDeduped(rp, futureItems);
     if (!rp.queue.length && comments.length && rp.hasMorePages) {
@@ -15228,7 +15551,9 @@ function resetAndLoadChatReplay(rp, targetPosMs, clearUi = true) {
   if (clearUi) {
     rp.emittedIdOrder = [];
     rp.emittedIdSet = new Set();
-    clearChatReplayUiMessages();
+    // The lines on screen stay until those of the new moment have arrived.
+    state.chatQueue = [];
+    rp.swapUi = true;
   }
   loadChatReplayByOffset(rp, targetPosMs, true, gen);
 }
@@ -15511,7 +15836,7 @@ function showChatRestrictionCard(kind, customText = '') {
   $('btnCloseRcCard').onclick = () => card.classList.add('hidden');
   $('btnRcSub')?.addEventListener('click', () => {
     if (chLogin) {
-      invoke('open_external_url', { url: `https://www.twitch.tv/subs/${encodeURIComponent(chLogin)}` }).catch(() => {});
+      invoke('open_external_url', { url: `https://kick.com/${encodeURIComponent(chLogin)}` }).catch(() => {});
     }
   });
   $('btnRcFollow')?.addEventListener('click', async () => {
@@ -16767,7 +17092,7 @@ function renderChannelPointsPopover() {
     const loc = localizeCpReward(r);
     const disabled = state.cpRedeeming || r.is_paused || !r.is_in_stock || bal === null || bal < r.cost;
     return `<button type="button" class="cp-reward-card" data-ridx="${idx}" ${disabled ? 'disabled' : ''} title="${escapeHtml(loc.prompt || loc.title)}">
-      <div class="cp-reward-tile" style="background:${escapeHtml(r.background_color || '#9146ff')}">
+      <div class="cp-reward-tile" style="background:${escapeHtml(r.background_color || '#1fa33f')}">
         ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" loading="lazy" alt="" />` : Icons.channelPoints(26)}
         <span class="cp-reward-cost">${smallPtsIcon}<span>${fmtCompact(r.cost)}</span></span>
       </div>
@@ -17128,7 +17453,7 @@ function renderWatchDropsBadge() {
         } (${pct}%)`
       : hasMinutes
         ? `${target.title} (${target.campaign_name}) — ${target.current_minutes}/${target.required_minutes} min (${pct}%)`
-        : `${target.title} (${target.campaign_name || target.game_name || 'Twitch'})`;
+        : `${target.title} (${target.campaign_name || target.game_name || 'Kick'})`;
   badge.classList.remove('hidden');
   badge.onclick = (e) => {
     e.stopPropagation();
@@ -17201,7 +17526,7 @@ function renderDropsPopoverInto(pop) {
     const isComplete = isDropReadyToComplete(d) && (!isBadgeEvent || multiDay || d.drop_instance_id);
     const needsLink = isComplete && d.is_account_connected === false;
     const isReadyClaimable = isComplete && !needsLink;
-    const linkUrl = d.account_link_url || d.details_url || 'https://www.twitch.tv/drops/inventory';
+    const linkUrl = d.account_link_url || d.details_url || 'https://kick.com/drops';
     const kindPill = kind === 'badge'
       ? '<span class="drop-badge-tag">BADGE</span>'
       : kind === 'event'
@@ -17235,8 +17560,8 @@ function renderDropsPopoverInto(pop) {
     } else if (isBadgeEvent && !hasProgressBar) {
       metaLeft = escapeHtml(
         d.required_minutes > 0
-          ? t('drops_watch_min_campaign', { min: d.required_minutes, name: d.campaign_name || 'Twitch' })
-          : (d.campaign_name || 'Twitch')
+          ? t('drops_watch_min_campaign', { min: d.required_minutes, name: d.campaign_name || 'Kick' })
+          : (d.campaign_name || 'Kick')
       );
       metaRight = d.details_url
         ? `<button type="button" class="btn secondary small btn-link-drop" data-url="${escapeHtml(d.details_url)}" style="height:22px;padding:0 8px;font-size:10.5px">${escapeHtml(t('drops_campaign_btn'))} ${Icons.externalLink(10)}</button>`
@@ -17292,7 +17617,7 @@ function renderDropsPopoverInto(pop) {
   pop.querySelector('.btn-close-drops-pop').onclick = () => pop.classList.add('hidden');
   pop.querySelector('.btn-refresh-drops-pop').onclick = (e) => { e.stopPropagation(); refreshGlobalDrops(state.chatChannelLogin || ''); };
   pop.querySelector('.btn-open-drops-inv').onclick = () => {
-    invoke('open_external_url', { url: 'https://www.twitch.tv/drops/inventory' }).catch(() => {});
+    invoke('open_external_url', { url: 'https://kick.com/drops' }).catch(() => {});
   };
   pop.querySelectorAll('[data-dtab]').forEach((b) => {
     b.onclick = (e) => {
@@ -17769,7 +18094,7 @@ function renderViewerCard(info, m, expandedBadges) {
   const badges = [];
   if (Array.isArray(m.badge_pairs)) {
     for (const [setId, ver] of m.badge_pairs) {
-      const asset = state.chatBadges[`${setId}/${ver}`];
+      const asset = chatBadgeAsset(setId, ver);
       if (asset?.image_url && !seenImg.has(asset.image_url)) {
         seenImg.add(asset.image_url);
         badges.push({ title: asset.title || setId, image_url: asset.image_url });
@@ -19337,8 +19662,8 @@ function renderReplySnippetWithEmotes(parentId, rawBody, maxChars = 80) {
     if (tw && tw.end >= i && tw.end < limit) {
       flushBuf();
       const code = chars.slice(i, tw.end + 1).join('');
-      const url = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(tw.id)}/default/dark/1.0`;
-      html += `<img class="chat-reply-emote" src="${url}" alt="${escapeHtml(code)}" title="${escapeHtml(code)} (Twitch)" loading="lazy" />`;
+      const url = `https://files.kick.com/emotes/${encodeURIComponent(tw.id)}/fullsize`;
+      html += `<img class="chat-reply-emote" src="${url}" alt="${escapeHtml(code)}" title="${escapeHtml(code)} (Kick)" loading="lazy" />`;
       i = tw.end + 1;
     } else {
       buf += chars[i];
@@ -19433,8 +19758,8 @@ function renderMessageTextWithEmotes(msg) {
     if (tw && tw.end >= i) {
       flushBuf();
       const code = chars.slice(i, tw.end + 1).join('');
-      const url = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(tw.id)}/default/dark/2.0`;
-      const hdUrl = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(tw.id)}/default/dark/3.0`;
+      const url = `https://files.kick.com/emotes/${encodeURIComponent(tw.id)}/fullsize`;
+      const hdUrl = `https://files.kick.com/emotes/${encodeURIComponent(tw.id)}/fullsize`;
       const known = state.thirdPartyEmotes[code];
       const scope = known?.provider === 'Twitch' ? (known.scope || '') : '';
       const author = known?.provider === 'Twitch' ? (known.author || '') : '';
@@ -19906,7 +20231,7 @@ function renderChatMessageBatch(batch, opts = {}) {
           const bHtml = (m.badge_pairs || [])
             .map(([sid, ver]) => {
               if (cc.hide_clutter_badges && !coreBadges.has(sid)) return '';
-              const asset = state.chatBadges[`${sid}/${ver}`];
+              const asset = chatBadgeAsset(sid, ver);
               if (!asset?.image_url) return '';
               const tipTxt = formatChatBadgeTooltip(sid, ver, asset.title, m.sub_months);
               return `<img class="chat-badge-img" src="${escapeHtml(asset.image_url)}" alt="${escapeHtml(asset.title || sid)}" data-badge-tip="${escapeHtml(tipTxt)}" loading="lazy" />`;
@@ -20018,7 +20343,7 @@ function renderChatMessageBatch(batch, opts = {}) {
       if (Array.isArray(m.badge_pairs) && m.badge_pairs.length) {
         for (const [setId, ver] of m.badge_pairs) {
           if (cc.hide_clutter_badges && !coreBadges.has(setId)) continue;
-          const asset = state.chatBadges[`${setId}/${ver}`];
+          const asset = chatBadgeAsset(setId, ver);
           if (asset?.image_url) {
             const tipTxt = formatChatBadgeTooltip(setId, ver, asset.title, m.sub_months);
             badgesHtml += `<img class="chat-badge-img" src="${escapeHtml(asset.image_url)}" alt="${escapeHtml(asset.title || setId)}" data-badge-tip="${escapeHtml(tipTxt)}" loading="lazy" />`;
@@ -20590,7 +20915,7 @@ function renderChatIdentityPopover() {
   }
 
   const info = state.chatIdentity || {};
-  const chName = info.channel_display_name || state.activeStream?.channel_name || state.chatChannelLogin || 'Twitch';
+  const chName = info.channel_display_name || state.activeStream?.channel_name || state.chatChannelLogin || 'Kick';
   const curColor = (info.chat_color || '#9146FF').toUpperCase();
   const displayName = info.display_name || acc.display_name || acc.login || '';
   const selGlobal = info.selected_global_badge || null;
@@ -21856,7 +22181,7 @@ function renderEmotePicker(filter = '') {
     { id: '7tv', prov: '7TV', title: '7TV Global' },
     { id: 'bttv', prov: 'BTTV', title: 'BetterTTV Global' },
     { id: 'ffz', prov: 'FFZ', title: 'FrankerFaceZ Global' },
-    { id: 'twitch', prov: 'Twitch', title: 'Twitch Global' },
+    { id: 'twitch', prov: 'Twitch', title: 'Kick' },
   ];
   for (const gp of globalProviders) {
     if (!isEmoteProviderEnabled(gp.prov)) continue;
@@ -22474,8 +22799,6 @@ function buildSettingsSearchIndex() {
     { key: 'ch_hover_pause', cat: 'chat', sub: 'behavior', title: t('cs_hover_pause'), desc: t('cs_hover_pause_sub'), crumb: crumb('chat', 'set_sub_chat_behavior') },
     { key: 'ch_resume_copy', cat: 'chat', sub: 'behavior', title: t('set_ch_resume_copy'), desc: t('set_ch_resume_copy_desc'), crumb: crumb('chat', 'set_sub_chat_behavior') },
     { key: 'ch_slow', cat: 'chat', sub: 'behavior', title: t('cs_slow'), desc: t('cs_slow_sub'), crumb: crumb('chat', 'set_sub_chat_behavior') },
-    { key: 'ch_bonus', cat: 'chat', sub: 'behavior', title: t('set_ch_bonus'), desc: t('set_ch_bonus_desc'), crumb: crumb('chat', 'set_sub_chat_behavior') },
-    { key: 'ch_auto_drops', cat: 'chat', sub: 'behavior', title: t('set_ch_auto_drops'), desc: t('set_ch_auto_drops_desc'), crumb: crumb('chat', 'set_sub_chat_behavior') },
     { key: 'ch_pinned', cat: 'chat', sub: 'behavior', title: t('set_ch_pinned'), desc: t('set_ch_pinned_desc'), crumb: crumb('chat', 'set_sub_chat_behavior') },
     { key: 'ch_polls', cat: 'chat', sub: 'behavior', title: t('set_ch_polls'), desc: t('set_ch_polls_desc'), crumb: crumb('chat', 'set_sub_chat_behavior') },
     { key: 'ch_hype_train', cat: 'chat', sub: 'behavior', title: t('set_ch_hype_train'), desc: t('set_ch_hype_train_desc'), crumb: crumb('chat', 'set_sub_chat_behavior') },
@@ -22495,9 +22818,6 @@ function buildSettingsSearchIndex() {
     { key: '', cat: 'accounts', sub: '', title: t('set_cat_accounts'), desc: t('set_acc_sec_active'), crumb: crumb('accounts') },
     { key: 'sys_tray', cat: 'system', sub: '', title: t('set_sys_tray'), desc: t('set_sys_tray_desc'), crumb: crumb('system') },
     { key: 'sys_startup', cat: 'system', sub: '', title: t('set_sys_startup'), desc: t('set_sys_startup_desc'), crumb: crumb('system') },
-    { key: 'sys_update', cat: 'system', sub: '', title: t('set_sys_auto_update'), desc: t('set_sys_auto_update_desc'), crumb: crumb('system') },
-    { key: 'sys_silent_update', cat: 'system', sub: '', title: t('set_sys_silent_update'), desc: t('set_sys_silent_update_desc'), crumb: crumb('system') },
-    { key: 'sys_bg_update', cat: 'system', sub: '', title: t('set_sys_bg_update'), desc: t('set_sys_bg_update_desc'), crumb: crumb('system') },
     { key: 'sys_logs', cat: 'system', sub: '', title: t('set_sys_logs'), desc: t('set_sys_logs_desc'), crumb: crumb('system') },
     { key: 'sys_watch_stats', cat: 'system', sub: '', title: t('set_sys_watch_stats'), desc: t('set_sys_watch_stats_desc'), crumb: crumb('system') },
     { key: 'sys_backup', cat: 'system', sub: '', title: t('set_sys_backup'), desc: t('set_sys_backup_desc'), crumb: crumb('system') },
@@ -22596,7 +22916,7 @@ function renderSettingsPane() {
   if (state.settingsCat === 'general') {
     const sub = state.settingsSub.general || 'appearance';
     const accents = Object.entries(ACCENT_PRESETS);
-    const customHex = c.ui.custom_accent_hex || '#9146ff';
+    const customHex = c.ui.custom_accent_hex || '#1fa33f';
     const curAppLang = c.ui.language || 'auto';
     let bodyHtml = '';
     if (sub === 'appearance') {
@@ -24558,7 +24878,7 @@ function renderSettingsPane() {
         ${settingRow(Icons.chart(15), 'tone-green', escapeHtml(t('set_sys_watch_stats')), escapeHtml(t('set_sys_watch_stats_desc')), `<button id="toggleWatchStats" class="switch ${watchStatsOn ? 'on' : ''}"></button>`, 'sys_watch_stats')}
         ${settingRow(Icons.hardDrive(15), 'tone-purple', escapeHtml(t('set_sys_storage')), escapeHtml(state.isPortable ? t('set_sys_portable') : t('set_sys_installed')), `<span style="font-size:12px;color:var(--muted)">${escapeHtml(state.dataDir)}</span>`)}
         ${settingRow(Icons.server(15), 'tone-green', escapeHtml(t('set_sys_proxy')), escapeHtml(t('set_sys_proxy_desc')), `<span class="status-chip ok" style="font-family:ui-monospace,monospace">127.0.0.1:${state.proxyPort}</span>`)}
-        ${settingRow(Icons.info(15), '', escapeHtml(t('set_sys_ver')), 'XtraPlus Desktop — AGPLv3', `<span class="proxy-chip">v${escapeHtml(state.version)}</span>`)}
+        ${settingRow(Icons.info(15), '', escapeHtml(t('set_sys_ver')), 'Streamlign, based on XtraPlus Desktop (AGPLv3)', `<span class="proxy-chip">v${escapeHtml(state.version)}</span>`)}
       </div>
 
       <div class="settings-group">
@@ -24832,8 +25152,8 @@ const DEFAULT_DISCORD_RPC_CFG = {
   button1_label: 'Watch on Twitch',
   button1_url: '{url}',
   show_button2: true,
-  button2_label: 'XtraPlus Desktop',
-  button2_url: 'https://github.com/razeNFR/XtraPlus-Desktop',
+  button2_label: '',
+  button2_url: '',
 };
 
 const DISCORD_TEMPLATE_TOKENS = ['{streamer}', '{title}', '{game}', '{viewers}', '{mode}', '{quality}', '{url}'];
@@ -24886,7 +25206,7 @@ function getDiscordLiveContext(useSampleFallback = false) {
   if (state.msActive && Array.isArray(state.msTiles) && state.msTiles.length > 0) {
     const focused = state.msTiles[state.msAudioIndex] || state.msTiles[state.msFocusIndex] || state.msTiles[0];
     const names = state.msTiles.map((x) => x.name || x.login).filter(Boolean);
-    const focusName = focused?.name || focused?.login || names[0] || 'Twitch';
+    const focusName = focused?.name || focused?.login || names[0] || 'Kick';
     const focusLogin = (focused?.login || state.activeStream?.channel_login || '').toLowerCase();
     const isPaused = Boolean(focused?.paused || focused?.videoEl?.paused);
     const modeLabel = isPaused
@@ -24902,13 +25222,13 @@ function getDiscordLiveContext(useSampleFallback = false) {
       streamer: focusName,
       login: focusLogin,
       title: names.slice(0, 4).join(', '),
-      game: state.activeStream?.game_name || 'Twitch',
+      game: state.activeStream?.game_name || 'Kick',
       viewers: state.activeStream?.viewer_count ? fmtCompact(state.activeStream.viewer_count) : '',
       mode: modeLabel,
       quality: curQual,
-      url: focusLogin ? `https://twitch.tv/${focusLogin}` : 'https://www.twitch.tv',
+      url: focusLogin ? `https://kick.com/${focusLogin}` : 'https://kick.com',
       avatarUrl: focused?.avatarUrl || state.activeStream?.avatar_url || '',
-      thumbnailUrl: focusLogin ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${focusLogin}-440x248.jpg` : '',
+      thumbnailUrl: focusLogin ? `http://127.0.0.1:${state.proxyPort}/thumb/${focusLogin}` : '',
       gameBoxUrl: '',
       startTimestamp: !isPaused ? state._drpcWatchStartSec : null,
       endTimestamp: null,
@@ -24929,7 +25249,7 @@ function getDiscordLiveContext(useSampleFallback = false) {
   if (s && !state.isChannelOffline) {
     const cfg = getDiscordRpcConfig();
     const login = (s.channel_login || '').toLowerCase();
-    const name = s.channel_name || s.channel_login || 'Twitch';
+    const name = s.channel_name || s.channel_login || 'Kick';
     // Ignore transient `video.paused` fired while switching channels / reloading Live<->DVR!
     const justOpened = Boolean(state._drpcOpenedAtMs && Date.now() - state._drpcOpenedAtMs < 3500);
     const isPaused = Boolean(video?.paused && !justOpened);
@@ -24988,14 +25308,14 @@ function getDiscordLiveContext(useSampleFallback = false) {
     }
 
     const vodId = state.isVod && s.stream_id ? String(s.stream_id).replace(/^v/i, '') : '';
-    const streamUrl = vodId ? `https://www.twitch.tv/videos/${vodId}` : login ? `https://www.twitch.tv/${login}` : 'https://www.twitch.tv';
+    const streamUrl = vodId ? `https://kick.com/${login}/videos/${vodId}` : login ? `https://kick.com/${login}` : 'https://kick.com';
     const thumbUrl = s.thumbnail_url
       ? String(s.thumbnail_url).replace('{width}', '440').replace('{height}', '248')
       : login
-        ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-440x248.jpg`
+        ? `http://127.0.0.1:${state.proxyPort}/thumb/${login}`
         : '';
     const gameBoxUrl = s.game_name
-      ? `https://static-cdn.jtvnw.net/ttv-boxart/${encodeURIComponent(s.game_name)}-285x380.jpg`
+      ? `http://127.0.0.1:${state.proxyPort}/art/${encodeURIComponent(s.game_name)}`
       : '';
 
     return {
@@ -25035,7 +25355,7 @@ function getDiscordLiveContext(useSampleFallback = false) {
       viewers: '12.4K',
       mode: t('drpc_mode_live'),
       quality: '1080p60',
-      url: 'https://www.twitch.tv/streamer',
+      url: 'https://kick.com/streamer',
       avatarUrl: '',
       thumbnailUrl: '',
       gameBoxUrl: '',
@@ -25185,7 +25505,7 @@ function updateDiscordPreviewCardDom() {
       ? act.details
       : act?.status_display_type === 1 && act?.state
         ? act.state
-        : 'XtraPlus Desktop';
+        : 'Streamlign';
   const hdr = `${t(verbKey)} ${hdrTarget}`;
 
   let timeStr = '';
@@ -25220,7 +25540,7 @@ function updateDiscordPreviewCardDom() {
         <div class="drpc-card-badge">${Icons.socialTwitch(12)}</div>
       </div>
       <div class="drpc-card-meta">
-        <div class="drpc-card-details">${escapeHtml(act?.details || 'XtraPlus Desktop')}</div>
+        <div class="drpc-card-details">${escapeHtml(act?.details || 'Streamlign')}</div>
         ${act?.state ? `<div class="drpc-card-state">${escapeHtml(act.state)}</div>` : ''}
         ${act?.large_text ? `<div class="drpc-card-large-text">${escapeHtml(act.large_text)}</div>` : ''}
         ${timeStr ? `<div class="drpc-card-time">${escapeHtml(timeStr)}</div>` : ''}
@@ -25493,10 +25813,10 @@ async function renderAboutSettingsPane(pane) {
       <div class="about-hero-card">
         <div class="about-hero-top">
           <div class="about-brand-wrap">
-            <img class="about-emblem-img" src="icon.png" alt="XtraPlus" />
+            <img class="about-emblem-img" src="icon.png" alt="Streamlign" />
             <div>
               <div class="about-brand-title">
-                <span>XtraPlus Desktop</span>
+                <span>Streamlign</span>
                 <span class="about-ver-pill">v${escapeHtml(info?.app_version || ver)}</span>
               </div>
               <div class="about-brand-sub">${escapeHtml(t('about_subtitle'))}</div>
@@ -25605,7 +25925,7 @@ async function renderAboutSettingsPane(pane) {
     $('btnAboutCopySys')?.addEventListener('click', async () => {
       const s = state.lastTelemSample;
       const lines = [
-        `XtraPlus Desktop v${info?.app_version || ver} (${modeLbl}, ${(info?.arch || 'x86_64').toUpperCase()})`,
+        `Streamlign v${info?.app_version || ver} (${modeLbl}, ${(info?.arch || 'x86_64').toUpperCase()})`,
         `OS : ${info?.os_name || 'Windows'}`,
         `CPU : ${info?.cpu_name || '—'}${coresTxt ? ` (${coresTxt})` : ''}`,
         `GPU : ${info?.gpu_name || '—'}${gpuVramTxt}`,
@@ -25743,7 +26063,6 @@ function getStatsNavItems() {
   return [
     { id: 'overview', label: t('st_overview'), sub: t('st_overview_sub'), icon: () => Icons.chart(15) },
     { id: 'streamers', label: t('st_streamers'), sub: t('st_streamers_sub'), icon: () => Icons.tv(15) },
-    { id: 'adblock', label: t('st_adblock'), sub: t('st_adblock_sub'), icon: () => Icons.shield(15) },
     { id: 'habits', label: t('st_tab_habits_hist'), sub: t('st_tab_habits_hist_sub'), icon: () => Icons.flame(15) },
   ];
 }
@@ -26461,7 +26780,7 @@ function renderStatsContent() {
     const allCats = d.categories || [];
     const topCategories = allCats.slice(0, 5);
     const totalCatMs = Math.max(1, allCats.reduce((acc, c) => acc + (Number(c.watch_ms) || 0), 0));
-    const donutPalette = ['#9146ff', '#06b6d4', '#22c55e', '#f59e0b', '#ec4899', '#64748b'];
+    const donutPalette = ['#1fa33f', '#06b6d4', '#22c55e', '#f59e0b', '#ec4899', '#64748b'];
     const top5CatSum = topCategories.reduce((acc, c) => acc + (Number(c.watch_ms) || 0), 0);
     const otherCatMs = Math.max(0, totalCatMs - top5CatSum);
     const donutEntries = topCategories.map((c, idx) => ({
@@ -26516,14 +26835,6 @@ function renderStatsContent() {
           <div class="tg-kpi-sub">${pStats.avgPerDayMs > 0 ? escapeHtml(t('st_avg_per_day', { val: fmtDurationMs(pStats.avgPerDayMs) })) : escapeHtml(t('st_sub_watch'))}</div>
         </div>
 
-        <div class="tg-kpi-card" style="--kpi-glow:#22c55e">
-          <div class="tg-kpi-top">
-            <span class="tg-kpi-label">${escapeHtml(t('st_kpi_ads_blocked'))}</span>
-            <span class="tg-kpi-badge">${Icons.shield(14)}</span>
-          </div>
-          <div class="tg-kpi-value">${escapeHtml(t('st_sub_ads_val', { n: pStats.adPubs }))}</div>
-          <div class="tg-kpi-sub">${escapeHtml(t('st_sub_ads_breaks', { n: pStats.adBreaksCount, dur: fmtDurationMs(pStats.adSavedMs) }))}</div>
-        </div>
 
         <div class="tg-kpi-card" style="--kpi-glow:#f43f5e">
           <div class="tg-kpi-top">
@@ -26567,14 +26878,6 @@ function renderStatsContent() {
             <div class="tg-highlight-lbl">${escapeHtml(t('st_hab_longest'))}</div>
             <div class="tg-highlight-val">${longest ? fmtDurationMs(longest.duration_ms) : '—'}</div>
             <div class="tg-highlight-sub">${longest ? escapeHtml(longest.channel_login) : escapeHtml(t('st_sub_no_data'))}</div>
-          </div>
-        </div>
-        <div class="tg-highlight-item">
-          <span class="tg-highlight-ico" style="--hl-tone:#22c55e">${Icons.gift(16)}</span>
-          <div class="tg-highlight-body">
-            <div class="tg-highlight-lbl">${escapeHtml(t('st_hl_chests'))}</div>
-            <div class="tg-highlight-val">${chestsClaimed}</div>
-            <div class="tg-highlight-sub">${pointsClaimed > 0 ? `+${pointsClaimed.toLocaleString()} pts` : escapeHtml(t('st_hl_chests_sub'))}</div>
           </div>
         </div>
       </div>
@@ -27275,7 +27578,7 @@ function drawSmoothStatsChart(d) {
     const plotH = h - padT - padB;
     const maxVal = Math.max(...rawVals, metric === 'time' ? 600000 : 1024 * 1024);
 
-    const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9146ff';
+    const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1fa33f';
     const accentRgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || '145, 70, 255';
     const step = Math.max(1, Math.ceil(labels.length / 12));
     const pts = rawVals.map((val, i) => ({
@@ -28530,6 +28833,10 @@ async function onSecondTick() {
 function bindTauriEvents() {
   const handleIncomingChatEvent = (payload) => {
     if (!payload) return;
+    if (payload.from) {
+      allChats?.on(payload);
+      return;
+    }
     if (state.chatReplay?.active) return;
     if (payload.kind === 'Connected') {
       state.chatConnected = true;
@@ -29208,6 +29515,8 @@ function initResponsiveLayoutObservers() {
 }
 
 function bindEvents() {
+  bindCategorySearch();
+  bindFollowByName();
   $('btnToggleSidebar').onclick = async () => {
     const sb = $('sidebar');
     const narrow = window.innerWidth > 0 && window.innerWidth < SIDEBAR_AUTO_COLLAPSE_WIDTH;
@@ -29297,11 +29606,11 @@ function bindEvents() {
               ${ch.is_live ? `<span class="avatar-live-tag">${escapeHtml(t('live_badge'))}</span>` : ''}
             </div>
             <div class="channel-result-info">
-              <div class="channel-result-name">${escapeHtml(ch.channel_name || ch.channel_login)}</div>
+              <div class="channel-result-name">${escapeHtml(ch.channel_name || ch.channel_login)}${ch.is_verified ? Icons.verifiedBadge(14) : ''}</div>
               <div class="channel-result-status ${ch.is_live ? 'live' : ''}">${
                 ch.is_live
                   ? `${escapeHtml(t('live_now'))} · ${escapeHtml(t('unit_viewers', { n: fmtCompact(ch.viewer_count) }))}${ch.game_name ? ' · ' + escapeHtml(ch.game_name) : ''}`
-                  : escapeHtml(t('search_ch_offline_sub'))
+                  : escapeHtml(ch.followers ? T('{n} followers', { n: fmtCompact(ch.followers) }) : t('search_ch_offline_sub'))
               }</div>
             </div>
           </div>`
@@ -29376,7 +29685,7 @@ function bindEvents() {
       const grid = sec.querySelector('.stream-grid');
       grid.innerHTML = items
         .map(
-          (v, idx) => `<article class="stream-card" data-vidx="${idx}">
+          (v, idx) => `<article class="stream-card" data-vidx="${idx}" data-tv="${escapeHtml(String(v.id))}" data-tl="${escapeHtml(v.channel_login || '')}">
             <div class="thumb-wrap">
               <img class="thumb-img" src="${escapeHtml(v.thumbnail_url || '')}" loading="lazy" alt="" />
               <div class="thumb-badge-tl"><span class="badge-dark">VOD</span></div>
@@ -29598,7 +29907,7 @@ function bindEvents() {
       };
     } else if (entry.type === 'search') {
       const query = String(entry.query || '').trim();
-      if (!query || query.includes('twitch.tv/')) return;
+      if (!query || query.includes('kick.com/')) return;
       norm = { type: 'search', query };
     }
     if (!norm) return;
@@ -29753,10 +30062,10 @@ function bindEvents() {
         searchAcEntries.push({ type: 'channel', login: it.login, name: it.display_name, avatar: it.avatar_url });
         const subParts = it.is_live
           ? [it.game_name || (!it.stream_title ? t('live_now') : ''), it.stream_title || ''].filter(Boolean)
-          : [t('search_ac_ch')];
+          : [t('search_ac_ch'), it.followers ? T('{n} followers', { n: fmtCompact(it.followers) }) : ''].filter(Boolean);
         const subText = subParts.join(' · ');
         const liveRight = it.is_live
-          ? `<div class="search-ac-live-right"><span class="search-ac-live-dot"></span><span>${fmtCompact(it.viewer_count || 0)}</span></div>`
+          ? `<div class="search-ac-live-right"><span class="search-ac-live-dot"></span><span>${it.viewer_count ? fmtCompact(it.viewer_count) : escapeHtml(t('live_badge'))}</span></div>`
           : '';
         html += `<div class="search-ac-item" data-ac-idx="${idx}">
           ${it.avatar_url ? `<img class="search-ac-avatar" src="${escapeHtml(it.avatar_url)}" alt="" />` : '<div class="search-ac-avatar"></div>'}
@@ -29775,7 +30084,7 @@ function bindEvents() {
     searchAcEntries.push({ type: 'search', query: q });
     html += `<div class="search-ac-action" data-ac-idx="${searchIdx}">${Icons.search(15)}<span>${escapeHtml(q)}</span></div>`;
 
-    if (/^[a-zA-Z0-9_]{2,25}$/.test(q)) {
+    if (/^[\w-]{2,40}$/.test(q) && !(items || []).some((x) => x.login === q.toLowerCase())) {
       const gotoIdx = searchAcEntries.length;
       searchAcEntries.push({ type: 'goto', login: q.toLowerCase() });
       html += `<div class="search-ac-action" data-ac-idx="${gotoIdx}"><span>${escapeHtml(t('search_ac_goto'))} <strong>${escapeHtml(q)}</strong></span></div>`;
@@ -29840,7 +30149,7 @@ function bindEvents() {
       renderSearchHistoryAc();
       return;
     }
-    if (q.includes('twitch.tv/')) {
+    if (q.includes('kick.com/')) {
       closeSearchAc();
       return;
     }
@@ -29887,13 +30196,14 @@ function bindEvents() {
     closeSearchAc();
     $('searchInput')?.blur();
     if (!q) return;
-    if (q.includes('twitch.tv/')) {
-      const mVod = q.match(/twitch\.tv\/videos\/(\d+)/i);
+    if (q.includes('kick.com/')) {
+      const mVod = q.match(/kick\.com\/([\w-]+)\/videos\/([0-9a-f-]{36})/i);
       if (mVod) {
-        openVod({ id: mVod[1], title: `VOD #${mVod[1]}`, channel_login: 'vod', length_seconds: 0 });
+        const page = await invoke('fetch_channel_videos_page', { login: mVod[1] }).catch(() => null);
+        openVod(page?.videos?.find((v) => v.id === mVod[2]) || { id: `https://kick.com/${mVod[1]}/videos/${mVod[2]}`, title: mVod[1], channel_login: mVod[1].toLowerCase(), length_seconds: 0 });
         return;
       }
-      const mCh = q.match(/twitch\.tv\/([a-zA-Z0-9_]+)/i);
+      const mCh = q.match(/kick\.com\/([a-zA-Z0-9_-]+)/i);
       if (mCh) {
         recordSearchHistory({ type: 'channel', login: mCh[1], name: mCh[1] });
         openByLogin(mCh[1], mCh[1]);
@@ -30710,6 +31020,9 @@ function bindEvents() {
     };
   }
   $('btnWatchMulti').onclick = () => openMsPickerModal(null);
+  $('btnWatchShared').innerHTML = `${Icons.users ? Icons.users(14) : Icons.grid(14)}<span class="cag-lbl">${T('Watch together')}</span>`;
+  $('btnWatchShared').classList.toggle('hidden', IS_POPOUT_ONLY);
+  $('btnWatchShared').onclick = () => toggleWatchShared();
   if ($('btnWatchPipOverlay')) $('btnWatchPipOverlay').onclick = () => openPipOverlayPicker();
   if ($('btnWatchPopout')) {
     $('btnWatchPopout').onclick = async () => {
@@ -30981,8 +31294,8 @@ function bindEvents() {
     if (!pipWin || !pipWin.document) return false;
 
     const s = state.activeStream;
-    const chName = s.channel_name || s.channel_login || 'XtraPlus';
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9146ff';
+    const chName = s.channel_name || s.channel_login || 'Streamlign';
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1fa33f';
     const wheelStep = Math.max(1, Number(state.config?.player?.wheel_volume_step) || 5);
     const liveVideo = $('mainVideo');
     if (!liveVideo) {
@@ -31452,7 +31765,7 @@ function bindEvents() {
     }
 
     const s = state.activeStream;
-    const chName = s.channel_name || s.channel_login || 'XtraPlus';
+    const chName = s.channel_name || s.channel_login || 'Streamlign';
     let pipUrl = state.activeHlsUrl || '';
     if (!pipUrl && !state.isVod) {
       try {
@@ -31469,7 +31782,7 @@ function bindEvents() {
 
     const maxVol = state.config?.player?.audio_boost_200 ? 200 : 100;
     const vol = Math.min(maxVol, safeVolume(state.config.player.volume_percent));
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9146ff';
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1fa33f';
     try {
       // Direct 60fps native HLS PiP (zero WebRTC re-encoding lag; #mainVideo stays playing until PiP paints its 1st frame!)
       stopPipRtcSender();
@@ -32627,7 +32940,9 @@ function bindEvents() {
   $('msLayoutSeg').querySelectorAll('.ms-lay-btn').forEach((b) => {
     b.onclick = () => {
       state.msLayout = b.dataset.layout;
+      try { localStorage.setItem('rafiq_ms_layout', state.msLayout); } catch (_) {}
       syncMsLayoutButtons();
+      renderChatSourceSwitcher();
       animateSmart169Relayout();
     };
   });
@@ -33546,7 +33861,7 @@ function renderHomeDashboardDom() {
             const liveMatch = liveByLoginResume.get((v.channel_login || '').toLowerCase());
             const thumbUrl = resolveVodThumbUrl(v, liveMatch);
             const av = v.avatar_url || liveMatch?.avatar_url || findKnownAvatar(v.channel_login);
-            return `<article class="stream-card vod-card" data-dash-vod="${idx}">
+            return `<article class="stream-card vod-card" data-dash-vod="${idx}" data-tv="${escapeHtml(String(v.id))}" data-tl="${escapeHtml(v.channel_login || '')}">
               <div class="thumb-wrap">
                 ${thumbUrl ? `<img class="thumb-img dash-vod-img" src="${escapeHtml(thumbUrl)}" data-fallback-av="${escapeHtml(av)}" loading="lazy" decoding="async" alt="" />` : blurredAvatarPlaceholderHtml(av)}
                 <button type="button" class="cw-remove-btn" data-dash-cw-rm="${escapeHtml(String(v.id))}" title="${escapeHtml(t('cw_remove_tip'))}">${Icons.x(13)}</button>
@@ -33666,7 +33981,7 @@ function renderHomeDashboardDom() {
             const viewed = getViewedVodProgress(v.id);
             const resumePct = viewed && dur > 0 ? Math.max(2, Math.min(100, (viewed.position_secs / dur) * 100)) : 0;
             const ago = fmtRelativeAgo(v.created_at);
-            return `<article class="stream-card vod-card" data-dash-fvod="${idx}">
+            return `<article class="stream-card vod-card" data-dash-fvod="${idx}" data-tv="${escapeHtml(String(v.id))}" data-tl="${escapeHtml(v.channel_login || '')}">
               <div class="thumb-wrap">
                 ${thumbUrl ? `<img class="thumb-img dash-vod-img" src="${escapeHtml(thumbUrl)}" data-fallback-av="${escapeHtml(av)}" loading="lazy" decoding="async" alt="" />` : blurredAvatarPlaceholderHtml(av)}
                 <div class="thumb-badge-tl"><span class="badge-dark">${viewed ? `${fmtDurationSecs(viewed.position_secs)} / ` : ''}${fmtDurationSecs(dur)}</span></div>
@@ -33825,8 +34140,6 @@ function renderHomeDashboardDom() {
         strip.className = 'dash-stat-strip';
         strip.innerHTML = `
           <div class="dash-stat-card"><span class="dash-stat-lbl">${escapeHtml(t('dash_stat_watch_time'))}</span><span class="dash-stat-val">${fmtDurationMs(watchMs)}</span></div>
-          <div class="dash-stat-card"><span class="dash-stat-lbl">${escapeHtml(t('dash_stat_ads_blocked'))}</span><span class="dash-stat-val">${adsBlocked.toLocaleString()}</span></div>
-          <div class="dash-stat-card"><span class="dash-stat-lbl">${escapeHtml(t('dash_stat_time_saved'))}</span><span class="dash-stat-val">${fmtDurationMs(savedMs)}</span></div>
           <div class="dash-stat-card"><span class="dash-stat-lbl">${escapeHtml(t('dash_stat_top_channel'))}</span><span class="dash-stat-val" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(topS ? (topS.channel_name || topS.channel_login) : '—')}</span></div>`;
         sec.appendChild(strip);
         return sec;
@@ -34578,7 +34891,7 @@ function showStreamContextMenu(e, stream, anchorEl = null) {
        <button type="button" class="stream-ctx-item" data-act="popout">${Icons.externalLink(14)}<span>${escapeHtml(t('popout_open_menu'))}</span></button>
        <button type="button" class="stream-ctx-item" data-act="popout-chat">${Icons.chat(14)}<span>${escapeHtml(t('popout_open_menu'))} + Chat</span></button>
        ${hasWatchTarget ? `<button type="button" class="stream-ctx-item" data-act="pip">${Icons.pipOverlay(14)}<span>${escapeHtml(t('ctx_overlay_active'))}</span></button>` : ''}
-       <button type="button" class="stream-ctx-item" data-act="multi">${Icons.grid(14)}<span>${escapeHtml(hasWatchTarget ? t('ctx_add_multistream') : 'Multi-Stream')}</span></button>
+       <button type="button" class="stream-ctx-item" data-act="multi">${Icons.grid(14)}<span>${escapeHtml(hasWatchTarget ? t('ctx_add_multistream') : T('Multi-view'))}</span></button>
        <div class="stream-ctx-sep"></div>`
     : '';
   const twitchFollowBtn = isLoggedIn
@@ -34805,7 +35118,7 @@ function renderPopoutStagePlaceholder(stream) {
   const el = $('videoPopoutPlaceholder');
   if (!el || !stream) return;
   const av = stream.avatar_url || state.avatarCache?.[(stream.channel_login || '').toLowerCase()] || '';
-  const name = stream.channel_name || stream.channel_login || 'Twitch';
+  const name = stream.channel_name || stream.channel_login || 'Kick';
   el.innerHTML = `
     ${av ? `<img class="video-pip-ph-bg" src="${escapeHtml(av)}" alt="" />` : ''}
     <div class="video-pip-ph-card">
@@ -35965,7 +36278,7 @@ function createStreamTabIframeEntry(session, { background = false } = {}) {
     id: tabId,
     iframe,
     channel_login: session.channel_login || '',
-    channel_name: session.channel_name || session.channel_login || 'Twitch',
+    channel_name: session.channel_name || session.channel_login || 'Kick',
     channel_id: session.channel_id || '',
     avatar_url: session.avatar_url || '',
     game_name: session.game_name || '',
@@ -36156,6 +36469,8 @@ function handleTabActionFromChild(payload = {}) {
     searchByStreamTag(String(payload.tag));
   } else if (act === 'open_settings') {
     openSettingsAt(String(payload.cat || 'accounts'), String(payload.sub || ''));
+  } else if (act === 'watch_together' && Array.isArray(payload.streams)) {
+    watchTogether(payload.streams, payload.at || null);
   } else if (act === 'sync_local_follows') {
     if (Array.isArray(payload.localFollows)) {
       state.localFollows = payload.localFollows;

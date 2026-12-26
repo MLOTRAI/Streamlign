@@ -17,7 +17,7 @@ pub enum AdblockMode {
 
 impl Default for AdblockMode {
     fn default() -> Self {
-        Self::Swap
+        Self::Off
     }
 }
 
@@ -751,7 +751,7 @@ fn default_ui_font() -> String {
 }
 
 fn default_custom_accent_hex() -> String {
-    "#9146ff".to_string()
+    "#1fa33f".to_string()
 }
 
 fn default_ui_radius() -> String {
@@ -769,9 +769,9 @@ fn default_sidebar_sort() -> String {
 impl Default for UiConfig {
     fn default() -> Self {
         Self {
-            language: "auto".to_string(),
+            language: "ar".to_string(),
             theme: AppThemeMode::DarkViolet,
-            accent: AccentColor::Violet,
+            accent: AccentColor::Custom,
             sidebar_collapsed: false,
             grid_columns: 4,
             show_stream_language_badge: true,
@@ -780,7 +780,7 @@ impl Default for UiConfig {
             hidden_categories: Vec::new(),
             hidden_channels: Vec::new(),
             debug_logs_enabled: false,
-            auto_check_updates: true,
+            auto_check_updates: false,
             sidebar_hide_offline: false,
             sidebar_always_expanded: false,
             sidebar_hide_recommended: false,
@@ -1043,7 +1043,7 @@ fn default_discord_large_text() -> String {
 }
 
 fn default_discord_btn1_label() -> String {
-    "Watch on Twitch".to_string()
+    "Watch on Kick".to_string()
 }
 
 fn default_discord_btn1_url() -> String {
@@ -1146,7 +1146,7 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            adblock_mode: AdblockMode::Swap,
+            adblock_mode: AdblockMode::Off,
             buffer: BufferConfig::default(),
             player: PlayerConfig::default(),
             chat: ChatConfig::default(),

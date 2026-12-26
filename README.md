@@ -1,127 +1,63 @@
-# XtraPlus Desktop
+# Streamlign
 
-A fast, lightweight, feature-rich native Windows desktop client for Twitch, built with **Electron (Chromium)** and a native **Rust** backend — inspired by [XtraPlus](https://github.com/razeNFR/XtraPlus) for Android.
+Watch several [Kick](https://kick.com) streams **on one clock**. For Windows and for Google TV / Android TV.
 
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6?logo=windows)](https://github.com/razeNFR/XtraPlus-Desktop/releases)
-[![Release](https://img.shields.io/github/v/release/razeNFR/XtraPlus-Desktop?label=latest%20release&color=9146ff)](https://github.com/razeNFR/XtraPlus-Desktop/releases/latest)
-[![Android & TV](https://img.shields.io/badge/Android%20%26%20TV-XtraPlus-3DDC84?logo=android&logoColor=white)](https://github.com/razeNFR/XtraPlus)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+When friends play together and each of them streams it, Streamlign finds the recordings that ran at the same time and plays them side by side, lined up to the same real moment. Seek in one and all of them follow, chats included.
 
-### XtraPlus Ecosystem
+**[Download](https://github.com/MLOTRAI/Streamlign/releases/latest)** · [العربية](docs/README.ar.md)
 
-| Platform | Repository | Description |
-|---|---|---|
-| 💻 **Windows (PC)** | [**XtraPlus Desktop**](https://github.com/razeNFR/XtraPlus-Desktop) *(current)* | Native Windows client (adblock, 1440p/4K, multi-stream, popout windows, full chat) |
-| 📱📺 **Android Mobile & TV** | [**XtraPlus**](https://github.com/razeNFR/XtraPlus) | Native Android phone, tablet & Android TV client |
+![Categories on Windows](docs/images/windows.png)
+![Categories on Google TV](docs/images/tv.png)
 
----
+## What it does
 
-## Screenshots
+- **Watch together:** up to six recordings or live streams on one true-time clock, straight from Kick, nothing to download first.
+- **Finds shared streams for you:** among the channels you follow, on any channel page, and under the title of a video ("With …", "Same time as …").
+- **Every chat at once:** merged into one list, side by side, under each video, beside it, or at the sides. In recordings the chat is replayed at the right moment and stays when you seek.
+- **Layouts:** grid, one large, one only, and three with chats around the videos.
+- **Search** channels, categories, titles and recordings; browse categories; follow channels without an account.
+- **15 languages:** English, العربية, Deutsch, Español, Français, Galego, Bahasa Indonesia, Italiano, 日本語, Polski, Português (Brasil), Русский, Türkçe, 简体中文, 繁體中文. Right-to-left pages are supported.
 
-### Home & Discovery
-![Home Dashboard](docs/screenshots/home.png)
+| | Windows | Google TV |
+|---|:-:|:-:|
+| Live streams, recordings, chats, layouts, shared streams | ✓ | ✓ |
+| Fine sync by comparing the sound | ✓ (needs [ffmpeg](https://ffmpeg.org)) | by hand |
+| Save a clip of every stream | ✓ (needs ffmpeg) | – |
+| Signing in and writing in chat | ✓ | – |
 
-### Live Player, HUD & Full Twitch Chat
-![Live Player and Chat](docs/screenshots/player-chat.png)
+## Install
 
-### BetterTTV-Style Emote Picker (Twitch, 7TV, BTTV, FFZ & Emoji)
-![Emote Picker](docs/screenshots/emote-picker.png)
+**Windows 10 or 11 (64-bit):** download `Streamlign-Windows-….zip`, extract it to a folder with a short path, and run `Streamlign.exe`. Your settings are kept in the `data` folder beside it; to update, replace everything except `data`. The program is not signed, so Windows may ask before it opens the first time.
 
-### Audio-Only Mode (0% GPU Video Decode)
-![Audio-Only Mode](docs/screenshots/audio-only.png)
+**Google TV / Android TV (Android 8 or newer):** download `Streamlign-TV-….apk` on a computer and install it with `adb install Streamlign-TV-….apk`, or open it on the TV with a file manager after allowing apps from unknown sources. Everything works with the remote: arrows and OK; Back hides the controls and then closes the player.
 
-### Integrated Multi-Stream & Chat Switcher
-![Multi-Stream](docs/screenshots/multistream.png)
+## Build
 
-### Hardware Codecs, Playback & Adblock Settings
-![Settings](docs/screenshots/settings.png)
+Windows needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and [Python 3](https://python.org):
 
----
-
-## Download (Windows)
-
-Grab the ready-to-use Windows installer from the **[Releases](https://github.com/razeNFR/XtraPlus-Desktop/releases/latest)** page:
-
-- **`XtraPlus-Desktop-Setup-0.3.4.exe`** — standard Windows installer (custom install folder, optional Desktop & Start Menu shortcuts, live install progress log).
-- **Built-in auto-updater:** automatically checks GitHub Releases on startup (or manually in **Settings → About**), verifies download integrity (SHA-256), and launches the installer seamlessly while preserving your Twitch account, settings, and local watch statistics.
-
-> [!NOTE]
-> Because this is a community open-source build without a paid Windows code-signing certificate, Windows SmartScreen may show a warning on first launch. Click **More info → Run anyway** (or build directly from source below).
-
----
-
-## Key Features
-
-### Playback & Video Engine
-- **Hardware-Accelerated Decoding:** Native **H.264**, **HEVC (H.265)**, and **AV1** up to **1440p60 / 4K60** via Chromium GPU acceleration, plus automatic NVIDIA DRS G-SYNC Fix profile for stutter-free 60 fps playback.
-- **Built-in Local Rust HLS Proxy & Ad-Blocking:**
-  - **Swap** — Full 1440p/4K HEVC/AV1 support with clean backup stream failover and automatic regional proxy fallback during ad breaks.
-  - **Live VOD** — Plays the live CDN archive with zero server ads when channel VODs are enabled.
-  - Optional custom **HLS Proxy** (Luminous / Nadeko / PerfProd / custom) and **HTTP / SOCKS** network proxy support.
-- **Audio-Only Mode (0% GPU Video Decode):** Native Twitch `audio_only` AAC track with a dedicated frosted Audio stage screen and a compact Spotify-style floating mini-bar when browsing the app.
-- **Live DVR & 160p Hover Previews:** Rewind live broadcasts directly on the timeline with decoded 160p thumbnail previews on hover.
-- **VOD Enhancements:** Subscriber-only VOD playback via CloudFront, automatic DMCA muted-audio segment recovery, playback speed control, and optional Twitch resume sync.
-- **Audio Processing:** Calibrated audio normalization (compressor) and per-streamer saved volume levels.
-
-### Multi-Tasking
-- **Multi-Window Popout (Multi-Monitor):** Open any live stream in its own independent Windows window (via the **New window** button, right-click menu, hover button, or middle-click) with the full XtraPlus player, audio normalization, Swap ad-blocking, Always-on-Top pin, collapsible independent chat, and smooth zero-gap handoff back and forth.
-- **Multi-Stream:** Watch up to 6 live streams simultaneously in flexible layouts (Auto Grid, Focus, Cinema, Side-by-Side, Stacked) with Smart Auto quality, saved channel groups, double-click expand/swap, and instant chat switching.
-- **Overlay PiP & Frameless Windows PiP:** Pin 1–2 draggable/resizable overlay streams directly on top of the main player (double-click to swap), or pop out a frameless Always-On-Top Windows PiP window.
-- **Floating Cinema Mini-Player:** Draggable, corner-snapping mini-player while browsing Home, Categories, or Following.
-
-### Full Twitch Chat & Interactions
-- **Complete Emote Ecosystem:** Native Twitch (Channel, Follower, Unlocked & Global), **7TV**, **BetterTTV**, **FrankerFaceZ**, and classic emojis in a continuous BetterTTV-style emote picker with `Alt+Click` favorites, `:emote` / `Tab` / `@user` autocomplete, and inline emote rendering inside the chat box.
-- **Real-Time Twitch Events (PubSub):** Live **Polls**, **Predictions** (with betting), **Hype Train** (with level sync & completion banner), **Pinned Messages**, **Raids**, **Announcements**, and **Whispers**.
-- **Channel Points & Drops:** Automatic `+50` bonus chest claiming, custom streamer & automatic Twitch reward redemption, and full **Drops** progress tracking & claiming (including multi-day campaigns).
-- **Rich Moderation & Filtering:** Custom keyword filters, user hiding, reply threads, viewer cards, high-contrast username readability mode, and optional chat history loading.
-
-### Interface & Privacy
-- **15 Languages** (English, French, German, Spanish, Italian, Portuguese, Polish, Russian, Turkish, Japanese, Simplified/Traditional Chinese, Arabic, Indonesian, Galician), Dark/Light themes, and custom accent colors.
-- **100% Local & Private:** All settings, accounts, and watch statistics are stored locally in SQLite on your machine — no external telemetry or third-party tracking servers.
-
----
-
-## Build from Source
-
-### Prerequisites
-- **Windows 10 / 11 (x64)**
-- **Node.js 20+** and **npm**
-- **Rust toolchain** (`rustup` / `cargo` stable)
-
-### Steps
-```bash
-git clone https://github.com/razeNFR/XtraPlus-Desktop.git
-cd XtraPlus-Desktop
-
-# 1. Install Electron & build dependencies
+```
 npm install
-
-# 2. Build the native Rust backend (strips local debug paths automatically)
 npm run build:backend
-
-# 3. Run the application in development mode
-npm start
-
-# 4. (Optional) Build the Windows NSIS installer into dist-installer/
-npm run dist:installer
+npm run build:windows
 ```
 
----
+The TV app needs only Python, a JDK (`JAVA_HOME`) and the Android SDK with build-tools and a platform (`ANDROID_HOME`): `npm run build:tv`.
 
-## Architecture
+`npm run check` makes sure that every text exists in every language. To correct a translation, edit `ui/strings.js` or `ui/locales/`.
 
-| Component | Stack | Role |
-|---|---|---|
-| Desktop Shell & UI | Electron 45 (Chromium 156) + Vanilla JS/CSS + `hls.js` | Hardware video decoding, player HUD, chat, Multi-Stream, PiP |
-| Native Backend | Rust (`xtra-backend`) | Local JSON-RPC IPC, SQLite storage, NVIDIA DRS profile |
-| HLS Proxy | Rust (`xtra-hls-proxy`) | Local playlist interception, Swap ad-blocking, Live DVR, Audio-Only, DMCA recovery |
-| Twitch Client | Rust (`xtra-twitch`) | GraphQL, Usher v2, Drops, Channel Points, Polls/Predictions, Hype Train |
-| Chat Engine | Rust (`xtra-chat`) | IRCv3 WebSocket, PubSub events, 7TV / BTTV / FFZ / Twitch emotes & badges |
+| Where | What |
+|---|---|
+| `electron/kick.js`, `electron/kick-sync.js` | everything asked of Kick, and the shared clock; used by both versions |
+| `ui/` | Windows pages; the synced player is shared with the TV |
+| `tv/` | the TV app: a small Android shell and pages made for a remote |
+| `crates/` | local settings and statistics |
 
----
+## Good to know
 
-## License
+This is an **unofficial** program. It is not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice. It collects nothing and has no server of its own; besides Kick it reads emotes from 7TV.
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see the [LICENSE](LICENSE) file for details.
+Most of the translations were made with the help of a machine; corrections are welcome.
 
-Inspired by **Xtra** and **XtraPlus** for Android. Twitch is a trademark of Twitch Interactive, Inc.; this project is an independent open-source client and is not affiliated with Twitch.
+## Licence
+
+[AGPL-3.0](LICENSE). Streamlign is a modified version of [XtraPlus Desktop](https://github.com/razeNFR/XtraPlus-Desktop) by razeNFR; see [NOTICE.md](NOTICE.md) for what was changed.

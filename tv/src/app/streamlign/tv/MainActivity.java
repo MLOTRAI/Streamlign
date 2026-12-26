@@ -1,0 +1,237 @@
+package app.streamlign.tv;
+
+import android.app.Activity;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
+
+/**
+ * One full-screen page kept inside the app. The page may only read from the servers listed in {@link #allowed}:
+ *   https://tv.streamlign.invalid/...      files of the app
+ *   video and pictures of Kick             fetched here, because those servers do not let pages of others read them
+ * Everything else the page wants from Kick it asks for through {@link Bridge#ask}, which works on threads of its own.
+ */
+public class MainActivity extends Activity {
+    private static final String HOME = "tv.streamlign.invalid";
+    /** On the page of one recording only its address is wanted, and that comes long before the end. */
+    private static final Pattern RECORDING = Pattern.compile("/[^/]+/videos/[0-9a-f-]{36}"), ADDRESS = Pattern.compile("/media\\\\?/hls\\\\?/master\\.m3u8");
+    private final ExecutorService workers = Executors.newFixedThreadPool(12);
+    private WebView web;
+    private String agent;
+
+    static boolean allowed(Uri u) {
+        String h = u.getHost();
+        return "https".equals(u.getScheme()) && h != null && (h.equals("kick.com") || h.endsWith(".kick.com") || h.endsWith(".live-video.net") || h.equals("7tv.io"));
+    }
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        open();
+    }
+
+    private void open() {
+        web = new WebView(this);
+        web.setBackgroundColor(0xff0b0d10);
+        WebSettings s = web.getSettings();
+        agent = s.getUserAgentString();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(100);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
+        web.addJavascriptInterface(new Bridge(), "Device");
+        web.setWebViewClient(new Client());
+        setContentView(web);
+        web.requestFocus();
+        fullScreen();
+        web.loadUrl("https://" + HOME + "/index.html");
+    }
+
+    @SuppressWarnings("deprecation")
+    private void fullScreen() {
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has && web != null) fullScreen(); }
+
+    @Override
+    protected void onPause() { super.onPause(); web.evaluateJavascript("window.tvHidden && tvHidden()", null); web.onPause(); }
+
+    @Override
+    protected void onResume() { super.onResume(); web.onResume(); }
+
+    @Override
+    protected void onDestroy() { workers.shutdownNow(); web.destroy(); super.onDestroy(); }
+
+    // keys that a page does not receive by itself
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        String name = null;
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_BACK: name = "Back"; break;
+            case KeyEvent.KEYCODE_MENU: name = "Menu"; break;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: name = "Play"; break;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: name = "Rewind"; break;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: name = "Forward"; break;
+        }
+        if (name == null) return super.dispatchKeyEvent(e);
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            web.evaluateJavascript("window.tvKey ? tvKey('" + name + "') : false", used -> { if ("false".equals(used)) finish(); });
+        }
+        return true;
+    }
+
+    private final class Bridge {
+        /** Shows the on-screen keyboard for the field that has the focus. */
+        @JavascriptInterface
+        public void keyboard() {
+            web.post(() -> ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(web, 0));
+        }
+
+        /** Reads an address and hands the answer to tvAnswer(id, status, text); status 0 means it did not arrive. */
+        @JavascriptInterface
+        public void ask(String id, String url, String send) {
+            workers.execute(() -> {
+                int code = 0;
+                String text = "";
+                try {
+                    HttpURLConnection c = get(url, send == null ? "GET" : "POST", send);
+                    code = c.getResponseCode();
+                    text = read(code >= 400 ? c.getErrorStream() : c.getInputStream(), RECORDING.matcher(Uri.parse(url).getPath()).matches() ? ADDRESS : null);
+                } catch (Exception e) { code = 0; text = String.valueOf(e.getMessage()); }
+                String call = "tvAnswer(" + org.json.JSONObject.quote(id) + "," + code + "," + org.json.JSONObject.quote(text) + ")";
+                web.post(() -> web.evaluateJavascript(call, null));
+            });
+        }
+    }
+
+    private final class Client extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOME.equals(r.getUrl().getHost()); }
+
+        @Override
+        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {      // too little memory: begin again
+            v.destroy();
+            open();
+            return true;
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            String host = u.getHost();
+            if (host == null) return null;
+            if (HOME.equals(host)) return file(u.getPath());
+            boolean media = host.endsWith(".live-video.net") || host.endsWith(".kick.com"), picture = String.valueOf(r.getRequestHeaders().get("Accept")).startsWith("image/");
+            if (media && !picture && "GET".equals(r.getMethod()) && r.getRequestHeaders().get("Range") == null) return answer(typeOf(u), new Late(() -> body(get(u.toString(), "GET", null))));
+            return null;
+        }
+    }
+
+    private WebResourceResponse file(String path) {
+        try {
+            String name = path == null || path.equals("/") ? "index.html" : path.substring(1);
+            String type = name.endsWith(".js") ? "text/javascript" : name.endsWith(".css") ? "text/css" : name.endsWith(".png") ? "image/png" : name.endsWith(".woff2") ? "font/woff2" : "text/html";
+            return new WebResourceResponse(type, type.startsWith("text") ? "utf-8" : null, getAssets().open("web/" + name));
+        } catch (IOException e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
+        }
+    }
+
+    private static String typeOf(Uri u) {
+        String p = String.valueOf(u.getPath());
+        return p.endsWith(".m3u8") ? "application/vnd.apple.mpegurl" : p.endsWith(".mp4") || p.endsWith(".m4s") ? "video/mp4" : "application/octet-stream";
+    }
+
+    private static WebResourceResponse answer(String type, InputStream in) {
+        Map<String, String> h = new HashMap<>();
+        h.put("Access-Control-Allow-Origin", "*");
+        h.put("Cache-Control", type.startsWith("image") ? "max-age=300" : "no-store");
+        return new WebResourceResponse(type, type.startsWith("text") ? "utf-8" : null, 200, "OK", h, in);
+    }
+
+    private HttpURLConnection get(String url, String method, String send) throws IOException {
+        if (!allowed(Uri.parse(url))) throw new IOException("This address is not allowed");
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(12000);
+        c.setReadTimeout(20000);
+        c.setRequestMethod(method);
+        c.setRequestProperty("User-Agent", agent);
+        c.setRequestProperty("Accept", "application/json, */*");
+        if (send != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.getOutputStream().write(send.getBytes(StandardCharsets.UTF_8));
+        }
+        return c;
+    }
+
+    private static InputStream body(HttpURLConnection c) throws IOException {
+        if (c.getResponseCode() >= 400) throw new IOException("Error " + c.getResponseCode());
+        return c.getInputStream();
+    }
+
+    private static String read(InputStream in, Pattern enough) throws IOException {
+        if (in == null) return "";
+        ByteArrayOutputStream all = new ByteArrayOutputStream();
+        byte[] part = new byte[32768];
+        try (InputStream from = in) {
+            for (int n; (n = from.read(part)) >= 0; ) {
+                all.write(part, 0, n);
+                if (enough != null && enough.matcher(all.toString("UTF-8")).find()) break;
+            }
+        }
+        return all.toString("UTF-8");
+    }
+
+    private interface Source { InputStream open() throws IOException; }
+
+    /** Opens the connection at the first read, so that slow answers never hold up the other requests of the page. */
+    private static final class Late extends InputStream {
+        private final Source from;
+        private InputStream in;
+        private boolean closed;
+
+        Late(Source s) { from = s; }
+
+        private InputStream in() throws IOException {
+            if (closed) throw new IOException("Closed");
+            if (in == null) in = from.open();
+            return in;
+        }
+
+        @Override public int read() throws IOException { return in().read(); }
+        @Override public int read(byte[] b, int at, int n) throws IOException { return in().read(b, at, n); }
+        @Override public int available() throws IOException { return in == null ? 0 : in.available(); }
+        @Override public void close() throws IOException { closed = true; if (in != null) in.close(); }
+    }
+}

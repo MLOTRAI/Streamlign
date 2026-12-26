@@ -2256,7 +2256,8 @@ async fn main() {
     }
 
     let host_exe = parse_host_exe();
-    let nv_drs_outcome = match host_exe.as_deref() {
+    // Streamlign: never touch the graphics driver's settings unless the person asks for it
+    let nv_drs_outcome = match host_exe.as_deref().filter(|_| std::env::var_os("RAFIQ_NV_DRS").is_some()) {
         Some(exe) => nvdrs::ensure_nvidia_drs_profile(exe),
         None => nvdrs::NvDrsOutcome::NotNvidia,
     };

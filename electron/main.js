@@ -114,12 +114,31 @@ const UI_DIR = path.join(ROOT_DIR, 'ui');
 const ICON_PATH = path.join(__dirname, 'icons', 'icon.ico');
 const SMOKE_TEST = process.argv.includes('--smoke-test');
 
+// NVIDIA's driver crashes the graphics process when the program's own path is long (seen at 196 characters, fine at 109).
+// Windows keeps a short form of every path, so a deep folder is started again through that.
+if (process.platform === 'win32' && app.isPackaged && process.execPath.length > 110 && !process.env.RAFIQ_SHORT_PATH) {
+  try {
+    const cp = require('child_process');
+    const short = cp.execFileSync('cmd.exe', ['/d', '/c', `for %I in ("${process.execPath}") do @echo %~sI`], { windowsVerbatimArguments: true, windowsHide: true, encoding: 'utf8' }).trim();
+    if (short.length < process.execPath.length && fs.existsSync(short)) {
+      cp.spawn(short, process.argv.slice(1), { detached: true, stdio: 'ignore', cwd: path.dirname(short), env: { ...process.env, RAFIQ_SHORT_PATH: '1' } }).unref();
+      app.exit(0);
+    }
+  } catch (_) {}
+}
+
+const DATA_DIR = process.env.RAFIQ_DATA_DIR || path.join(app.isPackaged ? path.dirname(process.execPath) : ROOT_DIR, 'data');
+fs.mkdirSync(path.join(DATA_DIR, 'browser'), { recursive: true });
+app.setPath('userData', path.join(DATA_DIR, 'browser'));
+const kick = require('./kick');
+const kickSync = require('./kick-sync');
+
 const gotLock = SMOKE_TEST ? true : app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 }
 if (process.platform === 'win32' && typeof app.setAppUserModelId === 'function') {
-  try { app.setAppUserModelId('com.xtraplus.desktop.electron'); } catch (_) {}
+  try { app.setAppUserModelId('app.streamlign'); } catch (_) {}
 }
 
 // ---------------------------------------------------------------------------
@@ -133,7 +152,7 @@ let tray = null;
 let powerSaveId = null;
 let minimizeToTray = false;
 let quittingApp = false;
-let trayLabels = { open: 'Open XtraPlus Desktop', quit: 'Quit' };
+let trayLabels = { open: 'Open Streamlign', quit: 'Quit' };
 let contextMenuLabels = {
   cut: 'Cut',
   copy: 'Copy',
@@ -412,7 +431,7 @@ function isAllowedTwitchAvatarUrl(rawUrl) {
     const u = new URL(String(rawUrl || '').trim());
     if (u.protocol !== 'https:') return false;
     const h = u.hostname.toLowerCase();
-    return h === 'jtvnw.net' || h.endsWith('.jtvnw.net');
+    return h === 'kick.com' || h.endsWith('.kick.com');
   } catch (_) {
     return false;
   }
@@ -426,7 +445,7 @@ async function applyPopoutStreamerIcon(win, login, channelName, avatarUrl) {
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, '_');
   const appId = `com.xtraplus.desktop.popout.${safeLogin}`;
-  const displayName = `${channelName || login} — XtraPlus Desktop`;
+  const displayName = `${channelName || login} — Streamlign`;
 
   try {
     let cached = popoutIconCache.get(url);
@@ -473,6 +492,8 @@ let stagedUpdateApplied = false;
 let isPortableApp = fs.existsSync(path.join(path.dirname(process.execPath), 'portable.txt'));
 const backendHttpAgent = new http.Agent({ keepAlive: true, maxSockets: 16 });
 
+const NO_UPDATES = true;
+const APP_NAME = 'Streamlign';
 const GITHUB_REPO = 'razeNFR/XtraPlus-Desktop';
 const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`;
@@ -519,6 +540,7 @@ function startBackend() {
         env: {
           ...process.env,
           XTRA_BACKEND_TOKEN: backendToken,
+          RAFIQ_DATA_DIR: DATA_DIR,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
@@ -661,6 +683,23 @@ function emitToAll(event, payload) {
   emitToWindow(pipWindow, event, payload);
 }
 
+function routeEvent(ev) {
+  if (ev.target && ev.target.startsWith('popout:')) {
+    const pid = ev.target.slice('popout:'.length);
+    const entry = popoutWindows.get(pid);
+    if (entry && !entry.win.isDestroyed()) {
+      emitToWindow(entry.win, ev.event, ev.payload);
+    } else if (pid.startsWith('tab-')) {
+      emitToWindow(mainWindow, 'tab-chat-event', { sessionId: pid, event: ev.event, payload: ev.payload });
+    }
+  } else if (ev.target === 'main') emitToWindow(mainWindow, ev.event, ev.payload);
+  else if (ev.target === 'pip') emitToWindow(pipWindow, ev.event, ev.payload);
+  else {
+    emitToAll(ev.event, ev.payload);
+    for (const { win } of popoutWindows.values()) emitToWindow(win, ev.event, ev.payload);
+  }
+}
+
 function connectBackendEvents() {
   if (!backendPort || shuttingDown) return;
   const req = http.get(
@@ -689,21 +728,7 @@ function connectBackendEvents() {
               }
               continue;
             }
-            if (ev.target && ev.target.startsWith('popout:')) {
-              const pid = ev.target.slice('popout:'.length);
-              const entry = popoutWindows.get(pid);
-              if (entry && !entry.win.isDestroyed()) {
-                emitToWindow(entry.win, ev.event, ev.payload);
-              } else if (pid.startsWith('tab-')) {
-                emitToWindow(mainWindow, 'tab-chat-event', {
-                  sessionId: pid,
-                  event: ev.event,
-                  payload: ev.payload,
-                });
-              }
-            } else if (ev.target === 'main') emitToWindow(mainWindow, ev.event, ev.payload);
-            else if (ev.target === 'pip') emitToWindow(pipWindow, ev.event, ev.payload);
-            else emitToAll(ev.event, ev.payload);
+            routeEvent(ev);
           } catch (_) {}
         }
       });
@@ -837,7 +862,7 @@ function rebuildTrayMenu() {
   if (!tray || tray.isDestroyed()) return;
   const menu = Menu.buildFromTemplate([
     {
-      label: trayLabels.open || 'Open XtraPlus Desktop',
+      label: trayLabels.open || 'Open Streamlign',
       click: () => restoreMainWindowFromTray(),
     },
     { type: 'separator' },
@@ -860,7 +885,7 @@ function ensureTray() {
   if (!fs.existsSync(ICON_PATH)) return;
   try {
     tray = new Tray(ICON_PATH);
-    tray.setToolTip('XtraPlus Desktop');
+    tray.setToolTip('Streamlign');
     tray.on('click', () => restoreMainWindowFromTray());
     tray.on('double-click', () => restoreMainWindowFromTray());
     rebuildTrayMenu();
@@ -1147,7 +1172,7 @@ function attachPipWindowHandlers(wc) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
-          title: 'XtraPlus PiP',
+          title: 'Streamlign',
           width: pipW,
           height: pipH,
           minWidth: 256,
@@ -1245,7 +1270,7 @@ function createMainWindow() {
   const saved = SMOKE_TEST ? null : loadWindowState();
 
   const winOpts = {
-    title: 'XtraPlus Desktop',
+    title: 'Streamlign',
     width: saved?.width || 1440,
     height: saved?.height || 900,
     minWidth: 1024,
@@ -1412,130 +1437,39 @@ function createMainWindow() {
   return mainWindow;
 }
 
-async function handleOpenWebLogin(args = {}) {
+async function handleOpenWebLogin() {
   if (loginWindow && !loginWindow.isDestroyed()) {
     loginWindow.focus();
     return null;
   }
-
-  // Always clear prior Twitch cookies in persist:twitch-auth so "Add account" / "Reconnect"
-  // shows a fresh Twitch login form instead of silently re-capturing Account #1's cookie.
-  const authSession = session.fromPartition('persist:twitch-auth');
-  try {
-    await authSession.clearStorageData({ storages: ['cookies', 'localstorage', 'sessionstorage'] });
-  } catch (_) {}
-
+  const authSession = session.fromPartition(kick.AUTH_PARTITION);
   loginWindow = new BrowserWindow({
-    title: `${windowTitles.login} — XtraPlus Desktop`,
-    width: 520,
-    height: 720,
-    backgroundColor: '#0e0e10',
+    title: `${windowTitles.login} — ${APP_NAME}`,
+    width: 1000,
+    height: 760,
+    backgroundColor: '#0b0e0f',
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     autoHideMenuBar: true,
-    webPreferences: {
-      partition: 'persist:twitch-auth',
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
+    webPreferences: { partition: kick.AUTH_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   attachTwitchAuthWindowGuards(loginWindow);
   attachInputContextMenu(loginWindow);
-
-  const ua = getCleanChromeUserAgent(loginWindow);
-  let captured = false;
-
-  const tryCaptureCookie = async () => {
-    if (captured || !loginWindow || loginWindow.isDestroyed()) return;
+  let busy = false;
+  const check = async () => {
+    if (busy || !loginWindow || loginWindow.isDestroyed()) return;
+    busy = true;
     try {
-      const cookies = await loginWindow.webContents.session.cookies.get({
-        url: 'https://www.twitch.tv',
-        name: 'auth-token',
-      });
-      const hit = cookies.find((c) => c.name === 'auth-token' && c.value && c.value.trim());
-      if (hit) {
-        captured = true;
-        const token = hit.value.trim();
-        try {
-          await callRustRpc('complete_web_login', { token });
-          if (loginWindow && !loginWindow.isDestroyed()) {
-            loginWindow.close();
-          }
-        } catch (err) {
-          captured = false;
-          console.error('[login] validate failed:', err.message);
-        }
-      }
+      if ((await kick.finishLogin()) && loginWindow && !loginWindow.isDestroyed()) loginWindow.close();
     } catch (_) {}
+    busy = false;
   };
-
-  const pollTimer = setInterval(tryCaptureCookie, 1200);
-  const cookieListener = (_ev, cookie, _cause, removed) => {
-    if (!removed && cookie && cookie.name === 'auth-token' && cookie.domain.includes('twitch.tv')) {
-      tryCaptureCookie();
-    }
-  };
-  authSession.cookies.on('changed', cookieListener);
-
+  const timer = setInterval(check, 2500);
   loginWindow.on('closed', () => {
-    clearInterval(pollTimer);
-    try {
-      authSession.cookies.removeListener('changed', cookieListener);
-    } catch (_) {}
+    clearInterval(timer);
     loginWindow = null;
   });
-
-  await loginWindow.loadURL('https://www.twitch.tv/login', { userAgent: ua });
+  loginWindow.loadURL('https://kick.com/').catch(() => {});
   return null;
-}
-
-async function handleStartCodeLogin() {
-  const sess = await callRustRpc('start_code_login', {});
-  if (sess && sess.user_code) {
-    try { clipboard.writeText(sess.user_code); } catch (_) {}
-  }
-  if (sess && sess.verification_uri) {
-    if (activateWindow && !activateWindow.isDestroyed()) {
-      activateWindow.close();
-    }
-    // Keep persist:twitch-auth logged in ONLY if its auth-token matches the currently active
-    // account's web_token (1-click activation). Otherwise clear stale cookies so twitch.tv/activate
-    // never silently links the wrong account after switching accounts.
-    const authSession = session.fromPartition('persist:twitch-auth');
-    try {
-      const cookies = await authSession.cookies.get({ url: 'https://www.twitch.tv', name: 'auth-token' });
-      const currentCookieTok = cookies.find((c) => c.name === 'auth-token' && c.value)?.value?.trim() || '';
-      const matches = currentCookieTok
-        ? Boolean(await callRustRpc('check_active_web_token_matches', { token: currentCookieTok }))
-        : false;
-      if (!matches) {
-        await authSession.clearStorageData({ storages: ['cookies', 'localstorage', 'sessionstorage'] });
-      }
-    } catch (_) {}
-
-    activateWindow = new BrowserWindow({
-      title: `${windowTitles.code}: ${sess.user_code} — XtraPlus Desktop`,
-      width: 520,
-      height: 680,
-      backgroundColor: '#0e0e10',
-      icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
-      autoHideMenuBar: true,
-      webPreferences: {
-        partition: 'persist:twitch-auth',
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-    attachTwitchAuthWindowGuards(activateWindow);
-    attachInputContextMenu(activateWindow);
-    const ua = getCleanChromeUserAgent(activateWindow);
-    activateWindow.on('closed', () => {
-      activateWindow = null;
-    });
-    activateWindow.loadURL(sess.verification_uri, { userAgent: ua }).catch(() => {});
-  }
-  return sess;
 }
 
 async function handleOpenExternalUrl(args = {}) {
@@ -1569,7 +1503,7 @@ function handleOpenPipWindow(args) {
   pipSession = { ...session };
 
   if (pipWindow && !pipWindow.isDestroyed()) {
-    pipWindow.setTitle(session.channel_name || 'XtraPlus PiP');
+    pipWindow.setTitle(session.channel_name || 'Streamlign');
     if (pipWindow.isMinimized()) pipWindow.restore();
     pipWindow.show();
     pipWindow.focus();
@@ -1585,7 +1519,7 @@ function handleOpenPipWindow(args) {
   const py = Math.round(wa.y + Math.max(24, wa.height - pipH - 24));
 
   pipWindow = new BrowserWindow({
-    title: session.channel_name || 'XtraPlus PiP',
+    title: session.channel_name || 'Streamlign',
     width: pipW,
     height: pipH,
     minWidth: 256,
@@ -1748,7 +1682,7 @@ function handleOpenStreamPopout(args = {}) {
   };
 
   const win = new BrowserWindow({
-    title: `${channelName} — XtraPlus Desktop`,
+    title: `${channelName} — Streamlign`,
     width: baseW,
     height: baseH,
     minWidth: 460,
@@ -1788,7 +1722,7 @@ function handleOpenStreamPopout(args = {}) {
     try {
       const details = {
         appId: `com.xtraplus.desktop.popout.${safePopLogin}`,
-        relaunchDisplayName: `${channelName} — XtraPlus Desktop`,
+        relaunchDisplayName: `${channelName} — Streamlign`,
       };
       if (cachedIcon && fs.existsSync(cachedIcon.icoPath)) {
         details.appIconPath = cachedIcon.icoPath;
@@ -2084,13 +2018,14 @@ function httpsGetJson(rawUrl, headers = {}, timeoutMs = 10000, redirectsLeft = 4
 
 async function handleCheckAppUpdate(args = {}) {
   const currentVersion = app.getVersion();
-  if (SMOKE_TEST && !args?.manual) {
+  // Streamlign has no update server; the original project's releases must never be installed over it.
+  if (NO_UPDATES) {
     return {
       has_update: false,
       skipped: true,
       current_version: currentVersion,
       latest_version: currentVersion,
-      release_url: GITHUB_RELEASES_PAGE,
+      release_url: '',
     };
   }
 
@@ -2474,6 +2409,7 @@ async function downloadAndVerifyUpdateInstaller(args = {}, { emitProgress = true
 }
 
 async function handleDownloadUpdateBackground(args = {}) {
+  if (NO_UPDATES) throw new Error('Automatic updates are off');
   if (isPortableApp || SMOKE_TEST) {
     return { skipped: true, reason: 'portable' };
   }
@@ -2499,6 +2435,7 @@ async function handleDownloadUpdateBackground(args = {}) {
 }
 
 async function handleApplyStagedUpdate(args = {}) {
+  if (NO_UPDATES) throw new Error('Automatic updates are off');
   if (isPortableApp) {
     throw new Error('Automatic updates are disabled in portable mode');
   }
@@ -2529,6 +2466,7 @@ async function handleApplyStagedUpdate(args = {}) {
 }
 
 async function handleDownloadAndInstallUpdate(args = {}) {
+  if (NO_UPDATES) throw new Error('Automatic updates are off');
   const silent = Boolean(args.silent) && !isPortableApp;
   const res = await downloadAndVerifyUpdateInstaller(args, { emitProgress: true });
   // Mark any matching staged update as applied so before-quit won't spawn it a second time
@@ -2556,7 +2494,7 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
     case 'open_web_login':
       return handleOpenWebLogin(args);
     case 'start_code_login':
-      return handleStartCodeLogin();
+      return handleOpenWebLogin(args);
     case 'open_external_url':
       return handleOpenExternalUrl(args);
     case 'open_hevc_codec_store':
@@ -2800,12 +2738,12 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
       return true;
     }
     case 'send_windows_notification': {
-      const title = String(args?.title || 'XtraPlus Desktop').trim().slice(0, 140);
+      const title = String(args?.title || 'Streamlign').trim().slice(0, 140);
       const body = String(args?.body || '').trim().slice(0, 320);
       if (Notification.isSupported()) {
         try {
           const n = new Notification({
-            title: title || 'XtraPlus Desktop',
+            title: title || 'Streamlign',
             body,
             icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
           });
@@ -2828,7 +2766,8 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
       }
       return callRustRpc(cmd, args);
     default:
-      return callRustRpc(cmd, args);
+      if (kickSync.commands[cmd]) return kickSync.commands[cmd](args || {}, ev.sender);
+      return kick.handle(cmd, args);
   }
 });
 
@@ -2846,6 +2785,8 @@ app.on('second-instance', () => {
 
 app.on('before-quit', () => {
   quittingApp = true;
+  kick.flush();
+  kickSync.stop();
   setPowerSaveBlock(false);
   destroyTray();
   if (backendPort) {
@@ -2898,7 +2839,7 @@ app.whenReady().then(async () => {
     }
   };
   applySessionPermissions(session.defaultSession, ALLOWED_APP_PERMISSIONS);
-  applySessionPermissions(session.fromPartition('persist:twitch-auth'), new Set());
+  applySessionPermissions(session.fromPartition('persist:kick-auth'), new Set());
 
   // Serve `ui/` safely over `xtra://app/...`
   protocol.handle('xtra', (request) => {
@@ -2911,37 +2852,6 @@ app.whenReady().then(async () => {
     }
     return net.fetch(pathToFileURL(fullPath).toString());
   });
-
-  // Exact XtraPlus Android TvThumbnails.kt parity:
-  // Intercept Twitch's grey-camera placeholder redirect (`302 -> 404_preview` / `404_processing`) on the fly
-  // (zero extra HEAD requests!) so every live/VOD card across the entire app shows the blurred channel logo
-  // immediately and smoothly switches to the real thumbnail as soon as Twitch generates it.
-  const isTwitchPlaceholderUrl = (u) => {
-    const lc = String(u || '').toLowerCase();
-    return lc.includes('404_preview') || lc.includes('404_processing') || lc.includes('/_404/');
-  };
-  session.defaultSession.webRequest.onBeforeRequest(
-    { urls: ['https://static-cdn.jtvnw.net/*'] },
-    (details, callback) => {
-      if (isTwitchPlaceholderUrl(details.url)) {
-        return callback({ cancel: true });
-      }
-      callback({});
-    }
-  );
-  session.defaultSession.webRequest.onHeadersReceived(
-    { urls: ['https://static-cdn.jtvnw.net/previews-ttv/live_user_*'] },
-    (details, callback) => {
-      if (details.statusCode >= 300 && details.statusCode < 400 && details.responseHeaders) {
-        for (const [k, vals] of Object.entries(details.responseHeaders)) {
-          if (k.toLowerCase() === 'location' && Array.isArray(vals) && vals.some((v) => isTwitchPlaceholderUrl(v))) {
-            return callback({ cancel: true });
-          }
-        }
-      }
-      callback({});
-    }
-  );
 
   try {
     const info = await startBackend();
@@ -2961,6 +2871,8 @@ app.whenReady().then(async () => {
       app.exit(0);
       return;
     }
+    const port = await kick.start({ rustCall: callRustRpc, emitEvent: routeEvent, dataDir: DATA_DIR });
+    kickSync.start({ port, emitEvent: routeEvent, dataDir: DATA_DIR });
     connectBackendEvents();
   } catch (err) {
     console.error('[electron] Failed to start Rust backend:', err);

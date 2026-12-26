@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' xtra:; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: http://127.0.0.1:* https:; connect-src 'self' blob: http://127.0.0.1:* https:; frame-src 'self' xtra: about:; object-src 'none'; base-uri 'self'; form-action 'self'" />
-  <title>XtraPlus Desktop</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' xtra:; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: http://127.0.0.1:*; media-src 'self' blob: http://127.0.0.1:* https:; connect-src 'self' blob: http://127.0.0.1:* https:; frame-src 'self' xtra: about:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <title>Streamlign</title>
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="kick-sync.css" />
   <script src="vendor/hls.min.js"></script>
 </head>
 <body>
@@ -16,8 +17,8 @@
       <div class="topbar-left">
         <button id="btnToggleSidebar" class="icon-btn" data-i18n-title="tt_toggle_sidebar" title="Plier / déplier la barre latérale"></button>
         <div class="brand" id="brandHome" role="button" tabindex="0">
-          <img src="icon.png" class="brand-logo" alt="XtraPlus" />
-          <span class="brand-name">XtraPlus</span>
+          <img src="icon.png" class="brand-logo" alt="Streamlign" />
+          <span class="brand-name">Streamlign</span>
         </div>
       </div>
 
@@ -28,7 +29,7 @@
           <span class="search-icon" id="searchIconSlot"></span>
           <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
                  data-i18n-placeholder="search_placeholder"
-                 placeholder="Rechercher un streamer, une catégorie ou coller un lien twitch.tv/..." />
+                 placeholder="Rechercher un streamer, une catégorie ou coller un lien kick.com/..." />
           <kbd class="kbd-hint">Ctrl+K</kbd>
         </form>
         <div id="searchAutocomplete" class="search-ac-dropdown hidden" role="listbox"></div>
@@ -66,7 +67,7 @@
     </header>
 
     <div class="workspace">
-      <!-- Left Collapsible Sidebar (Twitch-Style: Chaînes suivies + Hors ligne + Chaînes live + Similaires) -->
+      <!-- Left Collapsible Sidebar (Kick-Style: Chaînes suivies + Hors ligne + Chaînes live + Similaires) -->
       <aside id="sidebar" class="sidebar">
         <nav class="nav-list" id="mainNav"></nav>
 
@@ -126,7 +127,7 @@
           <div class="page-header">
             <div>
               <h1 class="page-title" data-i18n="nav_home">Accueil</h1>
-              <p class="page-subtitle" data-i18n="dash_subtitle">Votre tableau de bord Twitch personnalisable</p>
+              <p class="page-subtitle" data-i18n="dash_subtitle">Votre tableau de bord Kick personnalisable</p>
             </div>
             <div class="toolbar-group">
               <button id="btnCustomizeHome" class="btn secondary"></button>
@@ -141,7 +142,7 @@
           <div class="page-header">
             <div>
               <h1 id="homeTitle" class="page-title" data-i18n="nav_popular">Populaire</h1>
-              <p id="homeSubtitle" class="page-subtitle" data-i18n="home_subtitle">Streams populaires sur Twitch</p>
+              <p id="homeSubtitle" class="page-subtitle" data-i18n="home_subtitle">Streams populaires sur Kick</p>
             </div>
             <div class="toolbar-group">
               <div class="filter-select-wrap">
@@ -185,9 +186,9 @@
           <div id="browseRootHeader" class="page-header">
             <div>
               <h1 class="page-title" data-i18n="browse_title">Parcourir les catégories</h1>
-              <p class="page-subtitle" data-i18n="browse_subtitle">Explorez les jeux et catégories en direct sur Twitch</p>
+              <p class="page-subtitle" data-i18n="browse_subtitle">Explorez les jeux et catégories en direct sur Kick</p>
             </div>
-            <button id="btnRefreshGames" class="btn secondary"></button>
+            <div class="head-tools"><input id="gamesSearch" type="search" class="sy-input" data-t-ph="Find a category" spellcheck="false" /><button id="btnRefreshGames" class="btn secondary"></button></div>
           </div>
           <div id="browseCatHeader" class="page-header hidden">
             <div class="browse-breadcrumb-wrap">
@@ -231,6 +232,7 @@
               <button id="btnRefreshCatStreams" class="btn secondary"></button>
             </div>
           </div>
+          <div id="gamesFound" class="games-grid hidden"></div>
           <div id="gamesGrid" class="games-grid"></div>
           <div id="gamesScrollSentinel" class="scroll-sentinel hidden"></div>
           <div id="browseCatGrid" class="stream-grid hidden"></div>
@@ -244,10 +246,11 @@
               <h1 class="page-title" data-i18n="following_title">Suivis</h1>
               <p id="followingSubtitle" class="page-subtitle" data-i18n="following_subtitle">Streams en direct et chaînes suivies</p>
             </div>
-            <button id="btnRefreshFollowingPage" class="btn secondary"></button>
+            <div class="head-tools"><form id="followByName"><input class="sy-input" data-t-ph="Add a channel by name" spellcheck="false" /><button class="btn secondary" data-t="Add"></button></form><button id="btnRefreshFollowingPage" class="btn secondary"></button></div>
           </div>
           <div id="followingTabs" class="search-tabs">
             <button data-ftab="live" class="search-tab active"><span data-i18n="tab_live">En direct</span> <span id="ftCountLive" class="search-tab-count">0</span></button>
+            <button data-ftab="shared" class="search-tab"><span data-t="Shared streams"></span></button>
             <button data-ftab="vods" class="search-tab"><span data-i18n="tab_vods">VOD</span> <span id="ftCountVods" class="search-tab-count hidden">0</span></button>
             <button data-ftab="clips" class="search-tab"><span data-i18n="tab_clips">Clips</span> <span id="ftCountClips" class="search-tab-count hidden">0</span></button>
             <button data-ftab="channels" class="search-tab"><span data-i18n="tab_channels">Chaînes</span> <span id="ftCountChannels" class="search-tab-count">0</span></button>
@@ -267,6 +270,7 @@
             </div>
             <div id="followingLiveGrid" class="stream-grid"></div>
           </div>
+          <div id="followingSharedWrap" class="hidden"></div>
           <div id="followingVodsWrap" class="hidden">
             <div class="following-toolbar">
               <div id="followingVodStatusSeg" class="seg-group">
@@ -402,6 +406,9 @@
                     <button data-layout="cinema" class="ms-lay-btn" data-i18n-title="ms_lay_cinema" title="Cinéma (principal en haut)"></button>
                     <button data-layout="side" class="ms-lay-btn" data-i18n-title="ms_lay_side" title="Côte à côte"></button>
                     <button data-layout="stack" class="ms-lay-btn" data-i18n-title="ms_lay_stack" title="Empilé (haut / bas)"></button>
+                    <button data-layout="under" class="ms-lay-btn"></button>
+                    <button data-layout="sides" class="ms-lay-btn"></button>
+                    <button data-layout="beside" class="ms-lay-btn"></button>
                   </div>
                 </div>
                 <div class="ms-inline-right">
@@ -462,12 +469,12 @@
                 <!-- Floating Overlay PiP Streams (1-2 draggable/resizable streams over main player, XtraPlus style!) -->
                 <div id="pipOverlayLayer" class="pip-overlay-layer"></div>
                 <div id="statsNerdsOverlay" class="nerds-overlay hidden"></div>
-                <!-- Twitch-style floating Reopen Chat arrow (ONLY visible when chat is collapsed!) -->
+                <!-- Kick-style floating Reopen Chat arrow (ONLY visible when chat is collapsed!) -->
                 <button id="btnChatExpandFloat" class="chat-expand-float hidden" data-i18n-title="tt_show_chat" title="Afficher le chat"></button>
                 <!-- Subtle unlock pill ONLY shown when Chat Overlay is in click-through (read-only) mode -->
                 <button id="btnChatOverlayUnlock" type="button" class="chat-overlay-unlock-pill hidden" data-i18n-title="tt_chat_overlay_unlock" title="Déverrouiller l'overlay chat"></button>
 
-                <!-- Twitch + Twitch-Guard Grade Player HUD -->
+                <!-- Kick + Kick-Guard Grade Player HUD -->
                 <div id="playerHud" class="player-hud">
                   <!-- Full Live DVR / VOD Timeline + Floating Thumbnail Preview Card -->
                   <div id="dvrBarWrap" class="dvr-bar-wrap">
@@ -550,7 +557,7 @@
                 </div>
               </div>
 
-              <!-- Pro Twitch-Grade Channel Bar with Full-Width Wrapping Title & Unified Action Group -->
+              <!-- Pro Kick-Grade Channel Bar with Full-Width Wrapping Title & Unified Action Group -->
               <div id="watchChannelBar" class="channel-bar">
                 <div class="channel-avatar-wrap">
                   <img id="watchAvatar" class="channel-avatar" alt="" />
@@ -571,6 +578,7 @@
                     <div class="channel-action-group">
                       <button id="btnWatchAdblock" class="cag-btn cag-adblock-pill" data-i18n-title="ab_pop_title" title="Ad Blocker & Proxies"></button>
                       <div class="cag-mode-seg">
+                        <button id="btnWatchShared" class="cag-btn" data-t-title="Watch with those who were live at the same time"></button>
                         <button id="btnWatchMulti" class="cag-btn"></button>
                         <button id="btnWatchPipOverlay" class="cag-btn" data-i18n-title="tt_pip_overlay" title="Add floating PiP stream over player (max 2)"></button>
                         <button id="btnWatchPopout" class="cag-btn" data-i18n-title="tt_popout_window" title="Open stream in a separate window"></button>
@@ -595,7 +603,7 @@
                 <div id="watchViewersPopover" class="ch-collab-popover hidden"></div>
               </div>
 
-              <!-- Twitch-Style Always-Integrated Channel Tabs (À propos first, then Rediffusions / Temps forts / Clips — ZERO scroll jump!) -->
+              <!-- Kick-Style Always-Integrated Channel Tabs (À propos first, then Rediffusions / Temps forts / Clips — ZERO scroll jump!) -->
               <div id="channelLowerSection" class="channel-lower-section">
                 <div class="channel-tabs-bar">
                   <div class="channel-tabs-left" id="channelLowerTabs">
@@ -624,7 +632,7 @@
               </div>
             </div>
 
-            <!-- Live Chat Panel (Twitch-accurate layout: Pinned, Polls/Predictions, Real Badges, Roomstate, Slow-mode bar, Points & Bits footer!) -->
+            <!-- Live Chat Panel (Kick-accurate layout: Pinned, Polls/Predictions, Real Badges, Roomstate, Slow-mode bar, Points & Bits footer!) -->
             <aside id="chatPanel" class="chat-panel">
               <div id="chatResizeHandle" class="chat-resize-handle" data-i18n-title="tt_resize_chat" title="Glisser pour redimensionner le chat (double-clic pour réinitialiser)"></div>
               <div id="chatHeader" class="chat-header">
@@ -716,10 +724,10 @@
               <!-- Quick Chat Channel Switcher Pills (visible whenever PiP overlays or Multi-Stream are active!) -->
               <div id="chatSourceSwitcher" class="chat-source-switcher hidden"></div>
 
-              <!-- Twitch Shared Chat Banner (visible during active Shared Chat sessions!) -->
+              <!-- Kick Shared Chat Banner (visible during active Shared Chat sessions!) -->
               <div id="chatSharedBanner" class="chat-shared-banner hidden"></div>
 
-              <!-- Outgoing Twitch Raid Countdown Banner -->
+              <!-- Outgoing Kick Raid Countdown Banner -->
               <div id="chatRaidBanner" class="chat-raid-banner hidden"></div>
 
               <!-- Pinned Chat Message Banner (collapsible/hideable) -->
@@ -737,7 +745,7 @@
               <!-- Thread Conversation Drawer (opens when clicking a reply line) -->
               <div id="chatThreadDrawer" class="chat-thread-drawer hidden"></div>
 
-              <!-- Twitch Viewer Card Popover (opens when clicking any username in chat!) -->
+              <!-- Kick Viewer Card Popover (opens when clicking any username in chat!) -->
               <div id="viewerCardPopover" class="viewer-card hidden"></div>
 
               <!-- Floating Reply Parent Tooltip -->
@@ -752,10 +760,10 @@
                 Reprendre le défilement
               </button>
 
-              <!-- Channel Points Store Popover (Twitch-style Rewards Grid!) -->
+              <!-- Channel Points Store Popover (Kick-style Rewards Grid!) -->
               <div id="channelPointsPopover" class="cp-store-popover hidden"></div>
 
-              <!-- Chat-Footer Drops Popover (Twitch-style Watch Drops right above chat footer!) -->
+              <!-- Chat-Footer Drops Popover (Kick-style Watch Drops right above chat footer!) -->
               <div id="chatDropsPopover" class="cp-store-popover chat-drops-popover hidden"></div>
 
               <!-- Active Reply Banner -->
@@ -767,7 +775,7 @@
               <!-- Discrete Code TV Hint (ONLY shown when logged in via Web without Code TV) -->
               <div id="chatCodeTvHint" class="chat-codetv-hint hidden"></div>
 
-              <!-- Twitch-Accurate Chat Composer + Attached Mode Banner / Warning Card + Bits & Channel Points Footer -->
+              <!-- Kick-Accurate Chat Composer + Attached Mode Banner / Warning Card + Bits & Channel Points Footer -->
               <form id="chatForm" class="chat-composer">
                 <div id="chatRestrictionCard" class="chat-restriction-card hidden"></div>
                 <div class="chat-input-stack">
@@ -798,7 +806,7 @@
                   </div>
                   <div id="chatAutocomplete" class="chat-ac-popup hidden" role="listbox"></div>
                   <div id="chatRoomStateBar" class="chat-roomstate-bar hidden"></div>
-                  <!-- Twitch-Style Chat Identity Popover (Badges & Name Color) -->
+                  <!-- Kick-Style Chat Identity Popover (Badges & Name Color) -->
                   <div id="chatIdentityPopover" class="chat-identity-popover hidden"></div>
                   <div class="chat-input-box">
                     <div id="chatSlowProgress" class="chat-slow-progress hidden"></div>
@@ -817,7 +825,7 @@
                       </button>
                     </div>
                     <button type="button" id="btnClaimCpBonus" class="cp-bonus-btn hidden" data-i18n-title="tt_bonus_chest" title="Réclamer le coffre bonus (+50 points)"></button>
-                    <button type="button" id="watchDropsBadge" class="chat-currency-btn chat-drops-btn hidden" data-i18n-title="tt_drops_active" title="Drops Twitch actifs"></button>
+                    <button type="button" id="watchDropsBadge" class="chat-currency-btn chat-drops-btn hidden" data-i18n-title="tt_drops_active" title="Drops Kick actifs"></button>
                   </div>
                   <div class="chat-footer-right">
                     <button type="button" id="btnChatQuickSettings" class="icon-btn small" data-i18n-title="tt_chat_settings" title="Paramètres du chat"></button>
@@ -830,6 +838,7 @@
         </section>
 
         <!-- PRO TWITCH-GUARD STATS DASHBOARD (2-Column Shell, ZERO Emojis!) -->
+        <section id="view-sync" class="view-section"></section>
         <section id="view-stats" class="view-section stats-view">
           <div class="stats-shell">
             <aside class="stats-rail">
@@ -840,7 +849,7 @@
               <div class="stats-topbar">
                 <div>
                   <h1 id="statsPageTitle" class="stats-page-title" data-i18n="stats_overview_title">VUE D'ENSEMBLE</h1>
-                  <p id="statsPageSub" class="stats-page-sub" data-i18n="stats_overview_sub">Votre activité Twitch et état des moteurs en un coup d'œil</p>
+                  <p id="statsPageSub" class="stats-page-sub" data-i18n="stats_overview_sub">Votre activité Kick et état des moteurs en un coup d'œil</p>
                 </div>
                 <div class="stats-topbar-actions">
                   <div id="statsPeriodSeg" class="segmented stats-period-seg">
@@ -1005,6 +1014,9 @@
               <button type="button" data-mlay="side" class="ms-dl-btn" data-i18n="ms_lay_side">Côte à côte</button>
               <button type="button" data-mlay="focus" class="ms-dl-btn">Focus</button>
               <button type="button" data-mlay="cinema" class="ms-dl-btn" data-i18n="ms_lay_cinema">Cinéma</button>
+              <button type="button" data-mlay="under" class="ms-dl-btn">Cinéma</button>
+              <button type="button" data-mlay="sides" class="ms-dl-btn">Cinéma</button>
+              <button type="button" data-mlay="beside" class="ms-dl-btn">Cinéma</button>
             </div>
           </div>
           <div class="ms-drawer-sel-row">
