@@ -2,6 +2,7 @@ import { Icons } from './icons.js';
 import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { T, setLang } from './strings.js';
 import { setup as setupPlayer, feedOver, clipOpened, sharpen, playerRows, skipIcon, catchUp } from './kick-player.js';
+import { translate, noteField, noteMark, squeeze, choicesPanel, CHOICES } from './kick-chat.js';
 import { step, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 const tr = t;
 
@@ -2101,6 +2102,15 @@ const UI_FONT_STACKS = {
   dmsans: '"DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
   jetbrains: '"JetBrains Mono", "Cascadia Mono", Consolas, monospace',
 };
+// fonts with Arabic letters that Windows may bring; only those found are offered
+const ARABIC_FONTS = ['Tahoma', 'Arial', 'Times New Roman', 'Dubai', 'Sakkal Majalla', 'Traditional Arabic', 'Simplified Arabic', 'Arabic Typesetting', 'Aldhabi'];
+for (const f of ARABIC_FONTS) UI_FONT_STACKS[f] = `"${f}", "Segoe UI", system-ui, sans-serif`;
+let arabicFound = null;
+function arabicFonts() {
+  if (arabicFound) return arabicFound;
+  const c = document.createElement('canvas').getContext('2d'), wide = (f) => { c.font = `40px ${f}`; return c.measureText('أهلا وسهلا بكم Hello').width; };
+  return (arabicFound = ARABIC_FONTS.filter((f) => wide(`"${f}", monospace`) !== wide('monospace') || wide(`"${f}", serif`) !== wide('serif')));
+}
 
 function buildFontSelectOptionsHtml(curVal, isChat = false) {
   const val = curVal || (isChat ? 'system' : 'inter');
@@ -2112,6 +2122,7 @@ function buildFontSelectOptionsHtml(curVal, isChat = false) {
         { id: 'jakarta', label: 'Plus Jakarta Sans' },
         { id: 'dmsans', label: 'DM Sans' },
         { id: 'jetbrains', label: 'JetBrains Mono' },
+        ...arabicFonts().map((f) => ({ id: f, label: `${f} · عربي` })),
       ]
     : [
         { id: 'inter', label: t('font_inter_default') },
@@ -2801,7 +2812,7 @@ function watchCards() {
 if (typeof document !== 'undefined') setTimeout(watchCards, 0);
 export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, multi: (g) => launchMultiGroupSafely(g) };
 if (typeof window !== 'undefined') window.__rafiq = rafiq;
-setupPlayer({ persist: () => persistConfig(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
+setupPlayer({ persist: () => persistConfig(), write: (text) => { insertTextAtChatCursor(text); }, written: () => getChatInputText(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
 
 function navigate(view) {
   stopCardHoverPreview();
@@ -16830,8 +16841,9 @@ function renderChatEventsBar() {
 
   bar.querySelectorAll('[data-pred-id]').forEach((btn) => {
     btn.onclick = () => {
-      const acc = getActiveAccount();
-      if (!acc) { showToast(t('chat_login_to_bet')); return; }
+      showToast(T('Predictions spend channel points, so they are made on the Kick page.'));
+      invoke('open_external_url', { url: `https://kick.com/${encodeURIComponent(state.chatChannelLogin || '')}` }).catch(() => {});
+      return;
       const oid = btn.dataset.outcomeId;
       state.predDraftOutcomeId = state.predDraftOutcomeId === oid ? null : oid;
       renderChatEventsBar();
@@ -18259,6 +18271,7 @@ function renderViewerCard(info, m, expandedBadges) {
       }
     </div>`;
 
+  if (login) card.querySelector('.vc-actions').before(noteField(login, displayName));
   $('btnCloseViewerCard').onclick = (e) => {
     e.stopPropagation();
     card.classList.add('hidden');
@@ -18522,6 +18535,13 @@ function getChatRowHoverBar() {
       }
     }
   };
+  const tr = document.createElement('button');
+  tr.type = 'button';
+  tr.className = 'chat-act-btn act-translate';
+  tr.title = T('Translate');
+  tr.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h11M8.500 3v2M12 5c-1 4-4 7-8 9M6 9c1 2 3 4 6 5M12 21l4.500-10L21 21M13.500 18h6"/></svg>';
+  tr.onclick = (e) => { e.stopPropagation(); const row = state._chatHoverBarTarget; if (row?._chatMsg) translate(row, row._chatMsg); };
+  bar.querySelector('.act-hide-user').before(tr);
   bar.querySelector('.act-hide-user').onclick = async (e) => {
     e.stopPropagation();
     const row = state._chatHoverBarTarget;
@@ -19786,7 +19806,7 @@ function renderMessageTextWithEmotes(msg) {
         const safeUrl = escapeHtml(part);
         html += `<a class="chat-link" href="${safeUrl}" data-ext-url="${safeUrl}">${safeUrl}</a>`;
       } else {
-        html += escapeHtml(part);
+        html += escapeHtml(cc.anti_spam_collapse ? squeeze(part) : part);
       }
     }
     buf = '';
@@ -20407,7 +20427,7 @@ function renderChatMessageBatch(batch, opts = {}) {
         }
       }
       const [r, g, b] = resolveChatUserRgb(m, cc);
-      prefix += `<span class="chat-author-group${sharedSourceTipAttr ? ' is-shared-author' : ''}"${sharedSourceTipAttr}>${sharedSourceImgHtml}${badgesHtml}<span class="chat-user" style="color:rgb(${r},${g},${b})">${escapeHtml(m.sender_display)}</span></span><span class="chat-colon">:</span>`;
+      prefix += `<span class="chat-author-group${sharedSourceTipAttr ? ' is-shared-author' : ''}"${sharedSourceTipAttr}>${sharedSourceImgHtml}${badgesHtml}<span class="chat-user" style="color:rgb(${r},${g},${b})">${escapeHtml(m.sender_display)}</span>${noteMark(lowUser)}</span><span class="chat-colon">:</span>`;
       const delLabel = m._modTag || (m._deleted ? t('chat_mod_tag_deleted') : m._modded ? t('chat_modded_tag') : '');
       const delTag = (m._deleted || m._modded)
         ? `<span class="chat-deleted-tag">— ${escapeHtml(delLabel)}</span>`
@@ -21395,6 +21415,7 @@ function renderChatSettingsDrawer(preserveScroll = true) {
     scrollBody.scrollTop = savedScrollTop;
   }
 
+  if (tab !== 'filters') scrollBody.append(choicesPanel('kx-row', CHOICES.filter(([k]) => k !== 'merge')));
   $('btnCloseChatSettings').onclick = (e) => { e.stopPropagation(); drawer.classList.add('hidden'); };
   $('btnChatOpenFullSettings').onclick = (e) => {
     e.stopPropagation();
@@ -32456,7 +32477,7 @@ function bindEvents() {
       $('chatReplyTooltip')?.classList.add('hidden');
       const pid = replyLine.dataset.parentId;
       const tid = replyLine.dataset.threadId || pid;
-      if (pid) {
+      if (pid && !((state.chatThreads.get(tid) || []).length > 1)) {
         const target = chatBox.querySelector(`.chat-row[data-msgid="${CSS.escape(pid)}"]`);
         if (target) {
           state.chatManualScrollPaused = true;

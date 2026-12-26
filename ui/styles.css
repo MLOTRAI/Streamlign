@@ -2596,12 +2596,13 @@ html.is-borderless-fs .watch-layout.chat-bottom .chat-panel:not(.is-chat-overlay
   transition: opacity 0.18s ease;
 }
 .video-stage:hover:not(.hud-idle) .player-hud,
+.video-stage:has(#kxMenu) .player-hud,
 .video-stage.hud-pinned .player-hud {
   opacity: 1;
   pointer-events: auto;
 }
-.video-stage.hud-idle:not(.hud-pinned),
-.video-stage.hud-idle:not(.hud-pinned) video {
+.video-stage.hud-idle:not(.hud-pinned, :has(#kxMenu)),
+.video-stage.hud-idle:not(.hud-pinned, :has(#kxMenu)) video {
   cursor: none !important;
 }
 

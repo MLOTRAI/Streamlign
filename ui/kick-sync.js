@@ -3,6 +3,7 @@ import { rafiq } from './app.js';
 import { SharedPanel, hour, day, long } from './kick-shared.js';
 import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHATS, LAYOUT_ICONS, placeWithChats, putAt, pageDir } from './kick-allchat.js';
 
+import { searchPanel, speak, hush } from './kick-chat.js';
 import { OverChat, overPanel, peakRow, readPeaks, pref, setPref, levelFor, lowest } from './kick-extra.js';
 import { Zoom, STEPS, step, setStep, after, loopPanel } from './kick-watch.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel } from './kick-upscale.js';
@@ -283,7 +284,7 @@ class Player {
           <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
-            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
+            <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
             <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
@@ -316,7 +317,7 @@ class Player {
       sleep: () => rafiq.sleepDialog(),
       zoom: () => { const z = this.zoomed(); if (rafiq.zoomMode) { rafiq.zoomMode(z); return; } z.next(); showToast(`${tr('Zoom')}: ${z.k}× · ${tr('Ctrl + wheel to zoom, drag to move')}`); }, back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
       from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), full: () => this.full(),
-      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
+      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
       clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
     this.showClear();
     this.showStep();
@@ -729,6 +730,11 @@ class Player {
     } catch (e) { if (body.isConnected) box.innerHTML = `<p>${esc(plain(e))}</p>`; }
   }
 
+  words() {
+    const parts = this.decks.map((d) => ({ d, p: d.at(this.T) })).filter((x) => x.p.seg).map(({ d, p }) => ({ id: p.seg.id, name: this.decks.length > 1 ? d.info.name : '', from: () => { const q = d.at(this.T); return q.seg?.id === p.seg.id ? q.file : p.file; }, at: (file) => p.seg.wall + (file - p.seg.file) * 1000 - d.adjust }));
+    if (parts.length) this.dialog(tr('Search the whole chat'), searchPanel({ parts, clock: (p, f) => clock((p.at(f) - this.start) / 1000), go: (p, f) => { const t = p.at(f); if (this.from && t < this.from) this.from = null; this.seek(t); } }));
+  }
+
   // ---- saving
 
   download() {
@@ -947,6 +953,7 @@ class Player {
     this.closed = true;
     this.closeDialog?.();
     this.resize.disconnect();
+    hush();
     this.over?.close();
     if (this.wide) this.full();
     this.decks.forEach((d) => d.close());
@@ -1032,6 +1039,7 @@ class Chat {
       row._chat = this;
       row._m = m;
       place(this.box, row, this.clockOf(m));
+      if (this.owner.playing && T - this.clockOf(m) < 3000 && !this.box.matches('.oc-list')) speak(m);
     }
     trim(this.box);
     if (n && stick) this.box.scrollTop = this.box.scrollHeight;

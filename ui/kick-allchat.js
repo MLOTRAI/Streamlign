@@ -1,4 +1,5 @@
 import { T } from './strings.js';
+import { merged, squeeze, noteMark, link, speak, hush, choicesPanel } from './kick-chat.js';
 // Chats of every stream on screen: how one line looks, and the merged live view used by the multi-view.
 
 export const COLORS = ['#35b558', '#4f8fe0', '#d3913a', '#b06cd0', '#d85c6c', '#3bb3b3'];
@@ -16,8 +17,8 @@ const toEnd = () => document.querySelectorAll('.sy-msgs').forEach((b) => { if (b
 
 export function chatTools() {
   search = '';
-  const t = el(`<div class="ac-tools"><input type="search" class="sy-input" placeholder="${T('Search chat')}" aria-label="${T('Search chat')}"><button type="button" title="${T('Smaller text')}" aria-label="${T('Smaller text')}">A−</button><button type="button" title="${T('Larger text')}" aria-label="${T('Larger text')}">A+</button></div>`);
-  const [less, more] = t.querySelectorAll('button');
+  const t = el(`<div class="ac-tools"><input type="search" class="sy-input" placeholder="${T('Search chat')}" aria-label="${T('Search chat')}"><button type="button" title="${T('Smaller text')}" aria-label="${T('Smaller text')}">A−</button><button type="button" title="${T('Larger text')}" aria-label="${T('Larger text')}">A+</button><button type="button" title="${T('Chat options')}" aria-label="${T('Chat options')}">⚙</button></div>`);
+  const [less, more, own] = t.querySelectorAll('button');
   t.querySelector('input').oninput = (e) => {
     search = plainly(e.target.value.trim());
     document.querySelectorAll('.sy-msgs > div').forEach((r) => { r.hidden = r._words === undefined ? Boolean(search) : !r._words.includes(search); });
@@ -25,12 +26,14 @@ export function chatTools() {
   };
   less.onclick = () => useSize(Math.max(11, sizeNow() - 1.5));
   more.onclick = () => useSize(Math.min(22, sizeNow() + 1.5));
+  own.onclick = () => { const open = t.querySelector('.kc-choices'); if (open) open.remove(); else t.append(choicesPanel()); };
   useSize(sizeNow());
   return t;
 }
 
 export function chatLine(m, assets, from) {
   const row = drawLine(m, assets, from);
+  row._msg = m;
   row._words = plainly(`${m.sender_display} ${m.text} ${m.notice_header || ''}`);
   row.hidden = !row._words.includes(search);
   if (from?.pick) { const b = row.querySelector('.sy-from'); b.onclick = from.pick; b.title = T('Listen to {name}', { name: from.name }); }
@@ -42,7 +45,7 @@ function drawLine(m, assets, from) {
   const picture = (url, name) => `<img class="sy-emote" src="${esc(url)}" alt="${esc(name)}" title="${esc(name)}">`;
   let html = '', plain = '';
   const flush = () => {
-    html += plain.split(/(\s+)/).map((w) => { const e = assets?.emotes?.[w]; return e && e.provider === '7TV' ? picture(e.url, w) : esc(w); }).join('');
+    html += plain.split(/(\s+)/).map((w) => { const e = assets?.emotes?.[w]; return e && e.provider !== 'Twitch' ? picture(e.url, w) : link(w) || esc(squeeze(w)); }).join('');
     plain = '';
   };
   for (let i = 0; i < chars.length; i++) {
@@ -53,7 +56,8 @@ function drawLine(m, assets, from) {
   const tag = from ? `<button type="button" class="sy-from" style="--c:${from.color}"><bdi>${esc(from.name)}</bdi></button>` : '';
   if (m.is_notice) return el(`<div dir="auto" class="sy-notice">${tag}<b>${esc(m.notice_header)}</b> ${html}</div>`);
   const badges = (m.badge_pairs || []).map(([k, v]) => (v.startsWith('https://') ? v : assets?.badges?.[`${k}/${v}`]?.image_url)).filter(Boolean).map((u) => `<img class="sy-badge" src="${esc(u)}" alt="">`).join('');
-  return el(`<div dir="auto">${tag}${badges}<b style="color:rgb(${m.color_rgb.map(Number).join(',')})"><bdi>${esc(m.sender_display)}</bdi></b>: ${html}</div>`);
+  const reply = m.reply_parent_user ? `<small class="kc-re" dir="auto" title="${esc(m.reply_parent_msg_body)}">↪ <bdi>${esc(m.reply_parent_user)}</bdi>: ${esc(m.reply_parent_msg_body)}</small>` : '';
+  return el(`<div dir="auto">${reply}${tag}${badges}<b class="kc-name" style="color:rgb(${m.color_rgb.map(Number).join(',')})"><bdi>${esc(m.sender_display)}</bdi></b>${noteMark(m.sender_login)}: ${html}</div>`);
 }
 
 // Adds a line where its time belongs: pages and streams do not arrive in order.
@@ -61,6 +65,7 @@ export function place(box, row, time) {
   row._time = time;
   let before = null;
   for (let r = box.lastElementChild; r && r._time > time; r = r.previousElementSibling) before = r;
+  if (merged(before ? before.previousElementSibling : box.lastElementChild, row, time)) return;
   box.insertBefore(row, before);
 }
 
@@ -268,6 +273,7 @@ export class AllLive {
     for (const x of now) {
       this.kept.push(x);
       if (this.over?.box && !x.old && (this.over.shown === 'list' || edge - x.m.timestamp_ms < 8000)) this.over.add(x.m, this.assets[x.login], this.sources.length > 1 ? this.sources.find((q) => q.login === x.login) : null);
+      if (!x.old && edge - x.m.timestamp_ms < 8000) speak(x.m);
       x.old = true;
       const box = this.boxes[x.login], s = this.sources.find((q) => q.login === x.login);
       if (!box) continue;
@@ -281,6 +287,7 @@ export class AllLive {
 
   close() {
     clearInterval(this.timer);
+    hush();
     this.over?.close();
     this.parts?.forEach((p) => p.remove());
     this.root.remove();

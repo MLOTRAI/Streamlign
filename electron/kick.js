@@ -425,10 +425,18 @@ async function emotesOf(login) {
   return cached('em:' + slug, 600000, async () => {
     const c = await channel(slug, 600000);
     noteBadges(c);
-    const [kick, seven, sevenGlobal] = await Promise.all([
+    const user7 = cached('7:' + c.user_id, 900000, () => request(`https://7tv.io/v3/users/kick/${c.user_id}`)).catch(() => ({}));
+    // BetterTTV and FrankerFaceZ know Twitch channels only: the one that this streamer linked at 7TV is used
+    const twitch = user7.then((j) => String((j.user?.connections || []).find((x) => x.platform === 'TWITCH')?.id || '')).then((id) => (/^\d+$/.test(id) ? id : ''));
+    const ffz = (j) => Object.values(j.sets || {}).flatMap((x) => x.emoticons || []);
+    const [kick, seven, sevenGlobal, bttv, bttvGlobal, ffzOwn, ffzGlobal] = await Promise.all([
       request(`${KICK}/emotes/${slug}`).catch(() => []),
-      cached('7:' + c.user_id, 900000, () => request(`https://7tv.io/v3/users/kick/${c.user_id}`)).then((j) => j.emote_set?.emotes || []).catch(() => []),
+      user7.then((j) => j.emote_set?.emotes || []),
       cached('7:global', 3600000, () => request('https://7tv.io/v3/emote-sets/global')).then((j) => j.emotes || []).catch(() => []),
+      twitch.then((id) => id && request(`https://api.betterttv.net/3/cached/users/twitch/${id}`)).then((j) => [...(j?.channelEmotes || []), ...(j?.sharedEmotes || [])]).catch(() => []),
+      cached('b:global', 3600000, () => request('https://api.betterttv.net/3/cached/emotes/global')).then((l) => l.filter((e) => !e.modifier)).catch(() => []),
+      twitch.then((id) => (id ? request(`https://api.frankerfacez.com/v1/room/id/${id}`) : {})).then(ffz).catch(() => []),
+      cached('f:global', 3600000, () => request('https://api.frankerfacez.com/v1/set/global')).then((j) => ffz({ sets: Object.fromEntries((j.default_sets || []).map((n) => [n, j.sets?.[n] || {}])) })).catch(() => []),
     ]);
     const out = {};
     let order = 0;
@@ -446,7 +454,14 @@ async function emotesOf(login) {
         out[e.name] = { code: e.name, provider: 'Twitch', scope, url, hd_url: url, animated: false, zero_width: false, locked: Boolean(e.subscribers_only), order: order++, author: null, kick_id: e.id };
       }
     }
+    const put = (provider, scope, code, url, hd_url, animated, author) => { out[code] ??= { code, provider, scope, url, hd_url, animated, zero_width: false, locked: false, order: order++, author }; };
+    const putB = (list, scope) => { for (const e of list) put('BTTV', scope, e.code, `https://cdn.betterttv.net/emote/${e.id}/2x.webp`, `https://cdn.betterttv.net/emote/${e.id}/3x.webp`, Boolean(e.animated), e.user?.displayName || null); };
+    const putF = (list, scope) => { for (const e of list) if (!e.hidden && !e.modifier) { const u = e.animated || e.urls || {}; put('FFZ', scope, e.name, u[2] || u[1], u[4] || u[2] || u[1], Boolean(e.animated), e.owner?.display_name || null); } };
+    putB(bttv, 'channel');
+    putF(ffzOwn, 'channel');
     put7(sevenGlobal, 'global');
+    putB(bttvGlobal, 'global');
+    putF(ffzGlobal, 'global');
     return out;
   });
 }
@@ -649,15 +664,62 @@ async function replay(id, offset, cursor, before = 0) {       // `before`: secon
 // Where the chat was busiest. Kick gives five seconds of chat at a time, so this looks at even steps through the
 // recording and then closely around the best ones: a good guess, not a count of every message.
 let nextPeak = 0;
+// Kick turns away many questions in a short time, so they go one after another, three in a second
+async function askChat(rec, t) {
+  const ask = async () => { const wait = Math.max(0, nextPeak - Date.now()); nextPeak = Date.now() + wait + 330; await new Promise((r) => setTimeout(r, wait)); return request(`${WEB}/api/v1/chat/${rec.channel_id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`); };
+  return ask().catch((e) => { if (e.status !== 429) throw e; nextPeak = Math.max(nextPeak, Date.now() + 6000); return ask(); }).then((j) => j.data?.messages || []);
+}
+
+const plainly = (s) => String(s || '').toLowerCase().replace(/[\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+// One minute of the chat, before or after a moment.
+async function searchChat({ video_id, query, file, wall, dir }) {
+  const rec = await recording(parseLink(video_id)), words = plainly(query), ends = rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs);
+  const from = wall || rec.start_ms + wallOf(rec, Math.max(0, file)), way = dir < 0 ? -1 : 1, found = [];
+  const at = Array.from({ length: 12 }, (_, i) => from + way * 5000 * (way < 0 ? i + 1 : i)).filter((t) => t > rec.start_ms - 5000 && t < ends);
+  for (const page of await pool(at, 4, (t) => askChat(rec, t))) for (const m of page) {
+    const x = toMessage(m, rec.channel_id);
+    if (plainly(`${x.sender_display} ${x.text}`).includes(words)) found.push({ id: x.id, name: x.sender_display, text: x.text, file: fileOf(rec, Date.parse(m.created_at)) });
+  }
+  const next = from + way * 60000;
+  return { found: found.sort((a, b) => way * (a.file - b.file)), wall: next, file: Math.max(0, fileOf(rec, Math.min(ends, Math.max(rec.start_ms, next)))), end: next <= rec.start_ms || next >= ends };
+}
+
+// The text of one message goes to MyMemory, only when the viewer asks.
+async function translateText({ text, emotes, to }) {
+  const chars = [...String(text || '')];
+  for (const e of emotes || []) for (let i = e.start; i <= e.end; i++) chars[i] = ' ';
+  const q = chars.join('').replace(/\s+/g, ' ').trim().slice(0, 240);
+  if (!q) throw new Error(T('Something went wrong'));
+  const lang = { 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', zh: 'zh-CN' }[to] || to;
+  return cached(`tr:${lang}:${q}`, 3600000, async () => {
+    const j = await request(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(`Autodetect|${lang}`)}`);
+    // it answers in the text itself when both languages are the same
+    if (/DISTINCT LANGUAGES/i.test(`${j.responseData?.translatedText} ${j.responseDetails}`)) return q;
+    if (Number(j.responseStatus) !== 200 || j.quotaFinished || !j.responseData?.translatedText) throw new Error(T('The translation service has no more room today'));
+    return j.responseData.translatedText;
+  });
+}
+
+// Title and picture of links to Kick and YouTube. Other sites are not asked: they would learn who is reading.
+async function linkInfo(url) {
+  const u = new URL(url), host = u.hostname.replace(/^(www|m)\./, ''), path = u.pathname.split('/').filter(Boolean);
+  if (host === 'youtube.com' || host === 'youtu.be') { const j = await request(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`); return { title: j.title, by: j.author_name, picture: j.thumbnail_url }; }
+  if (host !== 'kick.com' || !path.length) return null;
+  const clip = [u.searchParams.get('clip'), path[2]].find((x) => /^clip_\w+$/.test(x || ''));
+  if (clip) { const j = await request(`${KICK}/api/v2/clips/${clip}`), c = j.clip || j; return { title: c.title, by: c.channel?.username || path[0], picture: c.thumbnail_url }; }
+  if (!/^[\w-]+$/.test(path[0])) return null;
+  const c = await channel(path[0]), name = c.user?.username || c.slug;
+  if (path[1] === 'videos') { const v = store.videos[path[2]]; return { title: v?.title || name, by: v?.title ? name : '', picture: c.user?.profile_pic || '' }; }
+  return { title: name, by: c.livestream?.session_title || '', picture: c.user?.profile_pic || '' };
+}
+
 const peakShare = {};
 async function peaks(rawId, share = 1) {
   const id = parseLink(rawId);
   if (store.peaks[id]) return store.peaks[id];
   const rec = await recording(id), ends = rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs);
   let failed = 0, asked = 0;
-  // Kick turns away many questions in a short time, so they go one after another, three in a second
-  const ask = async (t) => { const wait = Math.max(0, nextPeak - Date.now()); nextPeak = Date.now() + wait + 330; await new Promise((r) => setTimeout(r, wait)); return request(`${WEB}/api/v1/chat/${rec.channel_id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`); };
-  const count = (t) => ask(t).catch((e) => { if (e.status !== 429) throw e; nextPeak = Math.max(nextPeak, Date.now() + 6000); return ask(t); }).then((j) => (j.data?.messages || []).length, () => { failed++; return null; });
+  const count = (t) => askChat(rec, t).then((l) => l.length, () => { failed++; return null; });
   const span = ends - rec.start_ms, n = Math.max(20, Math.min(Math.round(share > 1 ? 110 / share : 90), Math.floor(span / 20000)));
   const at = Array.from({ length: n }, (_, i) => rec.start_ms + ((i + 0.5) * span) / n), found = await pool(at, 4, (t) => { peakShare[id] = asked++ / (n + 24); return count(t); });
   if (failed > n / 2) throw new Error(T('Something went wrong'));
@@ -1065,6 +1127,16 @@ const commands = {
   popout_send_chat_message: (a) => say(arg(a, 'channel_login'), arg(a, 'text'), arg(a, 'reply_parent_msg_id')),
   fetch_vod_comments: (a) => replay(arg(a, 'video_id'), arg(a, 'offset_secs'), arg(a, 'cursor'), Number(arg(a, 'before_secs')) || 0),
   chat_peaks_share: async (a) => { const v = a.ids.map((id) => (store.peaks[id] ? 1 : peakShare[id] || 0)); return v.reduce((x, y) => x + y, 0) / v.length; },
+  chat_search: searchChat,
+  translate_text: translateText,
+  link_info: (a) => cached('li:' + a.url, 600000, () => linkInfo(String(a.url))),
+  async vote_in_poll(a) {
+    const slug = clean(String(arg(a, 'poll_id')).split(':')[0]);
+    const j = await request(`${KICK}/api/v2/channels/${slug}/polls/vote`, { method: 'POST', body: { id: Number(arg(a, 'choice_id')) }, auth: true });
+    if (j?.status?.error) throw new Error(j.status.message || T('Something went wrong'));
+    cache.delete('pl:' + slug);
+    return null;
+  },
   chat_peaks: (a) => peaks(arg(a, 'video_id'), a.share),
   async fetch_channel_chat_assets(a) {
     const c = await channel(arg(a, 'channel_login'));
@@ -1111,7 +1183,7 @@ const commands = {
   fetch_channel_costream_info: none, fetch_batch_costream_info: async () => ({}), fetch_active_drops: list, fetch_whisper_threads: list, fetch_whisper_messages: list,
   fetch_recoverable_vods: list, resolve_recoverable_vod: none, cancel_recoverable_vod: none, send_watch_heartbeat: async () => false, stop_proxy_channel: none, get_failed_proxies: list,
   claim_channel_points_bonus: async () => false, claim_drop_reward: async () => false,
-  redeem_custom_reward: needsWork, redeem_automatic_reward: needsWork, make_prediction: needsWork, vote_in_poll: needsWork,
+  redeem_custom_reward: needsWork, redeem_automatic_reward: needsWork, make_prediction: needsWork,
   send_whisper: needsWork, update_chat_color: needsWork, select_global_badge: needsWork, select_channel_badge: needsWork,
   test_hls_proxy: needsWork, ping_hls_proxy: needsWork, test_net_proxy: needsWork, complete_web_login: none,
   get_proxy_status: async () => ({

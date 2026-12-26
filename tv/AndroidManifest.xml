@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
     <application android:label="Streamlign" android:icon="@drawable/icon" android:banner="@drawable/banner" android:allowBackup="false"
         android:hardwareAccelerated="true" android:largeHeap="true" android:enableOnBackInvokedCallback="false" android:theme="@style/App" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape"

@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
     protected void onResume() { super.onResume(); web.onResume(); }
 
     @Override
-    protected void onDestroy() { workers.shutdownNow(); writer.shutdownNow(); cut(); web.destroy(); super.onDestroy(); }
+    protected void onDestroy() { workers.shutdownNow(); writer.shutdownNow(); cut(); if (voice != null) voice.shutdown(); web.destroy(); super.onDestroy(); }
 
     // keys that a page does not receive by itself
     @Override
@@ -112,6 +112,9 @@ public class MainActivity extends Activity {
         }
         return true;
     }
+
+    private android.speech.tts.TextToSpeech voice;
+    private boolean voiceReady;
 
     private void cut() { for (Wire w : wires.values()) new Thread(w::close).start(); wires.clear(); }
 
@@ -144,6 +147,18 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
         }
         private volatile boolean awake = true;
+
+        /** Reads a text aloud; an empty one stops the voice. */
+        @JavascriptInterface
+        public void speak(String text, String lang) {
+            runOnUiThread(() -> {
+                if (text.isEmpty()) { if (voice != null) voice.stop(); return; }
+                if (voice == null) voice = new android.speech.tts.TextToSpeech(MainActivity.this, ok -> voiceReady = ok == android.speech.tts.TextToSpeech.SUCCESS);
+                if (!voiceReady) return;
+                voice.setLanguage(java.util.Locale.forLanguageTag(lang));
+                voice.speak(text, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "chat");
+            });
+        }
 
         @JavascriptInterface
         public String version() {

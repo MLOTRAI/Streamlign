@@ -240,6 +240,27 @@ Open the folder
 Your own channel is recorded without a limit. Of other channels up to 3 minutes are saved, because Kick only allows keeping recordings of your own channel.
 OK: larger, arrows: move, Back: done
 Playback stops in {n} min
+Translate
+Translated by MyMemory
+Note about {name}
+Only you see it. It stays on this device.
+Chat options
+Stop emote movement
+Merge repeated messages
+Read messages aloud
+Opens in your browser
+Add a ready message
+Ready messages
+Word or name
+Search the whole chat
+Search before
+Search after
+Stop
+It starts at the present moment. An hour of chat takes about 4 minutes.
+Nothing found yet
+Searched up to {time}
+The translation service has no more room today
+Predictions spend channel points, so they are made on the Kick page.
 `);
 
 const PACKS = {
@@ -479,6 +500,27 @@ Ctrl مع عجلة الفأرة للتكبير، واسحب للتحريك
 تُسجَّل قناتك دون حد. أما القنوات الأخرى فيُحفظ منها حتى 3 دقائق، لأن Kick لا يسمح إلا بالاحتفاظ بتسجيلات قناتك.
 OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 يتوقف التشغيل بعد {n} د
+ترجمة
+ترجمة MyMemory
+ملاحظة عن {name}
+أنت وحدك تراها، وتبقى على هذا الجهاز.
+خيارات الدردشة
+إيقاف حركة الإيموجي
+دمج الرسائل المكررة
+قراءة الرسائل بصوت مسموع
+يُفتح في متصفحك
+أضف رسالة جاهزة
+رسائل جاهزة
+كلمة أو اسم
+البحث في الدردشة كلها
+البحث فيما قبل
+البحث فيما بعد
+إيقاف
+يبدأ من اللحظة الحالية. الساعة الواحدة من الدردشة تستغرق نحو 4 دقائق.
+لا نتائج بعد
+وصل البحث إلى {time}
+بلغت خدمة الترجمة حدّها اليوم
+التوقعات تستهلك نقاط القناة، لذلك تتم في صفحة Kick.
 `,
 fr: `
 Regarder ensemble
@@ -716,6 +758,27 @@ Ouvrir le dossier
 Votre propre chaîne est enregistrée sans limite. Pour les autres chaînes, 3 minutes au plus sont gardées, car Kick n'autorise à conserver que les enregistrements de sa propre chaîne.
 OK : agrandir, flèches : déplacer, Retour : terminer
 La lecture s'arrête dans {n} min
+Traduire
+Traduit par MyMemory
+Note sur {name}
+Vous seul la voyez. Elle reste sur cet appareil.
+Options du chat
+Figer les emotes
+Regrouper les messages répétés
+Lire les messages à voix haute
+S'ouvre dans votre navigateur
+Ajouter un message prêt
+Messages prêts
+Mot ou nom
+Chercher dans tout le chat
+Chercher avant
+Chercher après
+Arrêter
+La recherche part du moment présent. Une heure de chat prend environ 4 minutes.
+Rien trouvé pour l'instant
+Recherché jusqu'à {time}
+Le service de traduction a atteint sa limite du jour
+Les prédictions dépensent des points de chaîne, elles se font donc sur la page Kick.
 `,
 de: `
 Gemeinsam ansehen
@@ -953,6 +1016,27 @@ Ordner öffnen
 Dein eigener Kanal wird unbegrenzt aufgenommen. Von anderen Kanälen werden bis zu 3 Minuten gespeichert, weil Kick nur Aufnahmen des eigenen Kanals erlaubt.
 OK: größer, Pfeile: bewegen, Zurück: fertig
 Die Wiedergabe endet in {n} Min.
+Übersetzen
+Übersetzt von MyMemory
+Notiz zu {name}
+Nur du siehst sie. Sie bleibt auf diesem Gerät.
+Chat-Optionen
+Emotes anhalten
+Wiederholte Nachrichten zusammenfassen
+Nachrichten vorlesen
+Öffnet sich in deinem Browser
+Fertige Nachricht hinzufügen
+Fertige Nachrichten
+Wort oder Name
+Den ganzen Chat durchsuchen
+Davor suchen
+Danach suchen
+Stopp
+Die Suche beginnt beim jetzigen Moment. Eine Stunde Chat dauert etwa 4 Minuten.
+Noch nichts gefunden
+Durchsucht bis {time}
+Der Übersetzungsdienst hat sein Tageslimit erreicht
+Vorhersagen kosten Kanalpunkte und werden deshalb auf der Kick-Seite gemacht.
 `,
 es: `
 Ver juntos
@@ -1190,6 +1274,27 @@ Abrir la carpeta
 Tu propio canal se graba sin límite. De otros canales se guardan hasta 3 minutos, porque Kick solo permite conservar grabaciones de tu propio canal.
 OK: ampliar, flechas: mover, Atrás: terminar
 La reproducción se detiene en {n} min
+Traducir
+Traducido por MyMemory
+Nota sobre {name}
+Solo tú la ves. Se queda en este dispositivo.
+Opciones del chat
+Detener el movimiento de los emotes
+Agrupar mensajes repetidos
+Leer los mensajes en voz alta
+Se abre en tu navegador
+Añadir un mensaje preparado
+Mensajes preparados
+Palabra o nombre
+Buscar en todo el chat
+Buscar antes
+Buscar después
+Detener
+Empieza en el momento actual. Una hora de chat tarda unos 4 minutos.
+Nada encontrado todavía
+Buscado hasta {time}
+El servicio de traducción alcanzó su límite de hoy
+Las predicciones gastan puntos del canal, por eso se hacen en la página de Kick.
 `,
 it: `
 Guarda insieme
@@ -1427,6 +1532,27 @@ Apri la cartella
 Il tuo canale viene registrato senza limiti. Degli altri canali si salvano al massimo 3 minuti, perché Kick permette di conservare solo le registrazioni del proprio canale.
 OK: ingrandisci, frecce: sposta, Indietro: fine
 La riproduzione si ferma tra {n} min
+Traduci
+Tradotto da MyMemory
+Nota su {name}
+La vedi solo tu. Resta su questo dispositivo.
+Opzioni della chat
+Ferma il movimento delle emote
+Unisci i messaggi ripetuti
+Leggi i messaggi ad alta voce
+Si apre nel tuo browser
+Aggiungi un messaggio pronto
+Messaggi pronti
+Parola o nome
+Cerca in tutta la chat
+Cerca prima
+Cerca dopo
+Ferma
+Parte dal momento attuale. Un'ora di chat richiede circa 4 minuti.
+Ancora nessun risultato
+Cercato fino a {time}
+Il servizio di traduzione ha raggiunto il limite di oggi
+I pronostici spendono punti canale, quindi si fanno sulla pagina di Kick.
 `,
 'pt-BR': `
 Assistir juntos
@@ -1664,6 +1790,27 @@ Abrir a pasta
 Seu próprio canal é gravado sem limite. De outros canais são salvos até 3 minutos, porque o Kick só permite guardar gravações do próprio canal.
 OK: ampliar, setas: mover, Voltar: concluir
 A reprodução para em {n} min
+Traduzir
+Traduzido por MyMemory
+Nota sobre {name}
+Só você vê. Fica neste dispositivo.
+Opções do chat
+Parar o movimento dos emotes
+Juntar mensagens repetidas
+Ler as mensagens em voz alta
+Abre no seu navegador
+Adicionar uma mensagem pronta
+Mensagens prontas
+Palavra ou nome
+Buscar em todo o chat
+Buscar antes
+Buscar depois
+Parar
+Começa no momento atual. Uma hora de chat leva cerca de 4 minutos.
+Nada encontrado ainda
+Buscado até {time}
+O serviço de tradução atingiu o limite de hoje
+Os palpites gastam pontos do canal, por isso são feitos na página da Kick.
 `,
 ru: `
 Смотреть вместе
@@ -1901,6 +2048,27 @@ Ctrl + колесо — масштаб, перетаскивание — сдв�
 Ваш канал записывается без ограничений. С других каналов сохраняется до 3 минут, потому что Kick разрешает хранить записи только своего канала.
 OK: крупнее, стрелки: сдвиг, Назад: готово
 Воспроизведение остановится через {n} мин
+Перевести
+Перевод: MyMemory
+Заметка о {name}
+Её видите только вы. Она остаётся на этом устройстве.
+Настройки чата
+Остановить движение эмоутов
+Объединять повторы сообщений
+Читать сообщения вслух
+Откроется в вашем браузере
+Добавить готовое сообщение
+Готовые сообщения
+Слово или имя
+Поиск по всему чату
+Искать раньше
+Искать позже
+Остановить
+Поиск начинается с текущего момента. Час чата занимает около 4 минут.
+Пока ничего не найдено
+Просмотрено до {time}
+Сервис перевода исчерпал дневной лимит
+Прогнозы тратят баллы канала, поэтому их делают на странице Kick.
 `,
 pl: `
 Oglądaj razem
@@ -2138,6 +2306,27 @@ Otwórz folder
 Twój kanał jest nagrywany bez ograniczeń. Z innych kanałów zapisywane są najwyżej 3 minuty, ponieważ Kick pozwala przechowywać nagrania tylko własnego kanału.
 OK: większe, strzałki: przesuń, Wstecz: gotowe
 Odtwarzanie zatrzyma się za {n} min
+Przetłumacz
+Przetłumaczone przez MyMemory
+Notatka o {name}
+Widzisz ją tylko ty. Zostaje na tym urządzeniu.
+Opcje czatu
+Zatrzymaj ruch emotek
+Łącz powtórzone wiadomości
+Czytaj wiadomości na głos
+Otwiera się w twojej przeglądarce
+Dodaj gotową wiadomość
+Gotowe wiadomości
+Słowo lub nazwa
+Szukaj w całym czacie
+Szukaj wcześniej
+Szukaj później
+Zatrzymaj
+Zaczyna od obecnej chwili. Godzina czatu zajmuje około 4 minut.
+Na razie nic nie znaleziono
+Przeszukano do {time}
+Usługa tłumaczenia wyczerpała dzisiejszy limit
+Przewidywania kosztują punkty kanału, dlatego robi się je na stronie Kick.
 `,
 tr: `
 Birlikte izle
@@ -2375,6 +2564,27 @@ Klasörü aç
 Kendi kanalın sınırsız kaydedilir. Diğer kanallardan en fazla 3 dakika saklanır, çünkü Kick yalnızca kendi kanalının kayıtlarını saklamaya izin verir.
 OK: büyüt, oklar: taşı, Geri: bitti
 Oynatma {n} dk sonra durur
+Çevir
+MyMemory çevirisi
+{name} hakkında not
+Yalnızca sen görürsün. Bu cihazda kalır.
+Sohbet seçenekleri
+İfadelerin hareketini durdur
+Tekrarlanan mesajları birleştir
+Mesajları sesli oku
+Tarayıcında açılır
+Hazır mesaj ekle
+Hazır mesajlar
+Kelime veya ad
+Tüm sohbette ara
+Öncesinde ara
+Sonrasında ara
+Durdur
+Şu andan başlar. Bir saatlik sohbet yaklaşık 4 dakika sürer.
+Henüz bir şey bulunamadı
+{time} anına kadar arandı
+Çeviri hizmeti bugünkü sınırına ulaştı
+Tahminler kanal puanı harcar, bu yüzden Kick sayfasında yapılır.
 `,
 gl: `
 Ver xuntos
@@ -2612,6 +2822,27 @@ Abrir o cartafol
 A túa propia canle grávase sen límite. Doutras canles gárdanse ata 3 minutos, porque Kick só permite conservar gravacións da propia canle.
 OK: ampliar, frechas: mover, Atrás: rematar
 A reprodución detense en {n} min
+Traducir
+Traducido por MyMemory
+Nota sobre {name}
+Só ti a ves. Queda neste dispositivo.
+Opcións do chat
+Deter o movemento dos emotes
+Agrupar mensaxes repetidas
+Ler as mensaxes en voz alta
+Ábrese no teu navegador
+Engadir unha mensaxe preparada
+Mensaxes preparadas
+Palabra ou nome
+Buscar en todo o chat
+Buscar antes
+Buscar despois
+Deter
+Comeza no momento actual. Unha hora de chat tarda uns 4 minutos.
+Aínda non se atopou nada
+Buscado ata {time}
+O servizo de tradución acadou o límite de hoxe
+As predicións gastan puntos da canle, por iso se fan na páxina de Kick.
 `,
 id: `
 Tonton bersama
@@ -2849,6 +3080,27 @@ Buka folder
 Channel milikmu direkam tanpa batas. Dari channel lain disimpan paling lama 3 menit, karena Kick hanya mengizinkan menyimpan rekaman channel sendiri.
 OK: perbesar, panah: geser, Kembali: selesai
 Pemutaran berhenti dalam {n} mnt
+Terjemahkan
+Diterjemahkan oleh MyMemory
+Catatan tentang {name}
+Hanya kamu yang melihatnya. Tersimpan di perangkat ini.
+Opsi obrolan
+Hentikan gerakan emote
+Gabungkan pesan berulang
+Bacakan pesan
+Terbuka di browser kamu
+Tambah pesan siap pakai
+Pesan siap pakai
+Kata atau nama
+Cari di seluruh obrolan
+Cari sebelumnya
+Cari sesudahnya
+Hentikan
+Dimulai dari saat ini. Satu jam obrolan butuh sekitar 4 menit.
+Belum ada yang ditemukan
+Dicari sampai {time}
+Layanan terjemahan mencapai batas hari ini
+Prediksi memakai poin channel, jadi dilakukan di halaman Kick.
 `,
 ja: `
 同時視聴
@@ -3086,6 +3338,27 @@ Ctrl + ホイールで拡大、ドラッグで移動
 自分のチャンネルは無制限に録画できます。Kickで保存が認められているのは自分のチャンネルの録画だけなので、他のチャンネルは最長3分まで保存します。
 OK: 拡大、矢印: 移動、戻る: 完了
 {n}分後に再生を停止します
+翻訳
+MyMemory による翻訳
+{name} についてのメモ
+見えるのは自分だけで、この端末に保存されます。
+チャットの設定
+エモートの動きを止める
+同じメッセージをまとめる
+メッセージを読み上げる
+ブラウザーで開きます
+定型メッセージを追加
+定型メッセージ
+言葉または名前
+チャット全体を検索
+前を検索
+後を検索
+停止
+今の場面から始めます。1時間分のチャットに約4分かかります。
+まだ見つかりません
+{time} まで検索済み
+翻訳サービスの本日の上限に達しました
+予想はチャンネルポイントを使うため、Kick のページで行います。
 `,
 'zh-CN': `
 同步观看
@@ -3323,6 +3596,27 @@ Ctrl + 滚轮缩放，拖动可移动
 你自己的频道可无限录制。其他频道最多保存 3 分钟，因为 Kick 只允许保留自己频道的录像。
 OK：放大，方向键：移动，返回：完成
 {n} 分钟后停止播放
+翻译
+由 MyMemory 翻译
+关于 {name} 的备注
+只有你能看到，仅保存在此设备上。
+聊天选项
+停止表情动画
+合并重复消息
+朗读消息
+将在浏览器中打开
+添加常用消息
+常用消息
+词语或名字
+搜索整个聊天
+向前搜索
+向后搜索
+停止
+从当前时刻开始。一小时的聊天约需 4 分钟。
+暂未找到
+已搜索到 {time}
+翻译服务今天的额度已用完
+预测会花费频道积分，因此请在 Kick 页面上进行。
 `,
 'zh-TW': `
 同步觀看
@@ -3560,6 +3854,27 @@ Ctrl + 滾輪縮放，拖曳可移動
 你自己的頻道可無限錄製。其他頻道最多儲存 3 分鐘，因為 Kick 只允許保留自己頻道的錄影。
 OK：放大，方向鍵：移動，返回：完成
 {n} 分鐘後停止播放
+翻譯
+由 MyMemory 翻譯
+關於 {name} 的備註
+只有你看得到，僅保存在此裝置上。
+聊天選項
+停止表情動畫
+合併重複訊息
+朗讀訊息
+將在瀏覽器中開啟
+新增常用訊息
+常用訊息
+字詞或名稱
+搜尋整個聊天
+向前搜尋
+向後搜尋
+停止
+從目前時刻開始。一小時的聊天約需 4 分鐘。
+尚未找到
+已搜尋到 {time}
+翻譯服務今天的額度已用完
+預測會花費頻道點數，因此請在 Kick 頁面上進行。
 `,
 };
 

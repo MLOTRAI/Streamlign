@@ -246,3 +246,28 @@ html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-g
 .stream-card:hover .later-btn, .later-btn:focus-visible, .later-btn.on { opacity: 1; }
 .later-btn.on { color: var(--accent); }
 .seen-sign { position: absolute; z-index: 3; top: 8px; right: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(0, 0, 0, .78); color: #fff; font-size: 12px; }
+
+/* chat extras */
+.sy-msgs { font-family: var(--chat-font, inherit); min-width: 0; overflow-wrap: anywhere; }
+.kc-times { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 99px; background: rgba(128, 140, 150, .28); font-size: .82em; font-weight: 700; }
+.kc-note { margin-inline-start: 4px; color: #e8b339; cursor: help; }
+.kc-re { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; opacity: .65; font-size: .85em; }
+.kc-tr { margin-top: 2px; padding-inline-start: 8px; border-inline-start: 2px solid var(--accent, #1fae4b); opacity: .85; }
+.kc-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 0; }
+.kc-bar > button { padding: 3px 10px; border-radius: 7px; border: 1px solid rgba(128, 140, 150, .35); background: rgba(128, 140, 150, .12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.kc-field { display: grid; gap: 5px; width: 100%; padding: 8px 0; font-size: 12px; }
+.kc-field textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(128, 140, 150, .35); background: rgba(128, 140, 150, .1); color: inherit; font: inherit; font-size: 13px; }
+.kc-choices { display: grid; gap: 6px; width: 100%; padding: 6px 0; }
+.ac-tools:has(.kc-choices) { flex-wrap: wrap; }
+.kc-choices button { width: 100%; display: flex; justify-content: space-between; padding: 7px 11px; }
+.kc-link { position: fixed; z-index: 9000; width: max-content; max-width: 300px; display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border, #39424c); background: var(--panel, #171b20); color: var(--text, #eef1f3); font-size: 12.5px; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); pointer-events: none; }
+.kc-link div { display: grid; gap: 3px; }
+.kc-link img { max-width: 100%; max-height: 150px; border-radius: 7px; }
+.kc-link small, .kc-link span, .kc-search small { color: var(--text-dim, #a3adb6); }
+.kc-quick, .kc-search { display: grid; gap: 7px; min-width: 250px; }
+.kc-quick > div, .kc-quick form, .kc-ways { display: flex; gap: 6px; }
+.kc-quick > div > :first-child, .kc-quick input, .kc-ways > * { flex: 1; min-width: 0; overflow-wrap: anywhere; justify-content: center; text-align: start; }
+.kc-search .pk-list:empty { display: none; }
+.kc-search .pk-list { max-height: 240px; overflow: auto; }
+.kc-hit p { flex: 1; min-width: 0; margin: 0; text-align: start; overflow-wrap: anywhere; }
+.kx-menu.kx-chat { inset-inline: 10px; min-width: 0; max-width: none; }

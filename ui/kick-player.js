@@ -3,6 +3,7 @@
 import { T } from './strings.js';
 import { el, esc } from './kick-allchat.js';
 import { Upscaler, LEVELS, upscaleLevel, setUpscale, onTooSlow, onChange } from './kick-upscale.js';
+import { start as startChat, speak, quickPanel, searchPanel } from './kick-chat.js';
 import { OverChat, overPanel, overSettings, peakRow, readPeaks } from './kick-extra.js';
 import { Zoom, STEPS, step, setStep, after, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, loopPanel } from './kick-watch.js';
 
@@ -19,7 +20,9 @@ function menu(button, fill) {
   if (same) return;
   const m = el('<div id="kxMenu" class="kx-menu"></div>');
   m._for = button;
-  button.parentElement.append(m);
+  const chat = button.closest('.chat-panel');            // the box of the chat field cuts off what is taller, and is a form of its own
+  if (chat) { m.classList.add('kx-chat'); m.style.bottom = `${chat.getBoundingClientRect().bottom - button.getBoundingClientRect().top + 12}px`; }
+  (chat || button.parentElement).append(m);
   m.onclick = (e) => e.stopPropagation();
   m.ondblclick = (e) => e.stopPropagation();
   fill(m);
@@ -155,12 +158,13 @@ async function askRecord() {
 
 export function feedOver(batch) {
   const s = app?.state;
-  if (!over?.box || s.msActive) return;
+  if (!over || s.msActive) return;
   const cc = s.config.chat, bad = new Set((cc.blocked_users || []).map((x) => x.toLowerCase())), words = (cc.blocked_keywords || []).map((x) => x.toLowerCase()).filter(Boolean), pos = app.replayPos();
   for (const m of batch) {
     if (m.is_notice || m._modActionRow || m._deleted || (m.is_historical && !m._isVodReplay)) continue;
     if (m._isVodReplay && pos - m._off > 3000) continue;
     if (bad.has((m.sender_login || '').toLowerCase()) || (cc.hide_bots && app.bots.has((m.sender_login || '').toLowerCase())) || words.some((w) => (m.text || '').toLowerCase().includes(w))) continue;
+    speak(m);
     over.add(m, { emotes: s.thirdPartyEmotes, badges: s.chatBadges }, null);
   }
 }
@@ -178,6 +182,7 @@ function showClear(m) {
 
 async function showPeaks(m) {
   const id = app.vodId(), v = $('mainVideo');
+  m.append(el(`<b class="kx-title">${esc(T('Search the whole chat'))}</b>`), searchPanel({ parts: [{ id, name: '', from: () => v.currentTime }], clock: (_, f) => clock(f), go: (_, f) => { if (app.vodId() === id) { v.currentTime = f; v.play().catch(() => {}); } } }));
   m.append(el(`<b class="kx-title">${esc(T('Moments when the chat was busiest'))}</b>`));
   const box = el(`<div class="pk-list"><span class="kx-dim">${esc(T('Reading the chat of the whole recording…'))}</span></div>`);
   m.append(box);
@@ -258,6 +263,7 @@ export function sharpen(on) { if (on !== upscaleLevel() > 0) setUpscale(on ? 1 :
 
 export function setup(given) {
   app = given;
+  startChat(app.invoke);
   const v = $('mainVideo');
   over = new OverChat($('videoStage'), { list: false });
   const press = (id, fill) => { $(id).onclick = (e) => { e.stopPropagation(); menu($(id), fill); }; };
@@ -271,6 +277,8 @@ export function setup(given) {
   drawSteps();
   drawRecord();
   press('btnPeaks', showPeaks);
+  press('btnQuick', (m) => m.append(el(`<b class="kx-title">${esc(T('Ready messages'))}</b>`), quickPanel({ write: app.write, now: app.written }, closeMenu)));
+  $('btnQuick').title = T('Ready messages');
   press('btnClear', showClear);
   onTooSlow(app.showToast);
   onChange((n) => { const p = app.state.config?.player; if (p && Boolean(p.enhanced_sharpness) !== n > 0) { p.enhanced_sharpness = n > 0; app.persist(); } });
@@ -291,6 +299,7 @@ export function setup(given) {
     over.hold(v.paused || v.readyState < 3);
     watchReplay();
     drawSteps();
+    $('btnQuick').classList.toggle('hidden', $('btnEmotePicker').classList.contains('hidden'));
     $('btnRecord').classList.toggle('hidden', !watching || !live() || Boolean(s.isChannelOffline));
     $('btnLoop').classList.toggle('hidden', !watching || !s.isVod);
     $('btnLoop').classList.toggle('active', Boolean(loop));

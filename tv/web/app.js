@@ -5,6 +5,7 @@ import { setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { AllLive, WITH_CHATS, LAYOUT_ICONS, COLORS, placeWithChats, putAt, esc, el } from './kick-allchat.js';
 import { OverChat, overPanel, pref, setPref, levelFor, lowest } from './kick-extra.js';
 import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
+import { start as startChat, CHOICES, opt, setOpt, hush } from './kick-chat.js';
 import { Zoom, STEPS, step, setStep, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 import { move, focusFirst, focusOn } from './remote.js';
 
@@ -275,6 +276,7 @@ function showSettings() {
   choices(T('Skip buttons'), STEPS.map((n) => [n, T('{n} s', { n })]), step(), (n) => { setStep(n); go('settings'); });
   choices(T('After a stutter'), STUTTER.map(([k, name]) => [k, T(name)]), stutter(), (k) => { setStutter(k); go('settings'); });
   choices(T('Catch up with live gently'), [[true, T('On')], [false, T('Off')]], catching(), (on) => { setCatching(on); go('settings'); });
+  for (const [k, name] of CHOICES) choices(T(name), [[true, T('On')], [false, T('Off')]], opt(k), (on) => { setOpt(k, on); go('settings'); });
   const auto = localStorage.getItem('updates') !== 'off', check = el(`<section class="part"><h2>Streamlign ${esc(Device.version())}</h2><div class="chips"><button class="${auto ? 'on' : ''}">${esc(t('set_sys_auto_update'))}</button><button>${esc(t('about_check_update'))}</button></div></section>`), [sw, now] = check.querySelectorAll('button');
   sw.onclick = () => { localStorage.setItem('updates', auto ? 'off' : 'on'); go('settings'); };
   now.onclick = () => lookForUpdate(true);
@@ -801,7 +803,7 @@ addEventListener('keydown', (e) => {
     stop();
     move(scope(), way, playing() || $('.over') ? null : rail);
   } else if (e.key === 'Enter') {
-    if (typing && !now._typing) { stop(); now._typing = true; Device.keyboard(); } else if (typing) now._typing = false; else if (now?.matches('.sy-line')) { stop(); player?.play(!player.playing); } else if (now?.matches('[data-more]')) setTimeout(() => { const m = $('.sy-more:not([hidden])'); if (m) focusFirst(m); }, 60);
+    if (typing && !now._typing) { stop(); now._typing = true; addEventListener('keyup', () => Device.keyboard(), { once: true }); } else if (typing) now._typing = false; else if (now?.matches('.sy-line')) { stop(); player?.play(!player.playing); } else if (now?.matches('[data-more]')) setTimeout(() => { const m = $('.sy-more:not([hidden])'); if (m) focusFirst(m); }, 60);
   }
 }, true);
 addEventListener('focusout', (e) => { e.target._typing = false; });
@@ -845,7 +847,8 @@ window.tvKey = (k) => {
   }
   return true;
 };
-window.tvHidden = () => { kick.flush(); const p = window.__rafiqSync?.player; if (p?.playing) p.play(false); live?.tiles.forEach((x) => x.video.pause()); };
+startChat(invoke);
+window.tvHidden = () => { kick.flush(); hush(); const p = window.__rafiqSync?.player; if (p?.playing) p.play(false); live?.tiles.forEach((x) => x.video.pause()); };
 
 // ------------------------------------------------------------------ start
 

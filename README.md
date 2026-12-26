@@ -22,6 +22,7 @@ When friends play together and each of them streams it, Streamlign finds the rec
 - **Watch later**, and marks on the videos you have already watched.
 - **Record** a live stream while watching it (Windows): your own channel without a limit, up to 3 minutes of others.
 - **Clearer picture:** the graphics card enlarges and sharpens low-quality streams.
+- **More in the chat:** search the whole chat of a recording and jump to the message, emotes of 7TV, BetterTTV and FrankerFaceZ, repeated messages merged, emotes without movement, messages read aloud. On Windows also: translate a message, private notes about people, ready messages, previews of links and Arabic fonts.
 - **Clips** play one after another, and can be saved in the quality you choose (Windows).
 - **Search** channels, categories, titles and recordings; browse categories; follow channels without an account.
 - **15 languages:** English, العربية, Deutsch, Español, Français, Galego, Bahasa Indonesia, Italiano, 日本語, Polski, Português (Brasil), Русский, Türkçe, 简体中文, 繁體中文. Right-to-left pages are supported.
@@ -68,7 +69,7 @@ The TV app needs only Python, a JDK (`JAVA_HOME`) and the Android SDK with build
 
 ## Good to know
 
-This is an **unofficial** program. It is not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice. It collects nothing and has no server of its own; besides Kick it reads emotes from 7TV and asks GitHub for new versions.
+This is an **unofficial** program. It is not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice. It collects nothing and has no server of its own; besides Kick it reads emotes from 7TV, BetterTTV and FrankerFaceZ and asks GitHub for new versions. When you press Translate, the text of that one message goes to [MyMemory](https://mymemory.translated.net); pointing at a YouTube link asks YouTube for its title.
 
 Most of the translations were made with the help of a machine; corrections are welcome.
 
