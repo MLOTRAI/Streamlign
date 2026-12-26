@@ -28,6 +28,7 @@ export async function openLink(url) {
   const l = readLink(url);
   if (!l) return app.showToast(T('Not found on Kick'));
   try {
+    if (l.kind === 'room') return await app.joinRoom(l.code);
     if (l.kind === 'together') return await app.watchTogether(l.streams, l.at);
     if (l.kind === 'channel') return await app.openByLogin(l.login, l.login);
     if (l.kind === 'clip') { const c = await app.invoke('clip_info', { slug: l.id }); return c ? await app.openClip(c) : app.showToast(T('Not found on Kick')); }

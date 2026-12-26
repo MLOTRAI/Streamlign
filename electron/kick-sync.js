@@ -470,9 +470,17 @@ async function saveClipTo(out, { file, level, okay, shrink, height, remux }) {
 
 const cancel = async () => { for (const p of running) { p.cancelled = true; p.kill(); } return null; };
 
+// A note for a room of friends. ntfy.sh passes it on; it cannot read it (ui/kick-room.js encrypts it).
+async function roomSend({ topic, text, brief }) {
+  if (!/^streamlign-[0-9a-f]{40}$/.test(topic) || typeof text !== 'string' || text.length > 4000) throw new Error(T('Something went wrong'));
+  const r = await net.fetch(`https://ntfy.sh/${topic}?firebase=no${brief ? '&cache=no' : ''}`, { method: 'POST', body: text, headers: { 'User-Agent': 'Streamlign' }, signal: AbortSignal.timeout(12000) });
+  if (r.status === 429) throw new Error(T('Too many changes in this room today. Try again later.'));
+  if (!r.ok) throw new Error(T('The room could not be reached. Check the connection.'));
+}
+
 module.exports = {
   saveClipTo, clipParts, findFfmpeg, ffmpeg,
-  commands: { sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_sound: soundParts, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_make_video: makeVideo, video_shape: async (a) => grid(a), film_open: filmOpen, film_drop: filmDrop, film_frame: filmFrame, chat_pictures: pictures, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
+  commands: { room_send: roomSend, sync_sessions: sessions, sync_shared: shared, with_whom: withWhom, together_now: pairsNow, sync_open: open, sync_remember: remember, sync_recent: recent, sync_forget: forget, sync_sound: soundParts, sync_choose_folder: chooseFolder, sync_estimate: estimate, sync_download: download, sync_make_video: makeVideo, video_shape: async (a) => grid(a), film_open: filmOpen, film_drop: filmDrop, film_frame: filmFrame, chat_pictures: pictures, sync_cancel: cancel, clip_qualities: clipQualities, clip_download: clipDownload },
   start(o) { port = o.port; emit = o.emitEvent; },
   stop: cancel,
 };

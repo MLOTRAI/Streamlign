@@ -666,8 +666,9 @@ async function replay(id, offset, cursor, before = 0) {       // `before`: secon
 // recording and then closely around the best ones: a good guess, not a count of every message.
 let nextPeak = 0;
 // Kick turns away many questions in a short time, so they go one after another, three in a second
+let calm = false;           // read ahead of being asked: slower, so that the chat being shown is never held up
 async function askChat(rec, t) {
-  const ask = async () => { const wait = Math.max(0, nextPeak - Date.now()); nextPeak = Date.now() + wait + 330; await new Promise((r) => setTimeout(r, wait)); return request(`${WEB}/api/v1/chat/${rec.channel_id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`); };
+  const ask = async () => { const wait = Math.max(0, nextPeak - Date.now()); nextPeak = Date.now() + wait + (calm ? 480 : 330); await new Promise((r) => setTimeout(r, wait)); return request(`${WEB}/api/v1/chat/${rec.channel_id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`); };
   return ask().catch((e) => { if (e.status !== 429) throw e; nextPeak = Math.max(nextPeak, Date.now() + 6000); return ask(); }).then((j) => j.data?.messages || []);
 }
 
@@ -714,10 +715,15 @@ async function linkInfo(url) {
   return { title: name, by: c.livestream?.session_title || '', picture: c.user?.profile_pic || '' };
 }
 
-const peakShare = {};
-async function peaks(rawId, share = 1) {
+const peakShare = {}, reading = new Map();
+// asked twice at once, a recording is read once
+function peaks(rawId, share = 1) {
   const id = parseLink(rawId);
-  if (store.peaks[id]?.usual) return store.peaks[id];
+  if (store.peaks[id]?.usual) return Promise.resolve(store.peaks[id]);
+  if (!reading.has(id)) reading.set(id, readPeaks(id, share).finally(() => reading.delete(id)));
+  return reading.get(id);
+}
+async function readPeaks(id, share) {
   const rec = await recording(id), ends = rec.live ? Date.now() - 20000 : rec.start_ms + wallOf(rec, rec.duration_secs);
   let failed = 0, asked = 0;
   const count = (t) => askChat(rec, t).then((l) => l.length, () => { failed++; return null; });
@@ -1197,8 +1203,9 @@ const commands = {
     cache.delete('pl:' + slug);
     return null;
   },
-  shared_peaks: sharedPeaks,
-  chat_peaks: (a) => peaks(arg(a, 'video_id'), a.share),
+  shared_peaks: (a) => { calm = Boolean(a.calm); return sharedPeaks(a).finally(() => { calm = false; }); },
+  peaks_hurry: async () => { calm = false; },
+  chat_peaks: (a) => (calm = false) || peaks(arg(a, 'video_id'), a.share),
   async fetch_channel_chat_assets(a) {
     const c = await channel(arg(a, 'channel_login'));
     noteBadges(c);

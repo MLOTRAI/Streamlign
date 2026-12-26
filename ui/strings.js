@@ -322,6 +322,28 @@ Ready
 A free tool that Streamlign needs to save and join videos. It comes from GitHub, from the builds that ffmpeg.org points to.
 Get ffmpeg ({n} MB)
 The download failed. Check the connection and try again.
+Phone as a remote control
+Scan this with the camera of a phone on the same Wi-Fi, or type the address in its browser.
+Send
+The TV does not answer. Is Streamlign open on it?
+Turn off
+Type to search, or paste a Kick link
+A friend joined
+No room with this code. Ask your friend to start it again.
+The room could not be reached. Check the connection.
+Copy the link
+Everyone in the room sees the same moment. Anyone can play, pause or skip for all.
+Join
+Leave the room
+Link copied. Your friend opens it with Streamlign.
+Room code
+Rooms work through the free service ntfy.sh. It only passes on encrypted notes about the moment being shown.
+Start a room
+Too many changes in this room today. Try again later.
+Watch with friends
+You are in the room {code}
+Notices are not allowed for this app. Allow them in the settings of the phone.
+The phone is not in a home network
 `);
 
 const PACKS = {
@@ -643,6 +665,28 @@ OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 أداة مجانية يحتاجها Streamlign لحفظ الفيديوهات ودمجها. تُنزَّل من GitHub، من النسخ التي يشير إليها موقع ffmpeg.org.
 تنزيل ffmpeg ({n} م.ب)
 فشل التنزيل. تحقق من الاتصال وحاول مرة أخرى.
+الهاتف كجهاز تحكم
+امسح هذا الرمز بكاميرا هاتف على شبكة Wi-Fi نفسها، أو اكتب العنوان في متصفحه.
+إرسال
+التلفاز لا يستجيب. هل Streamlign مفتوح عليه؟
+إيقاف
+اكتب للبحث، أو الصق رابط Kick
+انضم صديق
+لا توجد غرفة بهذا الرمز. اطلب من صديقك أن يبدأها من جديد.
+تعذر الوصول إلى الغرفة. تحقق من الاتصال.
+نسخ الرابط
+يرى كل من في الغرفة اللحظة نفسها. ويمكن لأي شخص التشغيل أو الإيقاف أو التنقل للجميع.
+انضمام
+مغادرة الغرفة
+نُسخ الرابط. يفتحه صديقك ببرنامج Streamlign.
+رمز الغرفة
+تعمل الغرف عبر الخدمة المجانية ntfy.sh. وهي تنقل فقط رسائل مشفّرة عن اللحظة المعروضة.
+ابدأ غرفة
+تغييرات كثيرة في هذه الغرفة اليوم. حاول لاحقًا.
+شاهد مع الأصدقاء
+أنت في الغرفة {code}
+الإشعارات غير مسموحة لهذا التطبيق. اسمح بها من إعدادات الهاتف.
+الهاتف ليس على شبكة منزلية
 `,
 fr: `
 Regarder ensemble
@@ -962,6 +1006,28 @@ Prêt
 Un outil gratuit dont Streamlign a besoin pour enregistrer et assembler des vidéos. Il vient de GitHub, des versions indiquées par ffmpeg.org.
 Obtenir ffmpeg ({n} Mo)
 Le téléchargement a échoué. Vérifiez la connexion et réessayez.
+Téléphone comme télécommande
+Scannez ceci avec l’appareil photo d’un téléphone sur le même Wi-Fi, ou saisissez l’adresse dans son navigateur.
+Envoyer
+La télé ne répond pas. Streamlign y est-il ouvert ?
+Désactiver
+Écrivez pour chercher, ou collez un lien Kick
+Un ami a rejoint
+Aucune salle avec ce code. Demandez à votre ami de la relancer.
+La salle est injoignable. Vérifiez la connexion.
+Copier le lien
+Tout le monde dans la salle voit le même moment. Chacun peut lire, mettre en pause ou avancer pour tous.
+Rejoindre
+Quitter la salle
+Lien copié. Votre ami l’ouvre avec Streamlign.
+Code de la salle
+Les salles passent par le service gratuit ntfy.sh. Il ne transmet que des messages chiffrés sur le moment affiché.
+Créer une salle
+Trop de changements dans cette salle aujourd’hui. Réessayez plus tard.
+Regarder avec des amis
+Vous êtes dans la salle {code}
+Les notifications ne sont pas autorisées pour cette appli. Autorisez-les dans les réglages du téléphone.
+Le téléphone n’est pas sur un réseau domestique
 `,
 de: `
 Gemeinsam ansehen
@@ -1281,6 +1347,28 @@ Bereit
 Ein kostenloses Werkzeug, das Streamlign zum Speichern und Verbinden von Videos braucht. Es kommt von GitHub, aus den Paketen, auf die ffmpeg.org verweist.
 ffmpeg holen ({n} MB)
 Der Download ist fehlgeschlagen. Verbindung prüfen und erneut versuchen.
+Handy als Fernbedienung
+Mit der Kamera eines Handys im selben WLAN scannen oder die Adresse in dessen Browser eingeben.
+Senden
+Der Fernseher antwortet nicht. Ist Streamlign dort geöffnet?
+Ausschalten
+Zum Suchen tippen oder einen Kick-Link einfügen
+Ein Freund ist beigetreten
+Kein Raum mit diesem Code. Bitte deinen Freund, ihn neu zu starten.
+Der Raum ist nicht erreichbar. Verbindung prüfen.
+Link kopieren
+Alle im Raum sehen denselben Moment. Jeder kann für alle abspielen, pausieren oder springen.
+Beitreten
+Raum verlassen
+Link kopiert. Dein Freund öffnet ihn mit Streamlign.
+Raumcode
+Räume laufen über den kostenlosen Dienst ntfy.sh. Er leitet nur verschlüsselte Nachrichten über den gezeigten Moment weiter.
+Raum starten
+Heute zu viele Änderungen in diesem Raum. Versuche es später noch einmal.
+Mit Freunden schauen
+Du bist im Raum {code}
+Benachrichtigungen sind für diese App nicht erlaubt. Erlaube sie in den Einstellungen des Handys.
+Das Handy ist nicht in einem Heimnetz
 `,
 es: `
 Ver juntos
@@ -1600,6 +1688,28 @@ Listo
 Una herramienta gratuita que Streamlign necesita para guardar y unir vídeos. Viene de GitHub, de las versiones que indica ffmpeg.org.
 Obtener ffmpeg ({n} MB)
 La descarga ha fallado. Comprueba la conexión e inténtalo de nuevo.
+Teléfono como mando
+Escanéalo con la cámara de un teléfono en la misma Wi-Fi, o escribe la dirección en su navegador.
+Enviar
+La tele no responde. ¿Está Streamlign abierto en ella?
+Desactivar
+Escribe para buscar o pega un enlace de Kick
+Se ha unido un amigo
+No hay ninguna sala con este código. Pide a tu amigo que la inicie de nuevo.
+No se pudo acceder a la sala. Comprueba la conexión.
+Copiar el enlace
+Todos en la sala ven el mismo momento. Cualquiera puede reproducir, pausar o saltar para todos.
+Unirse
+Salir de la sala
+Enlace copiado. Tu amigo lo abre con Streamlign.
+Código de la sala
+Las salas funcionan con el servicio gratuito ntfy.sh. Solo transmite mensajes cifrados sobre el momento que se ve.
+Crear una sala
+Demasiados cambios en esta sala hoy. Inténtalo más tarde.
+Ver con amigos
+Estás en la sala {code}
+Los avisos no están permitidos para esta aplicación. Permítelos en los ajustes del teléfono.
+El teléfono no está en una red doméstica
 `,
 it: `
 Guarda insieme
@@ -1919,6 +2029,28 @@ Pronto
 Uno strumento gratuito che serve a Streamlign per salvare e unire i video. Arriva da GitHub, dalle versioni indicate da ffmpeg.org.
 Scarica ffmpeg ({n} MB)
 Download non riuscito. Controlla la connessione e riprova.
+Telefono come telecomando
+Inquadra con la fotocamera di un telefono sulla stessa rete Wi-Fi, o scrivi l’indirizzo nel suo browser.
+Invia
+La TV non risponde. Streamlign è aperto sulla TV?
+Disattiva
+Scrivi per cercare o incolla un link di Kick
+Un amico si è unito
+Nessuna stanza con questo codice. Chiedi al tuo amico di avviarla di nuovo.
+Impossibile raggiungere la stanza. Controlla la connessione.
+Copia il link
+Tutti nella stanza vedono lo stesso momento. Chiunque può riprodurre, mettere in pausa o saltare per tutti.
+Entra
+Esci dalla stanza
+Link copiato. Il tuo amico lo apre con Streamlign.
+Codice della stanza
+Le stanze usano il servizio gratuito ntfy.sh. Trasmette solo messaggi cifrati sul momento mostrato.
+Crea una stanza
+Troppi cambiamenti in questa stanza oggi. Riprova più tardi.
+Guarda con gli amici
+Sei nella stanza {code}
+Le notifiche non sono consentite per questa app. Consentile nelle impostazioni del telefono.
+Il telefono non è in una rete domestica
 `,
 'pt-BR': `
 Assistir juntos
@@ -2238,6 +2370,28 @@ Pronto
 Uma ferramenta gratuita que o Streamlign precisa para salvar e juntar vídeos. Ela vem do GitHub, das versões indicadas pelo ffmpeg.org.
 Baixar ffmpeg ({n} MB)
 O download falhou. Verifique a conexão e tente de novo.
+Celular como controle remoto
+Escaneie com a câmera de um celular na mesma rede Wi-Fi ou digite o endereço no navegador dele.
+Enviar
+A TV não responde. O Streamlign está aberto nela?
+Desativar
+Digite para buscar ou cole um link do Kick
+Um amigo entrou
+Nenhuma sala com este código. Peça ao seu amigo para iniciá-la de novo.
+Não foi possível acessar a sala. Verifique a conexão.
+Copiar o link
+Todos na sala veem o mesmo momento. Qualquer pessoa pode reproduzir, pausar ou pular para todos.
+Entrar
+Sair da sala
+Link copiado. Seu amigo abre com o Streamlign.
+Código da sala
+As salas funcionam pelo serviço gratuito ntfy.sh. Ele só repassa mensagens criptografadas sobre o momento exibido.
+Criar uma sala
+Mudanças demais nesta sala hoje. Tente mais tarde.
+Assistir com amigos
+Você está na sala {code}
+As notificações não são permitidas para este app. Permita nas configurações do celular.
+O celular não está em uma rede doméstica
 `,
 ru: `
 Смотреть вместе
@@ -2557,6 +2711,28 @@ OK: крупнее, стрелки: сдвиг, Назад: готово
 Бесплатный инструмент, который нужен Streamlign для сохранения и соединения видео. Загружается с GitHub, из сборок, на которые ссылается ffmpeg.org.
 Загрузить ffmpeg ({n} МБ)
 Не удалось загрузить. Проверьте подключение и повторите попытку.
+Телефон как пульт
+Наведите камеру телефона в той же сети Wi-Fi или введите адрес в его браузере.
+Отправить
+Телевизор не отвечает. Streamlign открыт на нём?
+Выключить
+Введите текст для поиска или вставьте ссылку Kick
+Друг присоединился
+Комнаты с таким кодом нет. Попросите друга создать её заново.
+Не удалось связаться с комнатой. Проверьте подключение.
+Скопировать ссылку
+Все в комнате видят один и тот же момент. Любой может включить, остановить или перемотать для всех.
+Войти
+Выйти из комнаты
+Ссылка скопирована. Друг откроет её в Streamlign.
+Код комнаты
+Комнаты работают через бесплатный сервис ntfy.sh. Он передаёт только зашифрованные сообщения о показываемом моменте.
+Создать комнату
+Сегодня в этой комнате слишком много изменений. Попробуйте позже.
+Смотреть с друзьями
+Вы в комнате {code}
+Уведомления для этого приложения запрещены. Разрешите их в настройках телефона.
+Телефон не в домашней сети
 `,
 pl: `
 Oglądaj razem
@@ -2876,6 +3052,28 @@ Gotowe
 Darmowe narzędzie, którego Streamlign potrzebuje do zapisywania i łączenia filmów. Pochodzi z GitHuba, z wersji wskazanych przez ffmpeg.org.
 Pobierz ffmpeg ({n} MB)
 Pobieranie nie powiodło się. Sprawdź połączenie i spróbuj ponownie.
+Telefon jako pilot
+Zeskanuj aparatem telefonu w tej samej sieci Wi-Fi albo wpisz adres w jego przeglądarce.
+Wyślij
+Telewizor nie odpowiada. Czy Streamlign jest na nim otwarty?
+Wyłącz
+Wpisz, aby szukać, lub wklej link Kick
+Dołączył znajomy
+Nie ma pokoju z tym kodem. Poproś znajomego, by uruchomił go ponownie.
+Nie udało się połączyć z pokojem. Sprawdź połączenie.
+Kopiuj link
+Wszyscy w pokoju widzą ten sam moment. Każdy może odtwarzać, wstrzymywać i przewijać dla wszystkich.
+Dołącz
+Opuść pokój
+Link skopiowany. Znajomy otworzy go w Streamlign.
+Kod pokoju
+Pokoje działają przez darmową usługę ntfy.sh. Przekazuje ona tylko zaszyfrowane wiadomości o oglądanym momencie.
+Utwórz pokój
+Za dużo zmian w tym pokoju dzisiaj. Spróbuj później.
+Oglądaj ze znajomymi
+Jesteś w pokoju {code}
+Powiadomienia są niedozwolone dla tej aplikacji. Zezwól na nie w ustawieniach telefonu.
+Telefon nie jest w sieci domowej
 `,
 tr: `
 Birlikte izle
@@ -3195,6 +3393,28 @@ Hazır
 Streamlign’ın videoları kaydetmek ve birleştirmek için ihtiyaç duyduğu ücretsiz bir araç. GitHub’dan, ffmpeg.org’un gösterdiği sürümlerden gelir.
 ffmpeg’i indir ({n} MB)
 İndirme başarısız oldu. Bağlantıyı kontrol edip yeniden deneyin.
+Telefonu kumanda olarak kullan
+Aynı Wi-Fi’deki bir telefonun kamerasıyla tarayın veya adresi tarayıcısına yazın.
+Gönder
+TV yanıt vermiyor. Streamlign TV’de açık mı?
+Kapat
+Aramak için yazın veya bir Kick bağlantısı yapıştırın
+Bir arkadaş katıldı
+Bu kodla bir oda yok. Arkadaşınızdan yeniden başlatmasını isteyin.
+Odaya ulaşılamadı. Bağlantıyı kontrol edin.
+Bağlantıyı kopyala
+Odadaki herkes aynı anı görür. Herkes, hepsi için oynatabilir, duraklatabilir veya atlayabilir.
+Katıl
+Odadan ayrıl
+Bağlantı kopyalandı. Arkadaşınız onu Streamlign ile açar.
+Oda kodu
+Odalar ücretsiz ntfy.sh hizmetiyle çalışır. Yalnızca gösterilen anla ilgili şifreli mesajları iletir.
+Oda başlat
+Bugün bu odada çok fazla değişiklik oldu. Daha sonra deneyin.
+Arkadaşlarla izle
+{code} odasındasınız
+Bu uygulama için bildirimlere izin verilmiyor. Telefonun ayarlarından izin verin.
+Telefon bir ev ağında değil
 `,
 gl: `
 Ver xuntos
@@ -3514,6 +3734,28 @@ Listo
 Unha ferramenta gratuíta que Streamlign precisa para gardar e unir vídeos. Vén de GitHub, das versións que indica ffmpeg.org.
 Obter ffmpeg ({n} MB)
 A descarga fallou. Comproba a conexión e téntao de novo.
+Teléfono como mando
+Escanéao coa cámara dun teléfono na mesma Wi-Fi, ou escribe o enderezo no seu navegador.
+Enviar
+A tele non responde. Está Streamlign aberto nela?
+Desactivar
+Escribe para buscar ou pega unha ligazón de Kick
+Uniuse un amigo
+Non hai ningunha sala con este código. Pídelle ao teu amigo que a inicie de novo.
+Non se puido acceder á sala. Comproba a conexión.
+Copiar a ligazón
+Todos na sala ven o mesmo momento. Calquera pode reproducir, pausar ou saltar para todos.
+Unirse
+Saír da sala
+Ligazón copiada. O teu amigo ábrea con Streamlign.
+Código da sala
+As salas funcionan co servizo gratuíto ntfy.sh. Só transmite mensaxes cifradas sobre o momento que se ve.
+Crear unha sala
+Demasiados cambios nesta sala hoxe. Téntao máis tarde.
+Ver con amigos
+Estás na sala {code}
+Os avisos non están permitidos para esta aplicación. Permíteos nos axustes do teléfono.
+O teléfono non está nunha rede doméstica
 `,
 id: `
 Tonton bersama
@@ -3833,6 +4075,28 @@ Siap
 Alat gratis yang diperlukan Streamlign untuk menyimpan dan menggabungkan video. Berasal dari GitHub, dari versi yang ditunjukkan ffmpeg.org.
 Unduh ffmpeg ({n} MB)
 Unduhan gagal. Periksa koneksi lalu coba lagi.
+Ponsel sebagai remote
+Pindai dengan kamera ponsel di Wi-Fi yang sama, atau ketik alamatnya di browser ponsel.
+Kirim
+TV tidak merespons. Apakah Streamlign terbuka di TV?
+Matikan
+Ketik untuk mencari, atau tempel tautan Kick
+Seorang teman bergabung
+Tidak ada ruang dengan kode ini. Minta temanmu memulainya lagi.
+Ruang tidak dapat dijangkau. Periksa koneksi.
+Salin tautan
+Semua orang di ruang melihat momen yang sama. Siapa pun bisa memutar, menjeda, atau melompat untuk semua.
+Gabung
+Keluar dari ruang
+Tautan disalin. Temanmu membukanya dengan Streamlign.
+Kode ruang
+Ruang berjalan lewat layanan gratis ntfy.sh. Layanan itu hanya meneruskan pesan terenkripsi tentang momen yang ditampilkan.
+Mulai ruang
+Terlalu banyak perubahan di ruang ini hari ini. Coba lagi nanti.
+Tonton bersama teman
+Kamu berada di ruang {code}
+Notifikasi tidak diizinkan untuk aplikasi ini. Izinkan di pengaturan ponsel.
+Ponsel tidak berada di jaringan rumah
 `,
 ja: `
 同時視聴
@@ -4152,6 +4416,28 @@ MyMemory による翻訳
 Streamlign が動画の保存と結合に使う無料のツールです。ffmpeg.org が案内しているビルドを GitHub から取得します。
 ffmpeg を入手 ({n} MB)
 ダウンロードに失敗しました。接続を確認してもう一度お試しください。
+スマホをリモコンにする
+同じ Wi-Fi にあるスマホのカメラで読み取るか、ブラウザーにアドレスを入力してください。
+送信
+テレビが応答しません。テレビで Streamlign を開いていますか？
+オフにする
+検索する文字を入力、または Kick のリンクを貼り付け
+友だちが参加しました
+このコードのルームはありません。友だちにもう一度始めてもらってください。
+ルームに接続できませんでした。接続を確認してください。
+リンクをコピー
+ルームの全員が同じ場面を見ます。誰でも全員分の再生、一時停止、移動ができます。
+参加
+ルームを出る
+リンクをコピーしました。友だちは Streamlign で開きます。
+ルームコード
+ルームは無料サービス ntfy.sh を使います。表示中の場面についての暗号化されたメッセージだけを中継します。
+ルームを始める
+今日はこのルームでの変更が多すぎます。後でもう一度お試しください。
+友だちと見る
+ルーム {code} に参加中です
+このアプリの通知は許可されていません。スマホの設定で許可してください。
+スマホが家庭内ネットワークに接続されていません
 `,
 'zh-CN': `
 同步观看
@@ -4471,6 +4757,28 @@ OK：放大，方向键：移动，返回：完成
 Streamlign 保存和合并视频所需的免费工具。它来自 GitHub，即 ffmpeg.org 指向的版本。
 获取 ffmpeg ({n} MB)
 下载失败。请检查网络连接后重试。
+用手机当遥控器
+用同一 Wi-Fi 下的手机相机扫描，或在手机浏览器中输入此地址。
+发送
+电视没有响应。电视上的 Streamlign 打开了吗？
+关闭
+输入文字搜索，或粘贴 Kick 链接
+有朋友加入了
+没有使用此代码的房间。请让朋友重新开启。
+无法连接到房间。请检查网络连接。
+复制链接
+房间里的每个人都看到同一时刻。任何人都可以为所有人播放、暂停或跳转。
+加入
+离开房间
+链接已复制。你的朋友用 Streamlign 打开它。
+房间代码
+房间通过免费服务 ntfy.sh 运行。它只转发关于当前时刻的加密消息。
+开启房间
+今天此房间的更改太多。请稍后再试。
+和朋友一起看
+你在房间 {code} 中
+此应用的通知未获允许。请在手机设置中允许。
+手机不在家庭网络中
 `,
 'zh-TW': `
 同步觀看
@@ -4790,6 +5098,28 @@ OK：放大，方向鍵：移動，返回：完成
 Streamlign 儲存與合併影片所需的免費工具。它來自 GitHub，即 ffmpeg.org 指向的版本。
 取得 ffmpeg ({n} MB)
 下載失敗。請檢查網路連線後再試一次。
+用手機當遙控器
+用同一個 Wi-Fi 下的手機相機掃描，或在手機瀏覽器中輸入此網址。
+傳送
+電視沒有回應。電視上的 Streamlign 開啟了嗎？
+關閉
+輸入文字搜尋，或貼上 Kick 連結
+有朋友加入了
+沒有使用此代碼的房間。請朋友重新開啟。
+無法連線到房間。請檢查網路連線。
+複製連結
+房間裡的每個人都看到同一時刻。任何人都可以為所有人播放、暫停或跳轉。
+加入
+離開房間
+連結已複製。你的朋友用 Streamlign 開啟它。
+房間代碼
+房間透過免費服務 ntfy.sh 運作。它只轉送關於目前時刻的加密訊息。
+開啟房間
+今天此房間的變更太多。請稍後再試。
+和朋友一起看
+你在房間 {code} 中
+此應用程式的通知未獲允許。請在手機設定中允許。
+手機不在家用網路中
 `,
 };
 

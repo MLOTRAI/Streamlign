@@ -1,0 +1,68 @@
+/* The same pages held in the hand: touched instead of steered, upright or turned. */
+.phone:root { --sy-chat-size: 15px !important; }
+.phone, .phone body { font-size: 15px; -webkit-tap-highlight-color: transparent; }
+.phone body { flex-direction: column-reverse; }
+.phone :focus, .phone button:focus, .phone [tabindex]:focus { outline: none !important; }
+.phone input:focus { border-color: var(--accent); }
+.phone main { min-height: 0; }
+
+.phone #rail { width: auto; flex-direction: row; padding: 4px 4px 6px; gap: 0; border-top: 1px solid #222930; }
+.phone #rail button { flex: 1; min-width: 0; flex-direction: column; gap: 2px; padding: 7px 2px; font-size: 11px; border-radius: 10px; }
+.phone #rail span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone #rail .on { background: none; }
+.phone #page, .phone .sy-home { padding: 16px 14px 30px; overscroll-behavior: contain; }
+.phone h1 { font-size: 23px; }
+.phone h2 { font-size: 17px; }
+.phone .row { gap: 12px; scroll-snap-type: x proximity; }
+.phone .row > * { scroll-snap-align: start; }
+.phone .row .card { width: 232px; }
+.phone .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px 12px; }
+.phone .games .grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.phone .text b { font-size: 15px; }
+.phone .channel { flex-wrap: wrap; gap: 12px; }
+.phone .channel > img { width: 60px; height: 60px; }
+.phone .tools { margin: 0; width: 100%; }
+.phone .tools button { flex: 1; }
+.phone .add input, .phone .sy-input { font-size: 16px; padding: 11px 13px; }
+.phone .chips { gap: 8px; }
+.phone .chips button { padding: 8px 13px; }
+
+.phone .over { place-content: end stretch; }
+.phone .box, .phone .box.wide { width: 100%; max-width: 640px; margin: auto; max-height: 86vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 18px 16px; }
+.phone .box > * { min-width: 0; }
+.phone .box > button { font-size: 16px; padding: 12px 15px; }
+.phone .pick { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.phone .shared, .phone .pick, .phone .pk-list { overflow: auto; }
+.phone .code { font-size: 30px; letter-spacing: 1px; }
+.phone #toast { bottom: 84px; max-width: 92vw; width: max-content; font-size: 15px; padding: 11px 16px; }
+.phone #hint { font-size: 18px; }
+.phone #banner { top: 12px; max-width: 94vw; width: 94vw; font-size: 15px; padding: 10px 14px; }
+
+/* playing */
+.phone .lv-panel, .phone .playing .sy-panel { padding: 40px 12px 12px; gap: 9px; max-height: 78%; overflow: auto; }
+.phone .playing .sy-top { padding: 10px 12px 26px; font-size: 15px; flex-wrap: nowrap; }
+.phone .playing .sy-top [data-do='home'] { display: inline-block !important; }
+.phone .sy-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.phone .lv-names, .phone .lv-keys { gap: 7px; }
+.phone .lv-names button, .phone .lv-keys button { font-size: 14px; padding: 8px 12px; }
+.phone .sy-group > button, .phone .sy-tools > button, .phone .sy-more button, .phone .sy-panel select { font-size: 14px; padding: 8px 10px; }
+.phone .sy-more { position: fixed; inset: auto 0 0; max-height: 72vh; overflow: auto; border-radius: 18px 18px 0 0; z-index: 40; }
+.phone .sy-more button { font-size: 16px; padding: 12px 15px; }
+.phone .sy-dialog { inset: auto 0 0; width: 100%; max-height: 82%; border-radius: 18px 18px 0 0; z-index: 45; }
+.phone .oc-one { font-size: calc(16px * var(--oc-size, 1)); }
+.phone .lv-title b { font-size: 18px; }
+@media (orientation: portrait) {
+  .phone .playing #view-live { flex-direction: column; }
+  .phone .playing .with-chat .lv-wall, .phone .playing .with-chat.lv-wall { flex: none; }
+  .phone .with-chat .lv-wall { flex: none; height: var(--wall, 56.25vw); }
+  .phone .with-chat .lv-chat { width: 100%; flex: 1; min-height: 0; }
+  .phone .playing .sy-stage { flex-direction: column !important; }
+  .phone .playing .sy-stage:has(.sy-chat:not([hidden])) .sy-wall { flex: none; height: var(--wall, 56.25vw); }
+  .phone .playing .sy-chat { width: 100% !important; height: auto !important; flex: 1; min-height: 0; }
+}
+@media (orientation: landscape) {
+  .phone body:not(.playing) { flex-direction: row; }
+  .phone body:not(.playing) #rail { flex-direction: column; justify-content: center; width: 84px; border: 0; }
+  .phone body:not(.playing) #rail button { flex: none; }
+  .phone .lv-chat { width: 270px; }
+}

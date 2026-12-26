@@ -68,7 +68,7 @@ final class Transfer {
         if (now != null && now.answer != null && id.equals(String.valueOf(now.visits))) now.answer.complete(text);
     }
 
-    private static byte[] address() throws IOException {
+    static byte[] address() throws IOException {
         byte[] other = null;
         for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
             if (!n.isUp() || n.isLoopback()) continue;

@@ -154,3 +154,8 @@ html[dir='rtl'] .lv-chat, html[dir='rtl'] .lv-panel { direction: rtl; }
 #banner button { flex: none; padding: 9px 18px; border-radius: 11px; border: 0; background: var(--accent); color: #fff; }
 .code { font-size: 44px; font-weight: 700; letter-spacing: 3px; text-align: center; margin: 6px 0; white-space: nowrap; }
 .box:has(.code) h2 { white-space: normal; }
+
+/* the phone as a remote control, rooms */
+.qr-box { justify-self: center; width: 250px; }
+.qr { width: 100%; display: block; border-radius: 10px; }
+.address { text-align: center; margin: 0; font-size: 19px; font-weight: 600; user-select: text; }

@@ -304,3 +304,11 @@ html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-g
 .kt-box p { margin: 0; }
 .kt-box progress { width: 100%; accent-color: var(--accent); }
 [data-kf="tool"] .kt-box { width: 270px; font-size: 12px; }
+
+/* ---- watching with friends ---- */
+.sy-room { flex: none; padding: 3px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: inherit; font: inherit; font-size: 13px; direction: ltr; cursor: pointer; }
+.sy-room[hidden] { display: none; }
+.sy-join { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; }
+.sy-join .sy-input { width: 170px; text-transform: uppercase; }
+.sy-join .sy-input::placeholder { text-transform: none; }
+.sy-code { margin: 4px 0; font-size: 34px; font-weight: 700; letter-spacing: 3px; text-align: center; user-select: text; }

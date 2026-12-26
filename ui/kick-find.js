@@ -27,6 +27,8 @@ export function readLink(text) {
   if (!/^(www\.|m\.)?kick\.com$/i.test(u.hostname)) return null;
   const together = u.hash.startsWith('#streamlign=') && readTogether(u.hash);
   if (together) return together;
+  const room = u.hash.match(/^#streamlign-room=([A-Za-z2-9]{10})$/)?.[1];
+  if (room) return { kind: 'room', login: '', code: room.toUpperCase() };
   const [login, kind, id] = u.pathname.split('/').filter(Boolean), clip = u.searchParams.get('clip') || (kind === 'clips' ? id : '');
   if (/^clip_\w{10,40}$/.test(clip || '')) return { kind: 'clip', id: clip, login };
   if (!/^[\w-]{2,40}$/.test(login || '') || /^(browse|categories|category|video|videos|clips|search|about|settings|dashboard|following|terms-of-service|privacy-policy|community-guidelines|drops|subscriptions)$/i.test(login)) return null;

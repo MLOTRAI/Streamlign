@@ -8,8 +8,10 @@ import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } f
 import { start as startChat, CHOICES, opt, setOpt, hush } from './kick-chat.js';
 import { Zoom, STEPS, step, setStep, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 import { readLink, newPairs, pack, take } from './kick-find.js';
+import { qrPicture } from './kick-qr.js';
 import { move, focusFirst, focusOn } from './remote.js';
 
+const PHONE = Device.phone();
 const $ = (s, from = document) => from.querySelector(s);
 const page = $('#page'), rail = $('#rail');
 export const state = { view: 'home', localFollows: follows() };
@@ -36,7 +38,7 @@ function backToLive(decks) {
   before = keep;
   return true;
 }
-export const rafiq = { freshOnHeight: true, backToLive, zoomMode: (z) => zoomMode(z), sleepDialog: () => sleepDialog(), state, showToast, invoke, sharedDeps: { invoke, showToast, follows: () => follows().map((f) => f.login) } };
+export const rafiq = { ...(PHONE ? { shareText: (x) => Device.share(x) } : {}), freshOnHeight: true, backToLive, zoomMode: (z) => zoomMode(z), sleepDialog: () => sleepDialog(), state, showToast, invoke, sharedDeps: { invoke, showToast, follows: () => follows().map((f) => f.login) } };
 
 const few = (n) => new Intl.NumberFormat(getAppLanguage(), { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const span = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -259,8 +261,8 @@ function showSearch(_a, mine) {
   $('input', f).oninput = () => { clearTimeout(timer); timer = setTimeout(run, 450); };
   f.onsubmit = (e) => { e.preventDefault(); clearTimeout(timer); run().then(() => focusFirst(out)); };
   page.append(f, out);
-  focusOn($('input', f));
-  if (words) run();
+  if (!PHONE || !words) focusOn($('input', f));
+  if (words) run().then(() => { if (!PHONE) focusFirst(out); });
 }
 
 function showBrowse() {
@@ -313,7 +315,7 @@ function showSettings() {
   choices(T('Catch up with live gently'), [[true, T('On')], [false, T('Off')]], catching(), (on) => { setCatching(on); go('settings'); });
   for (const [k, name] of CHOICES) choices(T(name), [[true, T('On')], [false, T('Off')]], opt(k), (on) => { setOpt(k, on); go('settings'); });
   choices(T('Live alerts'), [['off', T('Off')], ['open', T('While the app is open')], ['always', T('Also when the app is closed')]], alerts(), (k) => {
-    const set = (yes) => { localStorage.setItem('alerts', yes ? k : 'open'); tellDevice(); go('settings'); if (!yes) showToast(T('Notices are not allowed for this app. Allow them in the settings of the TV.')); };
+    const set = (yes) => { localStorage.setItem('alerts', yes ? k : 'open'); tellDevice(); go('settings'); if (!yes) showToast(T(PHONE ? 'Notices are not allowed for this app. Allow them in the settings of the phone.' : 'Notices are not allowed for this app. Allow them in the settings of the TV.')); };
     if (k !== 'always') { set(true); return; }
     window.tvAllowed = (yes) => { window.tvAllowed = null; set(yes); };
     Device.allowNotices();
@@ -321,6 +323,11 @@ function showSettings() {
   const m = el(`<section class="part"><h2>${esc(T('Move follows and settings to or from the computer'))}</h2><div class="chips"><button>${esc(T('Show the code'))}</button></div></section>`);
   $('button', m).onclick = moveDialog;
   page.append(m);
+  if (!PHONE) {
+    const r = el(`<section class="part"><h2>${esc(T('Phone as a remote control'))}</h2><div class="chips"><button class="${Device.remoteOn() ? 'on' : ''}">${esc(T('Show the code'))}</button></div></section>`);
+    $('button', r).onclick = remoteDialog;
+    page.append(r);
+  }
   const auto = localStorage.getItem('updates') !== 'off', check = el(`<section class="part"><h2>Streamlign ${esc(Device.version())}</h2><div class="chips"><button class="${auto ? 'on' : ''}">${esc(t('set_sys_auto_update'))}</button><button>${esc(t('about_check_update'))}</button></div></section>`), [sw, now] = check.querySelectorAll('button');
   sw.onclick = () => { localStorage.setItem('updates', auto ? 'off' : 'on'); go('settings'); };
   now.onclick = () => lookForUpdate(true);
@@ -333,7 +340,7 @@ function showSettings() {
 
 function moveDialog() {
   const code = Device.transferOpen();
-  if (!code) { showToast(T('The TV is not in a home network')); return; }
+  if (!code) { showToast(T(PHONE ? 'The phone is not in a home network' : 'The TV is not in a home network')); return; }
   const d = dialog(T('Move follows and settings to or from the computer')), box = $('.box', d);
   box.append(el(`<p>${esc(T('In Streamlign on the computer open Settings, choose the same entry and type this code. Keep this open until it is done.'))}</p>`), el(`<p class="code" dir="ltr">${esc(code)}</p>`), el('<p class="dim say"></p>'));
   const b = el(`<button>${esc(T('Close'))}</button>`), say = $('.say', box), close = d._close;
@@ -358,6 +365,52 @@ function moveDialog() {
   };
   focusFirst(d);
 }
+
+// ------------------------------------------------------------------ a phone of this home as the remote control
+
+function remoteDialog() {
+  const url = Device.remoteOpen();
+  if (!url) { showToast(T('The TV is not in a home network')); return; }
+  const d = dialog(T('Phone as a remote control')), box = $('.box', d);
+  box.append(el(`<p>${esc(T('Scan this with the camera of a phone on the same Wi-Fi, or type the address in its browser.'))}</p>`), el(`<div class="qr-box">${qrPicture(url)}</div>`), el(`<p class="address" dir="ltr">${esc(url)}</p>`));
+  const add = (name, run) => { const b = el(`<button>${esc(name)}</button>`); b.onclick = run; box.append(b); };
+  add(T('Close'), () => { d._close(); if (here.id === 'settings') go('settings'); });
+  add(T('Turn off'), () => { Device.remoteForget(); d._close(); if (here.id === 'settings') go('settings'); });
+  focusFirst(d);
+}
+
+function remoteState() {
+  const player = playing() && !live && window.__rafiqSync?.player;
+  if (player) return { title: player.decks.map((d) => d.info.name).join(' + '), on: player.playing, at: (player.T - player.start) / 1000, length: (player.end - player.start) / 1000 };
+  if (live) { const clip = live.list?.[live.i], v = (live.tiles[live.ear ?? 0] || live.tiles[0]).video; return { title: clip ? clip.title : live.tiles.map((x) => x.name).join(' + '), on: !v.paused, ...(clip ? { at: v.currentTime, length: v.duration || clip.duration_seconds } : {}) }; }
+  return { title: '', on: false };
+}
+
+// what the phone may ask for (tv/web/phone-remote.html); the answer tells what is playing
+async function remoteDo({ do: what, arg }) {
+  const player = playing() && !live && window.__rafiqSync?.player, clip = live?.list ? live.video : null;
+  Device.awake(true);
+  if (what === 'hello') return { ...remoteState(), lang: getAppLanguage(), dir: document.documentElement.dir || 'ltr', texts: { back: T('Back'), home: t('nav_home'), following: t('nav_following'), hint: T('Type to search, or paste a Kick link'), send: T('Send'), away: T('The TV does not answer. Is Streamlign open on it?') } };
+  if (what === 'key' && arg === 'Back') window.tvKey('Back');
+  else if (what === 'key' && /^(Arrow(Up|Down|Left|Right)|Enter)$/.test(arg)) {
+    const on = document.activeElement || document.body, e = new KeyboardEvent('keydown', { key: arg, bubbles: true, cancelable: true });
+    if (on.dispatchEvent(e) && arg === 'Enter' && on.matches('button, a, [tabindex]')) on.click();
+    dispatchEvent(new KeyboardEvent('keyup', { key: arg }));
+  } else if (what === 'play') { if (playing()) window.tvKey('Play'); }
+  else if (what === 'skip' && Number.isFinite(Number(arg))) {
+    const n = Math.max(-600, Math.min(600, Number(arg)));
+    if (player) player.seek(player.T + n * 1000); else if (clip) clip.currentTime += n; else if (live && n < 0) live.again(-n); else if (live?.replay) { live.edge(); live.draw(); }
+  } else if (what === 'seek' && Number.isFinite(Number(arg))) { if (player) player.seek(player.start + Number(arg) * 1000); else if (clip) clip.currentTime = Number(arg); }
+  else if (what === 'page' && ['home', 'following'].includes(arg)) { document.querySelectorAll('.over').forEach((d) => d._close()); if (playing()) { if (live) closeLive(); else await closeSync(); } go(arg); }
+  else if (what === 'text' && typeof arg === 'string') {
+    const text = arg.slice(0, 3000), field = document.activeElement?.matches('input:not([type=range]):not([type=checkbox])') ? document.activeElement : null;
+    if (readLink(text)) openLink(text);
+    else if (field) { field.value = text.slice(0, 200); field.dispatchEvent(new Event('input', { bubbles: true })); field.form?.requestSubmit(); }
+    else { document.querySelectorAll('.over').forEach((d) => d._close()); if (playing()) { if (live) closeLive(); else await closeSync(); } words = text.slice(0, 100); go('search'); }
+  }
+  return remoteState();
+}
+window.tvRemote = async (id, text) => { let a = {}; try { a = await remoteDo(JSON.parse(text)); } catch (_) {} Device.remoteAnswer(id, JSON.stringify(a)); };
 
 // ------------------------------------------------------------------ lists that renew themselves, and alerts
 
@@ -397,6 +450,7 @@ async function openLink(url) {
   if (!l) return no();
   document.querySelectorAll('.over').forEach((d) => d._close());
   if (playing()) { if (live) closeLive(); else closeSync(); }
+  if (l.kind === 'room') return enterRoom(l.code);
   if (l.kind === 'together') return openRecording(l.streams, l.at);
   if (l.kind === 'video') return openRecording([{ login: l.login, videos: [l.id] }], 'start');
   if (l.kind === 'clip') { try { const c = await invoke('clip_info', { slug: l.id }); return c ? openClips([c], 0) : no(); } catch (e) { return e.status === 404 ? no() : showToast(plain(e)); } }
@@ -486,6 +540,16 @@ async function whole(login) {
   return r?.available ? { login, videos: [r.video_id] } : null;
 }
 async function fromBeginning(s) { const v = await whole(s.login); if (v) openRecording([v], 'start'); }
+
+async function enterRoom(code) {
+  before = [...before, here];
+  const keep = before;
+  sync ??= await import('./kick-sync.js');
+  go('sync', 'player');
+  before = keep;
+  await sync.joinRoom(code);
+  if (!window.__rafiqSync.player) go('sync');
+}
 
 async function openRecording(streams, at = null) {
   before = here.id === 'live' ? before : [...before, here];
@@ -671,6 +735,7 @@ class Live {
     this.tiles.forEach((x, i) => { const b = el(`<button class="${i === this.ear ? 'on' : ''}" style="--c:${COLORS[i]}"><bdi>${esc(x.name)}</bdi></button>`); b.onclick = () => (i === this.ear ? go('channel', x.login) : this.listen(i)); names.append(b); });
     keys.innerHTML = '';
     const key = (name, run, on = false, icon = '') => { const b = el(`<button class="${on ? 'on' : ''}">${icon}<span>${esc(name)}</span></button>`); b.dataset.key = name; b.onclick = async () => { await run(); if (this.closed || $('.over')) return; const again = [...keys.children].find((x) => x.dataset.key === name); if (again) focusOn(again); }; keys.append(b); };
+    if (PHONE) key(T('Play / pause'), () => this.toggle());
     if (this.replay) key(T('Back to live'), () => { this.edge(); this.draw(); }, true);
     for (const n of [30, 60, 90]) key(T('Replay {n} s', { n }), () => this.again(n));
     if (!many) key(T('From the beginning'), () => fromBeginning(this.tiles[0]));
@@ -861,6 +926,7 @@ const scope = () => [...document.querySelectorAll('.over')].at(-1) || $('.sy-dia
 let zooming = null;
 const zoomNote = () => note(`${Math.round(zooming.k * 10) / 10}× · ${T('OK: larger, arrows: move, Back: done')}`, 0);
 function zoomMode(z) {
+  if (PHONE) { z.next(); note(`${Math.round(z.k * 10) / 10}×`, 1500); if (live?.draw) live.draw(); return; }
   zooming = z;
   if (z.k === 1) z.next();
   document.activeElement?.blur();
@@ -976,7 +1042,7 @@ window.tvKey = (k) => {
   return true;
 };
 startChat(invoke);
-window.tvHidden = () => { kick.flush(); hush(); const p = window.__rafiqSync?.player; if (p?.playing) p.play(false); live?.tiles.forEach((x) => x.video.pause()); };
+window.tvHidden = () => { kick.flush(); hush(); const p = window.__rafiqSync?.player; if (p?.room) p.room.away = true; if (p?.playing) p.play(false); live?.tiles.forEach((x) => x.video.pause()); };
 
 // ------------------------------------------------------------------ start
 
@@ -998,4 +1064,22 @@ setTimeout(() => import('./kick-sync.js').then((m) => { sync ??= m; tvOpen(); })
 setTimeout(lookAgain, 9000);
 setInterval(lookAgain, 75000);
 if (localStorage.getItem('updates') !== 'off') setTimeout(() => lookForUpdate(false), 5000);
-window.__tv = { lookAgain, banner, openLink, moveDialog, go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };
+// ---- held in the hand: a touch on the picture shows and hides the controls, turning the phone fills the screen
+if (PHONE) {
+  addEventListener('click', (e) => {
+    if (!playing()) return;
+    const wall = e.target.closest('.lv-wall, .sy-wall');
+    if (wall && !e.target.closest('button, input, a, .sy-row, .oc-box')) { if (document.body.classList.contains('idle')) wake(); else document.body.classList.add('idle'); } else if (e.target.closest('.lv-panel, .sy-panel, .sy-top, .sy-dialog')) wake();
+  }, true);
+  const fit = () => {
+    const on = playing(), flat = innerWidth > innerHeight, n = live?.tiles?.length || window.__rafiqSync?.player?.decks.length || 1;
+    document.documentElement.style.setProperty('--wall', `${Math.min(innerWidth * 0.5625 * n, innerHeight * 0.62)}px`);
+    Device.wide(on && flat);
+    Device.awake(on);
+  };
+  new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(fit).observe($('#view-live'), { childList: true, subtree: true });
+  addEventListener('resize', fit);
+  fit();
+}
+window.__tv = { remoteDo, enterRoom, lookAgain, banner, openLink, moveDialog, go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };

@@ -1,4 +1,4 @@
-"""Builds the TV app: python scripts/make-tv.py [--debug]. Needs a JDK (JAVA_HOME) and the Android SDK (ANDROID_HOME) with build-tools and a platform.
+"""Builds the Android app for televisions and phones (one file): python scripts/make-tv.py [--debug]. Needs a JDK (JAVA_HOME) and the Android SDK (ANDROID_HOME) with build-tools and a platform.
 Signs with the key in STREAMLIGN_KEYSTORE / STREAMLIGN_KEYPASS, or with a throw-away key kept in target/tv."""
 import glob, json, os, re, shutil, subprocess, sys, zipfile
 
@@ -28,7 +28,7 @@ web = os.path.join(OUT, 'assets', 'web')
 shutil.copytree(R('tv', 'web'), web)
 os.makedirs(os.path.join(OUT, 'classes'))
 os.makedirs(os.path.join(OUT, 'dex'))
-for f in ('strings.js', 'i18n.js', 'kick-allchat.js', 'kick-extra.js', 'kick-chat.js', 'kick-find.js', 'kick-loudest.js', 'kick-hear.js', 'kick-align.js', 'kick-watch.js', 'kick-upscale.js', 'kick-shared.js', 'kick-sync.js', 'kick-sync.css', 'icon.png'):
+for f in ('strings.js', 'i18n.js', 'kick-allchat.js', 'kick-extra.js', 'kick-chat.js', 'kick-find.js', 'kick-loudest.js', 'kick-hear.js', 'kick-align.js', 'kick-watch.js', 'kick-upscale.js', 'kick-shared.js', 'kick-room.js', 'kick-qr.js', 'kick-sync.js', 'kick-sync.css', 'icon.png'):
     shutil.copy2(R('ui', f), web)
 shutil.copytree(R('ui', 'locales'), os.path.join(web, 'locales'))
 shutil.copy2(R('ui', 'vendor', 'hls.min.js'), web)

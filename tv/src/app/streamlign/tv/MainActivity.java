@@ -37,22 +37,29 @@ public class MainActivity extends Activity {
     private static final String HOME = "tv.streamlign.invalid";
     /** On the page of one recording only its address is wanted, and that comes long before the end. */
     private static final Pattern RECORDING = Pattern.compile("/[^/]+/videos/[0-9a-f-]{36}"), ADDRESS = Pattern.compile("/media\\\\?/hls\\\\?/master\\.m3u8");
+    /** Rooms for watching with friends: only their encrypted notes go there. */
+    private static final Pattern ROOM = Pattern.compile("/streamlign-[0-9a-f]{40}");
     private final ExecutorService workers = Executors.newFixedThreadPool(12);
     private final Map<String, Wire> wires = new java.util.concurrent.ConcurrentHashMap<>();
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
     private WebView web;
     private String agent;
+    /** A phone or tablet: held in the hand, turned, and touched. */
+    private boolean phone, wide;
 
     static boolean allowed(Uri u) {
         String h = u.getHost();
         if ("https".equals(u.getScheme()) && "api.github.com".equals(h)) return String.valueOf(u.getPath()).startsWith(Update.REPO);
+        if ("https".equals(u.getScheme()) && "ntfy.sh".equals(h)) return ROOM.matcher(String.valueOf(u.getPath())).matches();
         return "https".equals(u.getScheme()) && h != null && (h.equals("kick.com") || h.endsWith(".kick.com") || h.endsWith(".live-video.net") || h.equals("7tv.io") || h.equals("api.betterttv.net") || h.equals("api.frankerfacez.com"));
     }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        phone = !getPreferences(MODE_PRIVATE).getBoolean("tv", false) && getPackageManager().hasSystemFeature("android.hardware.touchscreen") && !getPackageManager().hasSystemFeature("android.software.leanback") && ((android.app.UiModeManager) getSystemService(UI_MODE_SERVICE)).getCurrentModeType() != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            || debug() && getIntent().getBooleanExtra("phone", false);
+        if (!phone) { setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
         opened = getIntent().getDataString();
         open();
     }
@@ -73,6 +80,13 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.tvAllowed && tvAllowed(" + (given.length > 0 && given[0] == 0) + ")", null);
     }
 
+    private boolean debug() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
+
+    private void remoteVisit(String id, String text) {
+        String call = "window.tvRemote ? tvRemote('" + id + "'," + org.json.JSONObject.quote(text) + ") : Device.remoteAnswer('" + id + "','{}')";
+        web.post(() -> web.evaluateJavascript(call, null));
+    }
+
     private void open() {
         web = new WebView(this);
         web.setBackgroundColor(0xff0b0d10);
@@ -86,10 +100,21 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
-        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
+        WebView.setWebContentsDebuggingEnabled(debug());
         web.addJavascriptInterface(new Bridge(), "Device");
         web.setWebViewClient(new Client());
-        setContentView(web);
+        android.widget.FrameLayout room = new android.widget.FrameLayout(this);
+        room.setBackgroundColor(0xff0b0d10);
+        room.addView(web);
+        // on a phone the page stays clear of the clock, the camera, the bar below and the keyboard
+        if (phone) room.setOnApplyWindowInsetsListener((v, in) -> {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = in.getInsets((wide ? 0 : android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()) | android.view.WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+            } else v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in;
+        });
+        setContentView(room);
         web.requestFocus();
         fullScreen();
         web.loadUrl("https://" + HOME + "/index.html");
@@ -97,6 +122,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void fullScreen() {
+        if (phone && !wide) { web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE); return; }
         web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 
@@ -104,10 +130,10 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has && web != null) fullScreen(); }
 
     @Override
-    protected void onPause() { super.onPause(); Alerts.open = false; Transfer.close(); web.evaluateJavascript("window.tvHidden && tvHidden()", null); web.onPause(); }
+    protected void onPause() { super.onPause(); Alerts.open = false; Transfer.close(); Remote.close(); web.evaluateJavascript("window.tvHidden && tvHidden()", null); web.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); Alerts.open = true; web.onResume(); }
+    protected void onResume() { super.onResume(); Alerts.open = true; web.onResume(); if (Remote.wanted(this)) Remote.open(this, this::remoteVisit); }
 
     @Override
     protected void onDestroy() { workers.shutdownNow(); writer.shutdownNow(); cut(); if (voice != null) voice.shutdown(); web.destroy(); super.onDestroy(); }
@@ -115,6 +141,11 @@ public class MainActivity extends Activity {
     // keys that a page does not receive by itself
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // some boxes for televisions call themselves tablets; only a remote control has this key
+        if (phone && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
+            if (e.getAction() == KeyEvent.ACTION_UP) { getPreferences(MODE_PRIVATE).edit().putBoolean("tv", true).apply(); getIntent().removeExtra("phone"); recreate(); }
+            return true;
+        }
         String name = null;
         switch (e.getKeyCode()) {
             case KeyEvent.KEYCODE_BACK: name = "Back"; break;
@@ -163,7 +194,7 @@ public class MainActivity extends Activity {
             awake = on;
             runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
         }
-        private volatile boolean awake = true;
+        private volatile boolean awake = !phone;
 
         /** Reads a text aloud; an empty one stops the voice. */
         @JavascriptInterface
@@ -209,6 +240,32 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void transferClose() { Transfer.close(); }
+
+        @JavascriptInterface
+        public boolean phone() { return phone; }
+
+        /** The whole screen of a phone for the video, or the page with the clock and the bar of the phone. */
+        @JavascriptInterface
+        public void wide(boolean on) { if (phone) runOnUiThread(() -> { wide = on; fullScreen(); ((View) web.getParent()).requestApplyInsets(); }); }
+
+        /** Lets phones of this home control the app and gives the address; a visit goes to tvRemote(id, text), its answer comes back through remoteAnswer. */
+        @JavascriptInterface
+        public String remoteOpen() { return Remote.open(MainActivity.this, MainActivity.this::remoteVisit); }
+
+        @JavascriptInterface
+        public boolean remoteOn() { return Remote.wanted(MainActivity.this); }
+
+        @JavascriptInterface
+        public void remoteForget() { Remote.forget(MainActivity.this); }
+
+        @JavascriptInterface
+        public void remoteAnswer(String id, String text) { Remote.answer(id, text); }
+
+        /** Hands a text to another app of the phone. */
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> { try { startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null)); } catch (Exception ignored) { } });
+        }
 
         @JavascriptInterface
         public String version() {
@@ -286,7 +343,9 @@ public class MainActivity extends Activity {
         try {
             String name = path == null || path.equals("/") ? "index.html" : path.substring(1);
             String type = name.endsWith(".js") ? "text/javascript" : name.endsWith(".css") ? "text/css" : name.endsWith(".png") ? "image/png" : name.endsWith(".woff2") ? "font/woff2" : "text/html";
-            return new WebResourceResponse(type, type.startsWith("text") ? "utf-8" : null, getAssets().open("web/" + name));
+            InputStream in = getAssets().open("web/" + name);
+            if (phone && name.equals("index.html")) in = new ByteArrayInputStream(read(in, null).replace("width=1280", "width=device-width, initial-scale=1").replace("<html ", "<html class=\"phone\" ").getBytes(StandardCharsets.UTF_8));
+            return new WebResourceResponse(type, type.startsWith("text") ? "utf-8" : null, in);
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
         }
@@ -310,7 +369,7 @@ public class MainActivity extends Activity {
         c.setConnectTimeout(12000);
         c.setReadTimeout(20000);
         c.setRequestMethod(method);
-        c.setRequestProperty("User-Agent", agent);
+        c.setRequestProperty("User-Agent", url.startsWith("https://ntfy.sh/") ? "Streamlign" : agent);
         c.setRequestProperty("Accept", "application/json, */*");
         if (send != null) {
             c.setDoOutput(true);

@@ -2,8 +2,10 @@
 const WHAT = 'button:not(:disabled), input:not(:disabled):not([type=hidden]), select, [tabindex="0"], a[href]';
 const seen = (n) => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).visibility !== 'hidden'; };
 
+const TOUCH = document.documentElement.classList.contains('phone');
 export function focusOn(n) {
   if (!n) return;
+  if (TOUCH) { if (n.matches('input')) n.focus({ preventScroll: true }); return; }         // nothing is chosen before it is touched
   n.focus({ preventScroll: true });
   n.scrollIntoView({ block: n.closest('.row, .grid, .sh-list, .pick') ? 'center' : 'nearest', inline: 'center', behavior: 'smooth' });
 }

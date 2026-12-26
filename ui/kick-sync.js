@@ -5,7 +5,8 @@ import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHA
 
 import { searchPanel, speak, hush } from './kick-chat.js';
 import { OverChat, overPanel, peakRow, readPeaks, pref, setPref, levelFor, lowest } from './kick-extra.js';
-import { writeTogether } from './kick-find.js';
+import { writeTogether, readLink } from './kick-find.js';
+import { Room, readCode, showCode } from './kick-room.js';
 import { Loudest } from './kick-loudest.js';
 import { matchSound } from './kick-hear.js';
 import { Zoom, STEPS, step, setStep, after, loopPanel } from './kick-watch.js';
@@ -30,9 +31,13 @@ async function showHome() {
     <h1>${tr('Watch together')}</h1>
     <p class="sy-dim">${tr('Add two or more channels to see when they were live at the same time. Recordings play straight from Kick.')}</p>
     <div class="sy-people"></div>
+    <form class="sy-join"><span>${tr('Watch with friends')}</span><input class="sy-input" dir="ltr" placeholder="${tr('Room code')}" aria-label="${tr('Room code')}" spellcheck="false" autocomplete="off"><button class="btn secondary">${tr('Join')}</button></form>
     <div class="sy-results"></div>
     <div class="sy-recent"></div>
     <h2>${tr('Shared by people you follow')}</h2><div class="sy-shared"></div></div>`;
+  const join = root.querySelector('.sy-join');
+  join.onkeydown = (e) => e.stopPropagation();
+  join.onsubmit = (e) => { e.preventDefault(); const text = join.querySelector('input').value; joinRoom(readLink(text)?.code || text); };
   drawPeople();
   drawFound();
   new SharedPanel(root.querySelector('.sy-shared'), { ...rafiq.sharedDeps, watch: (s) => openPlayer(s) }).load();
@@ -228,6 +233,22 @@ export async function openPlayer(streams, at = null) {
   }
 }
 
+// The room of a friend: its recordings are opened at its moment.
+export async function joinRoom(text) {
+  const code = readCode(text);
+  if (!code) { showToast(tr('No room with this code. Ask your friend to start it again.')); return; }
+  const r = new Room({ invoke, tell: showToast, changed: () => player?.drawRoom() });
+  try {
+    showToast(tr('Loading…'));
+    const { streams, at } = await r.join(code);
+    await openPlayer(streams, at);
+    if (!player) { r.leave(); return; }
+    player.play(r.last.on);
+    r.follow(player);
+    showToast(tr('You are in the room {code}', { code: showCode(code) }));
+  } catch (e) { r.leave(); showToast(plain(e)); }
+}
+
 class Player {
   constructor(j, streams, at) {
     this.key = j.key;
@@ -265,6 +286,8 @@ class Player {
     this.resize.observe(this.wall);
     if (saved.auto && this.decks.length > 1) this.automatic(true);
     if (!this.aligned) setTimeout(() => !this.closed && this.align(true), 2500);
+    const ahead = () => { this.early = setTimeout(() => { if (this.aligning || !this.playing) ahead(); else this.readMoments(true).catch(() => {}); }, 6000); };
+    if (this.decks.length > 1 && !this.decks.some((d) => d.segs.some((x) => x.live))) ahead();
   }
 
   get start() { return this.from ?? this.first; }
@@ -276,7 +299,7 @@ class Player {
   }
 
   draw() {
-    root.innerHTML = `<div class="sy-player"><div class="sy-top"><button class="btn secondary" data-do="home">${tr('Back')}</button><span class="sy-title"></span><span class="sy-state"></span></div>
+    root.innerHTML = `<div class="sy-player"><div class="sy-top"><button class="btn secondary" data-do="home">${tr('Back')}</button><span class="sy-title"></span><button class="sy-room" hidden></button><span class="sy-state"></span></div>
       <div class="sy-stage"><div class="sy-wall" dir="ltr"></div><aside class="sy-chat" hidden><div class="sy-grip" title="${tr('Drag to change the width')}"></div><select class="pro-select small" aria-label="${tr('Chat')}"></select><div class="ac-bar"></div><div class="ac-body"></div></aside></div>
       <div class="sy-panel">
         <div class="sy-line" dir="ltr" tabindex="0" role="slider" aria-label="${tr('Position')}"><canvas></canvas><div class="sy-tip" hidden></div></div>
@@ -291,7 +314,7 @@ class Player {
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
           <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
             <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="best">${tr('Strongest shared moment')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
-            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="film">${tr('Video of the best moments')}</button><button data-do="save">${tr('Download clip')}</button></div></span></div>
+            <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="friends">${tr('Watch with friends')}</button><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="film">${tr('Video of the best moments')}</button><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
           <button data-do="full" title="F">${tr('Full screen')}</button></div></div>
       </div></div>`;
@@ -306,7 +329,7 @@ class Player {
     if (this.height && !heights.includes(this.height)) this.height = heights.find((h) => h <= this.height) || 0;
     q('.sy-q').value = String(this.height);
     q('.sy-q').onchange = (e) => { this.height = Number(e.target.value); this.decks.forEach((d) => setPref(d.info.login, { height: this.height })); this.newHeight(); };
-    q('.sy-r').onchange = (e) => { this.sync(); this.rate = Number(e.target.value); };
+    q('.sy-r').onchange = (e) => this.setRate(Number(e.target.value));
     q('.sy-loud').oninput = (e) => { this.loud = Number(e.target.value); this.sound(); this.keep(); };
     this.decks.forEach((d, i) => q('.sy-ears').append(this.button(d.info.name, () => this.listen(i), String(i + 1))));
     q('.sy-ears').append(this.button(tr('All sounds'), () => this.listen(-1), '0'));
@@ -325,7 +348,7 @@ class Player {
       sleep: () => rafiq.sleepDialog(),
       zoom: () => { const z = this.zoomed(); if (rafiq.zoomMode) { rafiq.zoomMode(z); return; } z.next(); showToast(`${tr('Zoom')}: ${z.k}× · ${tr('Ctrl + wheel to zoom, drag to move')}`); }, back60: () => this.seek(this.T - 6e4), on60: () => this.seek(this.T + 6e4),
       from: () => this.startHere(), go: () => this.goTo(), pictures: () => this.pictures(), mark: () => this.mark(), marks: () => this.showMarks(), align: () => this.align(false), fine: () => this.fine(), chat: () => this.toggleChat(), save: () => this.download(), film: () => this.film(), full: () => this.full(),
-      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), best: () => this.best(), share: () => this.share(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
+      live: () => { if (!rafiq.backToLive?.(this.decks)) this.seek(this.end - 30000); }, peaks: () => this.peaks(), best: () => this.best(), friends: () => this.friends(), share: () => this.share(), words: () => this.words(), over: () => this.dialog(tr('Chat over the video'), overPanel()), sound: () => this.onlySound(),
       clear: () => { setUpscale(nextLevel()); this.showClear(); showToast(`${tr('Clearer picture')}: ${levelName()}`); } };
     this.showClear();
     this.showStep();
@@ -354,7 +377,12 @@ class Player {
 
   // ---- time
 
-  get T() { return this.held || !this.playing ? this.base : this.base + (performance.now() - this.since) * this.rate; }
+  get T() { return this.held || !this.playing ? this.base : this.base + (performance.now() - this.since) * this.speed; }
+
+  // the chosen speed; a room of friends pulls it a little until all are at one moment
+  get speed() { return this.rate * (this.pull || 1); }
+
+  setRate(r) { this.sync(); this.rate = r; root.querySelector('.sy-r').value = String(r); }
 
   sync(T = this.T) { this.base = T; this.since = performance.now(); }
 
@@ -407,7 +435,7 @@ class Player {
         if (!waiting.length) {
           this.sync(this.base);
           this.held = false;
-          for (const d of on) { d.video.playbackRate = this.rate; if (!d.trouble) d.video.play().catch(() => {}); }
+          for (const d of on) { d.video.playbackRate = this.speed; if (!d.trouble) d.video.play().catch(() => {}); }
         } else if (T > this.end - 120000 && performance.now() - this.heldAt > 8000 && waiting.some((d) => d.seg?.live)) {
           this.seek(T - 15000);      // Kick has not published this moment of a live stream yet
           return;
@@ -434,9 +462,9 @@ class Player {
           const err = (d.now() - now) / 1000;
           d.err = d.err == null ? err : d.err * 0.7 + err * 0.3;
           if (d !== lead) worst = Math.max(worst, Math.abs(d.err));
-          if (Math.abs(err) > 0.5 && performance.now() - (d.jumped || 0) > 2500) { d.jumped = performance.now(); d.err = null; d.video.currentTime = d.at(now + 120 * this.rate).file; } else if (d === lead) { d.video.playbackRate = this.rate; } else {
+          if (Math.abs(err) > 0.5 && performance.now() - (d.jumped || 0) > 2500) { d.jumped = performance.now(); d.err = null; d.video.currentTime = d.at(now + 120 * this.speed).file; } else if (d === lead) { d.video.playbackRate = this.speed; } else {
             d.fixing = d.fixing ? Math.abs(d.err) > 0.008 : Math.abs(d.err) > 0.03;
-            d.video.playbackRate = this.rate * (d.fixing ? 1 - Math.max(-0.08, Math.min(0.08, d.err * 0.6)) : 1);
+            d.video.playbackRate = this.speed * (d.fixing ? 1 - Math.max(-0.08, Math.min(0.08, d.err * 0.6)) : 1);
           }
         }
       }
@@ -767,8 +795,9 @@ class Player {
 
   // Goes to the moment in which all chats were busiest at once; asked again, to the next one.
   async best() {
-    if (this.reading) return;
-    try { await this.readMoments(); } catch (e) { if (!this.closed) showToast(plain(e)); return; }
+    if (this.asked) return;
+    this.asked = true;
+    try { await this.readMoments(); } catch (e) { if (!this.closed) showToast(plain(e)); return; } finally { this.asked = false; }
     if (this.closed) return;
     const n = this.moments.length;
     if (!n) { showToast(tr('No moment was strong in all the chats at once')); return; }
@@ -780,21 +809,54 @@ class Player {
   }
 
   // The first time all chats are read; later it is known, unless the streams were moved against each other.
-  readMoments() {
+  // calm: read ahead, slowly and without a word, so that the moments are there when they are asked for
+  readMoments(calm) {
     const now = this.decks.map((d) => d.adjust).join();
     if (this.moments && this.momentsFor === now) return Promise.resolve();
+    const text = tr('Reading the chats…');
+    if (!calm) { this.loudly = true; this.note = text; showToast(text); if (this.reading) invoke('peaks_hurry').catch(() => {}); }
     return (this.reading ||= (async () => {
-      const ids = this.decks.map((d) => [...new Set(d.segs.map((s) => s.id))]), text = tr('Reading the chats…');
-      this.note = text;
-      showToast(text);
-      const timer = setInterval(async () => { const s = await invoke('chat_peaks_share', { ids: ids.flat() }).catch(() => 0); if (this.reading) this.note = `${text} ${Math.round(s * 100)}%`; }, 700);
+      const ids = this.decks.map((d) => [...new Set(d.segs.map((s) => s.id))]);
+      const timer = setInterval(async () => { if (!this.loudly) return; const s = await invoke('chat_peaks_share', { ids: ids.flat() }).catch(() => 0); if (this.reading) this.note = `${text} ${Math.round(s * 100)}%`; }, 700);
       try {
-        this.moments = await invoke('shared_peaks', { streams: this.decks.map((d, i) => ({ adjust: d.adjust, ids: ids[i] })) });
+        this.moments = await invoke('shared_peaks', { calm: Boolean(calm), streams: this.decks.map((d, i) => ({ adjust: d.adjust, ids: ids[i] })) });
         this.momentsFor = now;
         this.turn = null;
         if (!this.closed) this.paint();
-      } finally { clearInterval(timer); this.reading = null; this.note = ''; }
+      } finally { clearInterval(timer); this.reading = null; if (this.loudly) this.note = ''; this.loudly = false; }
     })());
+  }
+
+  // ---- watching with friends
+
+  drawRoom() {
+    const b = root.querySelector('.sy-room');
+    if (!b) return;
+    b.hidden = !this.room;
+    if (this.room) { b.textContent = showCode(this.room.code); b.title = tr('Watch with friends'); b.onclick = () => this.friends(); }
+  }
+
+  friends() {
+    const body = el('<div class="sy-form"></div>'), add = (name, run, cls = 'secondary') => { const b = el(`<button type="button" class="btn ${cls}">${name}</button>`); b.onclick = run; body.append(b); return b; };
+    const line = (text) => { const p = el(`<p class="sy-dim">${text}</p>`); body.append(p); return p; };
+    if (this.room) {
+      const r = this.room, first = this.decks[0];
+      body.append(el(`<p class="sy-code" dir="ltr">${showCode(r.code)}</p>`));
+      line(tr('Everyone in the room sees the same moment. Anyone can play, pause or skip for all.'));
+      const link = `https://kick.com/${first.info.login}/videos/${first.segs[0].id}#streamlign-room=${r.code}`;
+      if (rafiq.shareText) add(tr('Send'), () => rafiq.shareText(link), 'primary');
+      else if (!rafiq.freshOnHeight) add(tr('Copy the link'), async () => { await invoke('copy_to_clipboard', { text: link }); showToast(tr('Link copied. Your friend opens it with Streamlign.')); }, 'primary');
+      add(tr('Leave the room'), () => { r.leave(); this.closeDialog(); });
+    } else {
+      line(tr('Everyone in the room sees the same moment. Anyone can play, pause or skip for all.'));
+      const b = add(tr('Start a room'), async () => {
+        b.disabled = true;
+        const r = new Room({ invoke, tell: showToast, changed: () => this.drawRoom() });
+        try { await r.begin(this); this.drawRoom(); if (body.isConnected) this.friends(); } catch (e) { b.disabled = false; showToast(plain(e)); }
+      }, 'primary');
+      line(tr('Rooms work through the free service ntfy.sh. It only passes on encrypted notes about the moment being shown.'));
+    }
+    this.dialog(tr('Watch with friends'), body);
   }
 
   async share() {
@@ -989,6 +1051,8 @@ class Player {
     clearTimeout(this.keeper);
     this.store();
     this.closed = true;
+    clearTimeout(this.early);
+    this.room?.leave();
     this.closeDialog?.();
     this.resize.disconnect();
     hush();
@@ -1090,12 +1154,14 @@ class Chat {
 // ------------------------------------------------------------------ joining the app
 
 export function opened() {
+  if (player?.room) player.room.away = false;
   document.querySelectorAll('video').forEach((v) => { if (!root.contains(v)) v.pause(); });
   if (!root.childElementCount) showHome();
 }
 
-export function left() { if (player?.playing) player.play(false); if (player?.wide) player.full(); }
+export function left() { if (player?.room) player.room.away = true; if (player?.playing) player.play(false); if (player?.wide) player.full(); }
 
+document.addEventListener('visibilitychange', () => { if (!document.hidden && player?.room && state.view === 'sync') player.room.away = false; });
 document.addEventListener('keydown', (e) => {
   if (state.view !== 'sync' || !player || player.closed) return;
   if (player.key_(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -1104,4 +1170,4 @@ document.addEventListener('keydown', (e) => {
 window.__TAURI__.event.listen('sync-progress', (e) => player?.progress?.(e.payload));
 
 // for tests
-window.__rafiqSync = { get player() { return player; }, pick, drawPeople, findTogether, openPlayer, showHome };
+window.__rafiqSync = { get player() { return player; }, pick, drawPeople, findTogether, openPlayer, showHome, joinRoom };

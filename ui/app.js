@@ -2634,6 +2634,8 @@ async function openSyncView() {
 
 const sharedDeps = { invoke, showToast, follows: () => getAllFollowedLoginsOrdered() };
 
+async function joinRoom(code) { await watchTogether(null); await rafiqSync?.joinRoom(code); }
+
 async function watchTogether(streams, at = null) {
   if (IS_TAB_WINDOW) {
     getTabParentBridge()?.actionToMain(TAB_ID, { action: 'watch_together', streams, at });
@@ -2644,7 +2646,7 @@ async function watchTogether(streams, at = null) {
   navigate('sync');
   if (state.tabMiniPlayerTabId) undockTabFromMiniPlayer();     // it would cover the controls, and it is the same stream
   if (state.inMiniPlayer) undockFromMiniPlayer();
-  rafiqSync.openPlayer(streams, at);
+  if (streams) rafiqSync.openPlayer(streams, at);
 }
 
 let followingShared = null;
@@ -2813,7 +2815,7 @@ function watchCards() {
   }, { passive: true });
 }
 if (typeof document !== 'undefined') setTimeout(watchCards, 0);
-export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, watchTogether, multi: (g) => launchMultiGroupSafely(g) };
+export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, watchTogether, joinRoom, multi: (g) => launchMultiGroupSafely(g) };
 if (typeof window !== 'undefined') window.__rafiq = rafiq;
 setupPlayer({ persist: () => persistConfig(), write: (text) => { insertTextAtChatCursor(text); }, written: () => getChatInputText(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
 
