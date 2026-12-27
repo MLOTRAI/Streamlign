@@ -25898,7 +25898,7 @@ async function renderAboutSettingsPane(pane) {
             <div>
               <div class="about-brand-title">
                 <span>Streamlign</span>
-                <span class="about-ver-pill">v${escapeHtml(info?.app_version || ver)}</span>
+                <span class="about-ver-pill">v${escapeHtml(ver)}</span>
               </div>
               <div class="about-brand-sub">${escapeHtml(t('about_subtitle'))}</div>
             </div>
