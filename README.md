@@ -103,7 +103,8 @@ Later versions come by themselves: the program offers them, and one button insta
 ## Install
 
 **Windows:** run `Streamlign-Setup-….exe`. It needs no administrator.
-Without installing: extract `Streamlign-Windows-….zip` to a folder with a short path and run `Streamlign.exe`. Your settings are in the `data` folder beside it.
+
+**Windows, without installing:** extract `Streamlign-Windows-….zip` to a folder with a short path and run `Streamlign.exe`. Your settings are in the `data` folder beside it.
 
 **Android phone or tablet:** open `Streamlign-Android-….apk` on the phone and allow the installation.
 
