@@ -353,6 +353,27 @@ Volume up to 200%
 {name} mentioned you in the chat of {channel}
 Notices when someone mentions me
 A notice of Windows, when your name is written in the chat while another window is in front
+Past streams
+Try again
+More choices
+OK: watch · hold OK: more choices
+Recent searches
+Clear
+Channels, categories and streams
+Live together now
+Popular categories
+Channels
+Nobody you follow is live now
+Follow channels and they appear here first
+General
+Playback
+Phone and computer
+Language of popular streams
+Open the channel
+Picture and chat
+Layout
+Find a moment
+You missed {n} s. Touch here to watch them.
 `);
 
 const PACKS = {
@@ -705,6 +726,27 @@ OK: تكبير، الأسهم: تحريك، رجوع: إنهاء
 ذكرك {name} في دردشة {channel}
 إشعار عندما يذكرني أحد
 إشعار من ويندوز عندما يُكتب اسمك في الدردشة وأنت في نافذة أخرى
+البثوث السابقة
+أعد المحاولة
+خيارات أخرى
+OK: مشاهدة · اضغط OK مطولًا: خيارات أخرى
+عمليات البحث الأخيرة
+مسح
+قنوات وفئات وبثوث
+يبثّون معًا الآن
+الفئات الشائعة
+القنوات
+لا أحد ممن تتابعهم في بث مباشر الآن
+تابع قنوات لتظهر هنا أولًا
+عام
+التشغيل
+الهاتف والكمبيوتر
+لغة البثوث الشائعة
+فتح القناة
+الصورة والدردشة
+التوزيع
+البحث عن لحظة
+فاتتك {n} ث. المس هنا لمشاهدتها.
 `,
 fr: `
 Regarder ensemble
@@ -1055,6 +1097,27 @@ Volume jusqu’à 200 %
 {name} vous a mentionné dans le chat de {channel}
 Notification quand on me mentionne
 Une notification Windows quand votre nom est écrit dans le chat et qu’une autre fenêtre est devant
+Streams passés
+Réessayer
+Plus de choix
+OK : regarder · OK maintenu : plus de choix
+Recherches récentes
+Effacer
+Chaînes, catégories et streams
+En direct ensemble
+Catégories populaires
+Chaînes
+Aucune chaîne suivie n'est en direct
+Suivez des chaînes : elles apparaîtront ici en premier
+Général
+Lecture
+Téléphone et ordinateur
+Langue des streams populaires
+Ouvrir la chaîne
+Image et chat
+Disposition
+Trouver un moment
+Vous avez manqué {n} s. Touchez ici pour les voir.
 `,
 de: `
 Gemeinsam ansehen
@@ -1405,6 +1468,27 @@ Lautstärke bis 200 %
 {name} hat dich im Chat von {channel} erwähnt
 Hinweis, wenn mich jemand erwähnt
 Ein Windows-Hinweis, wenn dein Name im Chat steht und ein anderes Fenster vorne ist
+Vergangene Streams
+Erneut versuchen
+Mehr Auswahl
+OK: ansehen · OK halten: mehr Auswahl
+Letzte Suchen
+Löschen
+Kanäle, Kategorien und Streams
+Jetzt gemeinsam live
+Beliebte Kategorien
+Kanäle
+Niemand, dem du folgst, ist gerade live
+Folge Kanälen, dann erscheinen sie hier zuerst
+Allgemein
+Wiedergabe
+Telefon und Computer
+Sprache der beliebten Streams
+Kanal öffnen
+Bild und Chat
+Anordnung
+Einen Moment finden
+Du hast {n} s verpasst. Hier berühren, um sie zu sehen.
 `,
 es: `
 Ver juntos
@@ -1755,6 +1839,27 @@ Volumen hasta el 200 %
 {name} te ha mencionado en el chat de {channel}
 Avisar cuando alguien me mencione
 Un aviso de Windows cuando escriben tu nombre en el chat y tienes otra ventana delante
+Directos anteriores
+Reintentar
+Más opciones
+OK: ver · mantener OK: más opciones
+Búsquedas recientes
+Borrar
+Canales, categorías y directos
+En directo juntos ahora
+Categorías populares
+Canales
+Nadie a quien sigues está en directo
+Sigue canales y aparecerán aquí primero
+General
+Reproducción
+Teléfono y ordenador
+Idioma de los directos populares
+Abrir el canal
+Imagen y chat
+Disposición
+Buscar un momento
+Te perdiste {n} s. Toca aquí para verlos.
 `,
 it: `
 Guarda insieme
@@ -2105,6 +2210,27 @@ Volume fino al 200%
 {name} ti ha menzionato nella chat di {channel}
 Avviso quando qualcuno mi menziona
 Un avviso di Windows quando il tuo nome compare in chat e hai davanti un’altra finestra
+Dirette passate
+Riprova
+Altre scelte
+OK: guarda · tieni premuto OK: altre scelte
+Ricerche recenti
+Cancella
+Canali, categorie e dirette
+In diretta insieme ora
+Categorie popolari
+Canali
+Nessuno di quelli che segui è in diretta
+Segui dei canali e appariranno qui per primi
+Generali
+Riproduzione
+Telefono e computer
+Lingua delle dirette popolari
+Apri il canale
+Immagine e chat
+Disposizione
+Trova un momento
+Hai perso {n} s. Tocca qui per vederli.
 `,
 'pt-BR': `
 Assistir juntos
@@ -2455,6 +2581,27 @@ Volume até 200%
 {name} mencionou você no chat de {channel}
 Avisar quando alguém me mencionar
 Um aviso do Windows quando seu nome é escrito no chat e outra janela está na frente
+Transmissões anteriores
+Tentar de novo
+Mais opções
+OK: assistir · segurar OK: mais opções
+Buscas recentes
+Limpar
+Canais, categorias e transmissões
+Ao vivo juntos agora
+Categorias populares
+Canais
+Ninguém que você segue está ao vivo agora
+Siga canais e eles aparecerão aqui primeiro
+Geral
+Reprodução
+Celular e computador
+Idioma das transmissões populares
+Abrir o canal
+Imagem e chat
+Disposição
+Encontrar um momento
+Você perdeu {n} s. Toque aqui para ver.
 `,
 ru: `
 Смотреть вместе
@@ -2805,6 +2952,27 @@ Kick создаёт субтитры автоматически по речи, �
 {name} упоминает вас в чате {channel}
 Уведомлять, когда меня упоминают
 Уведомление Windows, когда ваше имя пишут в чате, а впереди открыто другое окно
+Прошедшие трансляции
+Повторить
+Другие действия
+OK: смотреть · удерживать OK: другие действия
+Недавние запросы
+Очистить
+Каналы, категории и трансляции
+Сейчас в эфире вместе
+Популярные категории
+Каналы
+Никто из ваших подписок сейчас не в эфире
+Подпишитесь на каналы, и они появятся здесь первыми
+Общие
+Воспроизведение
+Телефон и компьютер
+Язык популярных трансляций
+Открыть канал
+Изображение и чат
+Расположение
+Найти момент
+Вы пропустили {n} с. Коснитесь здесь, чтобы посмотреть.
 `,
 pl: `
 Oglądaj razem
@@ -3155,6 +3323,27 @@ Głośność do 200%
 {name} wspomina o tobie na czacie {channel}
 Powiadamiaj, gdy ktoś o mnie wspomni
 Powiadomienie Windows, gdy twoje imię pojawi się na czacie, a na wierzchu jest inne okno
+Poprzednie transmisje
+Spróbuj ponownie
+Więcej opcji
+OK: oglądaj · przytrzymaj OK: więcej opcji
+Ostatnie wyszukiwania
+Wyczyść
+Kanały, kategorie i transmisje
+Teraz razem na żywo
+Popularne kategorie
+Kanały
+Nikt z obserwowanych nie nadaje teraz na żywo
+Obserwuj kanały, a pojawią się tu jako pierwsze
+Ogólne
+Odtwarzanie
+Telefon i komputer
+Język popularnych transmisji
+Otwórz kanał
+Obraz i czat
+Układ
+Znajdź moment
+Ominęło cię {n} s. Dotknij tutaj, aby je obejrzeć.
 `,
 tr: `
 Birlikte izle
@@ -3505,6 +3694,27 @@ Ses en fazla %200
 {name}, {channel} sohbetinde senden bahsetti
 Biri benden bahsedince bildir
 Başka bir pencere öndeyken sohbette adın yazılınca gelen Windows bildirimi
+Geçmiş yayınlar
+Tekrar dene
+Diğer seçenekler
+OK: izle · OK'e basılı tut: diğer seçenekler
+Son aramalar
+Temizle
+Kanallar, kategoriler ve yayınlar
+Şu an birlikte yayında
+Popüler kategoriler
+Kanallar
+Takip ettiklerinden kimse şu an yayında değil
+Kanalları takip et, önce burada görünsünler
+Genel
+Oynatma
+Telefon ve bilgisayar
+Popüler yayınların dili
+Kanalı aç
+Görüntü ve sohbet
+Düzen
+Bir an bul
+{n} sn kaçırdın. İzlemek için buraya dokun.
 `,
 gl: `
 Ver xuntos
@@ -3855,6 +4065,27 @@ Volume ata o 200 %
 {name} mencionoute no chat de {channel}
 Avisar cando alguén me mencione
 Un aviso de Windows cando escriben o teu nome no chat e tes outra ventá diante
+Directos anteriores
+Tentar de novo
+Máis opcións
+OK: ver · manter OK: máis opcións
+Buscas recentes
+Borrar
+Canles, categorías e directos
+En directo xuntos agora
+Categorías populares
+Canles
+Ninguén a quen segues está en directo
+Segue canles e aparecerán aquí primeiro
+Xeral
+Reprodución
+Teléfono e ordenador
+Idioma dos directos populares
+Abrir a canle
+Imaxe e chat
+Disposición
+Buscar un momento
+Perdiches {n} s. Toca aquí para velos.
 `,
 id: `
 Tonton bersama
@@ -4205,6 +4436,27 @@ Volume hingga 200%
 {name} menyebut Anda di chat {channel}
 Beri tahu saat seseorang menyebut saya
 Pemberitahuan Windows saat nama Anda ditulis di chat dan jendela lain ada di depan
+Siaran sebelumnya
+Coba lagi
+Pilihan lain
+OK: tonton · tahan OK: pilihan lain
+Pencarian terakhir
+Hapus
+Kanal, kategori, dan siaran
+Sedang live bersama
+Kategori populer
+Kanal
+Tidak ada yang kamu ikuti sedang live
+Ikuti kanal agar muncul di sini lebih dulu
+Umum
+Pemutaran
+Ponsel dan komputer
+Bahasa siaran populer
+Buka kanal
+Gambar dan chat
+Tata letak
+Cari momen
+Kamu melewatkan {n} dtk. Sentuh di sini untuk menontonnya.
 `,
 ja: `
 同時視聴
@@ -4555,6 +4807,27 @@ ffmpeg を入手 ({n} MB)
 {name} さんが {channel} のチャットであなたに言及しました
 自分への言及を通知
 別のウィンドウを使っているときに、チャットに自分の名前が書かれると Windows の通知が出ます
+過去の配信
+再試行
+その他の操作
+OK：視聴 · OK長押し：その他の操作
+最近の検索
+消去
+チャンネル、カテゴリー、配信
+いま一緒に配信中
+人気のカテゴリー
+チャンネル
+フォロー中の配信者は現在配信していません
+チャンネルをフォローすると、ここに最初に表示されます
+一般
+再生
+スマホとパソコン
+人気の配信の言語
+チャンネルを開く
+映像とチャット
+レイアウト
+場面を探す
+{n}秒見逃しました。ここをタッチすると見られます。
 `,
 'zh-CN': `
 同步观看
@@ -4905,6 +5178,27 @@ Streamlign 保存和合并视频所需的免费工具。它来自 GitHub，即 f
 {name} 在 {channel} 的聊天中提到了你
 有人提到我时通知
 当你在使用其他窗口而聊天中出现你的名字时，Windows 会发出通知
+以往直播
+重试
+更多选项
+OK：观看 · 长按 OK：更多选项
+最近搜索
+清除
+频道、分类和直播
+正在一起直播
+热门分类
+频道
+你关注的人现在都没有直播
+关注频道后会优先显示在这里
+通用
+播放
+手机和电脑
+热门直播的语言
+打开频道
+画面和聊天
+布局
+查找精彩时刻
+你错过了 {n} 秒。点按此处观看。
 `,
 'zh-TW': `
 同步觀看
@@ -5255,6 +5549,27 @@ Streamlign 儲存與合併影片所需的免費工具。它來自 GitHub，即 f
 {name} 在 {channel} 的聊天中提到了你
 有人提到我時通知
 當你在使用其他視窗而聊天中出現你的名字時，Windows 會發出通知
+過往直播
+重試
+更多選項
+OK：觀看 · 長按 OK：更多選項
+最近搜尋
+清除
+頻道、分類和直播
+正在一起直播
+熱門分類
+頻道
+你追蹤的人現在都沒有直播
+追蹤頻道後會優先顯示在這裡
+一般
+播放
+手機和電腦
+熱門直播的語言
+開啟頻道
+畫面和聊天
+版面配置
+尋找精彩時刻
+你錯過了 {n} 秒。點按此處觀看。
 `,
 };
 

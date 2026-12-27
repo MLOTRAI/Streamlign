@@ -248,6 +248,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void wide(boolean on) { if (phone) runOnUiThread(() -> { wide = on; fullScreen(); ((View) web.getParent()).requestApplyInsets(); }); }
 
+        /** Turns the picture of a phone: "flat", "upright", or "" as the phone is held. */
+        @JavascriptInterface
+        public void turn(String how) {
+            if (phone) runOnUiThread(() -> setRequestedOrientation(how.equals("flat") ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : how.equals("upright") ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+        }
+
         /** Lets phones of this home control the app and gives the address; a visit goes to tvRemote(id, text), its answer comes back through remoteAnswer. */
         @JavascriptInterface
         public String remoteOpen() { return Remote.open(MainActivity.this, MainActivity.this::remoteVisit); }

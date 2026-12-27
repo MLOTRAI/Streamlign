@@ -6,13 +6,14 @@ import { AllLive, WITH_CHATS, LAYOUT_ICONS, COLORS, placeWithChats, putAt, esc, 
 import { Captions, captionPanel, captionLang } from './kick-captions.js';
 import { savePicture } from './kick-shot.js';
 import { Louder } from './kick-loudest.js';
-import { OverChat, overPanel, pref, setPref, levelFor, lowest } from './kick-extra.js';
-import { Upscaler, setUpscale, nextLevel, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
+import { OverChat, overPanel, overSettings, pref, setPref, levelFor, lowest } from './kick-extra.js';
+import { Upscaler, LEVELS, setUpscale, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
 import { start as startChat, CHOICES, opt, setOpt, hush } from './kick-chat.js';
 import { Zoom, STEPS, step, setStep, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 import { readLink, newPairs, pack, take } from './kick-find.js';
 import { qrPicture } from './kick-qr.js';
 import { move, focusFirst, focusOn } from './remote.js';
+import { icon, dialog, row, sheet, choose, Bar } from './parts.js';
 
 const PHONE = Device.phone();
 const $ = (s, from = document) => from.querySelector(s);
@@ -49,31 +50,47 @@ const ago = (iso) => { const d = (Date.now() - Date.parse(iso)) / 86400000, f = 
 
 // ------------------------------------------------------------------ pages
 
-const ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PAGES = [
-  ['search', () => t('search_title'), '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.300-4.300"/>', showSearch],
-  ['home', () => t('nav_home'), '<path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z"/>', showHome],
-  ['following', () => t('nav_following'), '<path d="M20.800 5.600a5.500 5.500 0 0 0-7.800 0L12 6.700l-1-1.100a5.500 5.500 0 1 0-7.800 7.800L12 22l8.800-8.600a5.500 5.500 0 0 0 0-7.800z"/>', showFollowing],
-  ['sync', () => T('Watch together'), '<rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/>', showSync],
-  ['browse', () => t('nav_browse'), '<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>', showBrowse],
-  ['settings', () => t('nav_settings'), '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.800 2.800M16.200 16.200 19 19M19 5l-2.800 2.800M7.800 16.200 5 19"/>', showSettings],
+  ['search', () => t('search_title'), 'search', showSearch],
+  ['home', () => t('nav_home'), 'home', showHome],
+  ['following', () => t('nav_following'), 'heart', showFollowing],
+  ['sync', () => T('Watch together'), 'together', showSync],
+  ['browse', () => t('nav_browse'), 'compass', showBrowse],
+  ['settings', () => t('nav_settings'), 'gear', showSettings],
 ];
+const ABOVE = ['search', 'settings'];          // on a phone these two are at the top, the others below
 
 let turn = 0, before = [];           // `before`: the pages behind this one
 let sync = null, live = null;
+let chosen = '', wanted = '';        // the card that was opened last, and the one to go back to
 
 function drawRail() {
   rail.innerHTML = '';
-  for (const [id, name, icon] of PAGES) {
-    const b = el(`<button data-page="${id}">${ICON(icon)}<span>${esc(name())}</span></button>`);
+  for (const [id, name, picture] of PAGES) {
+    if (PHONE && ABOVE.includes(id)) continue;
+    const b = el(`<button data-page="${id}">${icon(picture)}<span>${esc(name())}</span></button>`);
     b.onclick = () => go(id);
     rail.append(b);
   }
+  rail.append(el('<time></time>'));
+  showTime();
+}
+const showTime = () => { const c = $('time', rail), now = new Date().toLocaleTimeString(getAppLanguage(), { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }); if (c && c.textContent !== now) c.textContent = now; };
+setInterval(showTime, 5000);
+
+// phone: the name of the page, the way back, search and settings
+function drawTop(title = '') {
+  if (!PHONE) return;
+  const p = PAGES.find((x) => x[0] === here.id), main = p && !ABOVE.includes(here.id), box = $('#top');
+  box.innerHTML = `${main ? '' : `<button class="leave" aria-label="${esc(T('Back'))}">${icon('leave')}</button>`}<b dir="auto">${esc(title || (here.id === 'home' ? 'Streamlign' : p?.[1]() || ''))}</b>`;
+  if (!main) $('.leave', box).onclick = () => { if (!window.tvKey('Back')) go('home'); };
+  else for (const id of ABOVE) { const x = PAGES.find((q) => q[0] === id), b = el(`<button aria-label="${esc(x[1]())}">${icon(x[2])}</button>`); b.onclick = () => go(id); box.append(b); }
 }
 
 function go(id, arg, back = false) {
   const p = PAGES.find((x) => x[0] === id);
-  if (!back) before = p ? [] : [...before, here];
+  if (!back) before = p && !(PHONE && ABOVE.includes(id)) ? [] : [...before, { ...here, chosen }];
+  wanted = back ? back.chosen || '' : '';
   here = { id, arg };
   state.view = id;
   turn++;
@@ -82,36 +99,79 @@ function go(id, arg, back = false) {
   $('#view-live').hidden = true;
   $('#view-sync').hidden = id !== 'sync';
   page.hidden = id === 'sync';
-  document.body.classList.remove('playing', 'idle');
+  document.body.classList.remove('playing', 'idle', 'chats');
   if (id !== 'sync') sync?.left();
   rail.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.page === id));
   page.innerHTML = '';
   page.scrollTop = 0;
+  drawTop();
   (p ? p[3] : { channel: showChannel, category: showCategory }[id])(arg, turn);
 }
 let here = { id: 'home' };
 
+// Kick refuses too many questions at once: ask again after a moment
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function patient(load) {
+  for (let i = 1; ; i++) try { return await load(); } catch (e) { if (i > 3 || !(e?.status === 429 || e?.status >= 500 || /429|50[0-4]/.test(plain(e)))) throw e; await pause(1300 * i); }
+}
+function trouble(e, again) {
+  const b = el(`<div class="fail"><p class="dim">${esc(plain(e))}</p><button class="retry">${esc(T('Try again'))}</button></div>`);
+  $('button', b).onclick = again;
+  return b;
+}
+const ghosts = (n) => Array(n).fill('<span class="ghost"></span>').join('');
+
+// after a page or a part of it has come: back to the card that was opened, else to the first
+function settle(box) {
+  const c = wanted && [...box.querySelectorAll('[data-id]')].find((x) => x.dataset.id === wanted);
+  if (c) { wanted = ''; if (PHONE) c.scrollIntoView({ block: 'center' }); else focusOn(c); return; }
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const wait = page.querySelector('.ghost');                 // what stands above comes first, even when it is slower
+  if (!wait || !(wait.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING)) focusFirst(page);
+}
+
 // A row or a grid of cards, filled when its data arrives. Says so when there is none.
 // fresh: the list renews itself while it is on the screen
-function part(title, load, draw, { grid = false, empty = '', fresh = false } = {}) {
+function part(title, load, draw, { grid = false, empty = '', fresh = false, into = page } = {}) {
   const mine = turn;
-  const box = el(`<section class="part"><h2>${esc(title)}</h2><div class="${grid ? 'grid' : 'row'}"><p class="dim">${esc(T('Loading…'))}</p></div></section>`);
-  page.append(box);
+  const box = el(`<section class="part"><h2>${esc(title)}</h2><div class="${grid ? 'grid' : 'row'}"></div></section>`);
+  into.append(box);
   const inner = box.lastElementChild;
   if (fresh) box._again = async () => { const list = await load(); if (mine === turn && box.isConnected) renew(box, inner, list || [], draw, empty); };
-  load().then((list) => {
-    if (mine !== turn) return;
-    inner.innerHTML = '';
-    if (!list?.length && fresh && !empty) { box.hidden = true; return; }
-    if (!list?.length) { if (empty) inner.append(el(`<p class="dim">${esc(empty)}</p>`)); else box.remove(); return; }
-    inner.append(...list.map(draw));
-    withWhom(inner);
-    if (!document.activeElement || document.activeElement === document.body) focusFirst(page);
-  }).catch((e) => {
-    if (mine !== turn) return;
-    inner.innerHTML = '';
-    inner.append(el(`<p class="dim">${esc(plain(e))}</p>`));
-  });
+  const fill = () => {
+    inner.innerHTML = ghosts(grid ? 8 : 5);
+    patient(load).then((list) => {
+      if (mine !== turn || !box.isConnected) return;
+      inner.innerHTML = '';
+      if (!list?.length && fresh && !empty) { box.hidden = true; return; }
+      if (!list?.length) { if (empty) inner.append(el(`<p class="dim">${esc(empty)}</p>`)); else { box.remove(); settle(page); } return; }
+      inner.append(...list.map(draw));
+      withWhom(inner);
+      settle(inner);
+    }).catch((e) => {
+      if (mine !== turn || !box.isConnected) return;
+      const had = inner.contains(document.activeElement);
+      inner.replaceChildren(trouble(e, fill));
+      if (had) focusFirst(inner);
+    });
+  };
+  fill();
+  return box;
+}
+
+// pages of one page: [[id, name, draw(box)]]; the chosen one is remembered while the app runs
+const tabAt = new Map();
+function tabs(list) {
+  const key = `${here.id} ${here.arg || ''}`, bar = el('<div class="chips tabs" role="tablist"></div>'), box = el('<div></div>');
+  const show = (id) => {
+    tabAt.set(key, id);
+    bar.querySelectorAll('button').forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    box.innerHTML = '';
+    list.find((x) => x[0] === id)[2](box);
+  };
+  for (const [id, name] of list) { const b = el(`<button role="tab" data-tab="${id}">${esc(name)}</button>`); b.onclick = () => show(id); bar.append(b); }
+  page.append(bar, box);
+  show(list.some((x) => x[0] === tabAt.get(key)) ? tabAt.get(key) : list[0][0]);
   return box;
 }
 
@@ -125,6 +185,7 @@ function renew(box, inner, list, draw, empty) {
     for (const s of ['.l', '.r', '.text b', '.text small', '.text small:last-child']) { const a = $(s, was), b = $(s, c); if (a && b) a.textContent = b.textContent; }
     was._with = c._with;
     was.onclick = c.onclick;
+    was._more = c._more;
     near.unobserve(c);
     cards.push(was);
   }
@@ -141,38 +202,48 @@ const near = new IntersectionObserver((list) => { for (const x of list) if (x.is
 
 function card(picture, title, name, extra, { avatar = '', left = '', right = '', live: on = false, seen = 0, done = false } = {}) {
   const c = el(`<button class="card"><span class="pic"><img alt="">${on ? `<b class="live">${esc(T('Live now'))}</b>` : ''}${left ? `<i class="l">${esc(left)}</i>` : ''}${right ? `<i class="r">${esc(right)}</i>` : ''}${done ? `<b class="done">${esc(T('Watched'))}</b>` : ''}${seen ? `<u style="width:${Math.min(100, Math.max(3, seen * 100))}%"></u>` : ''}</span>
-    <span class="text">${avatar ? `<img src="${esc(avatar)}" alt="">` : ''}<span><b dir="auto">${esc(title)}</b><em hidden></em><small dir="auto">${esc(name)}</small><small dir="auto">${esc(extra)}</small></span></span></button>`);
+    <span class="text">${avatar ? `<img src="${esc(avatar)}" alt="">` : ''}<span><b dir="auto">${esc(title)}</b><em hidden></em><small dir="auto">${esc(name)}</small><small dir="auto">${esc(extra)}</small></span><span class="dots">${icon('more')}</span></span></button>`);
   c._picture = picture;
   near.observe(c);
   return c;
 }
 
+// Press: watch. Hold (or the dots on a phone): everything else.
+function opens(c, id, run, more) {
+  c.dataset.id = id;
+  c._more = () => { chosen = id; held(); more(); };
+  c.onclick = (e) => { chosen = id; if (e.target.closest?.('.dots')) more(); else run(); };
+  c.oncontextmenu = (e) => { e.preventDefault(); c._more(); };
+  return c;
+}
+const titles = new Map();          // of recordings that were shown, for the bar of the player
+
 function liveCard(s) {
   const c = card(s.thumbnail_url, s.title || s.channel_name, s.channel_name, s.game_name, { avatar: s.avatar_url, left: few(s.viewer_count), right: s.started_at ? span((Date.now() - Date.parse(s.started_at)) / 1000) : '', live: true });
   c._with = { login: s.channel_login, name: s.channel_name, game: s.game_name, title: s.title };
-  c.onclick = () => options(c, { login: s.channel_login, name: s.channel_name });
-  return c;
+  const it = { login: s.channel_login, name: s.channel_name };
+  return opens(c, `live ${s.channel_login}`, () => openLive([it]), () => options(c, it));
 }
 
 function videoCard(v) {
   const at = v.resume_position_secs || 0;
   const c = card(v.thumbnail_url, v.title || v.channel_name, v.channel_name, v.game_name, { avatar: v.avatar_url, left: ago(v.created_at), right: at ? span(at) + (v.length_seconds ? ` / ${span(v.length_seconds)}` : '') : span(v.length_seconds), live: v.is_live, seen: at && v.length_seconds ? at / v.length_seconds : 0, done: !v.is_live && marks.seen.has(v.id) });
   c._with = { id: v.id, login: v.channel_login };
-  c.onclick = () => options(c, { login: v.channel_login, name: v.channel_name, id: v.id, at, live: v.is_live });
-  return c;
+  titles.set(v.id, v.title || '');
+  const it = { login: v.channel_login, name: v.channel_name, id: v.id, at, live: v.is_live };
+  return opens(c, v.id, () => openRecording([{ login: it.login, videos: [it.id] }], at ? { id: it.id, file: at } : 'start'), () => options(c, it));
 }
 
 // The whole list is played, beginning with the chosen one.
 const clipCard = (list) => (x, i) => {
   const c = card(x.thumbnail_url, x.title || x.broadcaster_name, x.broadcaster_name, x.game_name, { avatar: x.broadcaster_avatar, left: ago(x.created_at), right: span(x.duration_seconds) });
-  c.onclick = () => openClips(list, i);
-  return c;
+  return opens(c, x.slug, () => openClips(list, i), () => go('channel', x.broadcaster_login));
 };
-const clipPart = (load) => {
+const clipPart = (load, into) => {
   let list = [];
   const now = { period: localStorage.getItem('clips_period') || 'LAST_WEEK', sort: localStorage.getItem('clips_sort') || 'views' };
-  const box = part(t('tab_clips'), async () => (list = await load(now)), (x, i) => clipCard(list)(x, i), { empty: t('empty_no_clips') }), chips = el('<div class="chips small"></div>');
-  const add = (k, id, name) => { const b = el(`<button data-chip="${id}" class="${now[k] === id ? 'on' : ''}">${esc(name)}</button>`); b.onclick = () => { localStorage.setItem(`clips_${k}`, id); const next = clipPart(load); box.replaceWith(next); focusOn($(`[data-chip="${id}"]`, next)); }; chips.append(b); };
+  const box = part('', async () => (list = await load(now)), (x, i) => clipCard(list)(x, i), { empty: t('empty_no_clips'), grid: true, into }), chips = el('<div class="chips small"></div>');
+  const add = (k, id, name) => { const b = el(`<button data-chip="${id}" class="${now[k] === id ? 'on' : ''}">${esc(name)}</button>`); b.onclick = () => { localStorage.setItem(`clips_${k}`, id); const next = clipPart(load, into); box.replaceWith(next); focusOn($(`[data-chip="${id}"]`, next)); }; chips.append(b); };
   for (const [id, key] of [['LAST_DAY', 'period_day'], ['LAST_WEEK', 'period_week'], ['LAST_MONTH', 'period_month'], ['ALL_TIME', 'period_all']]) add('period', id, t(key));
   chips.append(el('<i></i>'));
   for (const [id, key] of [['views', 'sort_views'], ['newest', 'sort_newest'], ['longest', 'fsort_longest']]) add('sort', id, t(key));
@@ -182,13 +253,15 @@ const clipPart = (load) => {
 
 const channelCard = (s) => {
   const c = el(`<button class="who"><img src="${esc(s.avatar_url || 'icon.png')}" alt=""><span><b>${esc(s.channel_name || s.name || s.channel_login)}</b><small>${s.is_live ? `<b class="live">${esc(T('Live now'))}</b>` : esc(s.followers ? T('{n} followers', { n: few(s.followers) }) : '')}</small></span></button>`);
-  c.onclick = () => go('channel', s.channel_login || s.login);
+  c.dataset.id = `channel ${s.channel_login || s.login}`;
+  c.onclick = () => { chosen = c.dataset.id; go('channel', s.channel_login || s.login); };
   return c;
 };
 
 const gameCard = (g) => {
   const c = el(`<button class="game"><img src="${esc(g.box_art_url)}" alt="" loading="lazy"><b dir="auto">${esc(g.name)}</b><small>${esc(t('unit_viewers', { n: few(g.viewers_count) }))}</small></button>`);
-  c.onclick = () => go('category', g.name);
+  c.dataset.id = `game ${g.name}`;
+  c.onclick = () => { chosen = c.dataset.id; go('category', g.name); };
   return c;
 };
 
@@ -209,13 +282,56 @@ async function withWhom(box) {
   });
 }
 
+// two that are on air together
+function pairCard(p, all) {
+  const two = p.streams.map((x) => all.find((s) => s.channel_login === x.login)).filter(Boolean), names = p.streams.map((x) => x.name).join(' + ');
+  const c = el(`<button class="card"><span class="pic two"><img alt=""><img alt=""><b class="live">${esc(T('Live now'))}</b></span><span class="text"><span><b dir="auto">${esc(names)}</b><small dir="auto">${esc(p.game || '')}</small></span></span></button>`);
+  c.querySelectorAll('.pic img').forEach((img, i) => { if (two[i]) showPicture(img, two[i].thumbnail_url); });
+  return opens(c, `pair ${names}`, () => openLive(p.streams), () => openLive(p.streams));
+}
+
+// the first stream, large
+function hero(first) {
+  const mine = turn, box = el('<section class="hero ghost"></section>');
+  page.append(box);
+  first.then((s) => {
+    if (mine !== turn || !box.isConnected) return;
+    if (!s) { box.remove(); settle(page); return; }
+    const it = { login: s.channel_login, name: s.channel_name }, id = `hero ${s.channel_login}`;
+    box.className = 'hero';
+    box.innerHTML = `<img alt=""><div><span class="name"><img src="${esc(s.avatar_url || 'icon.png')}" alt=""><bdi>${esc(s.channel_name)}</bdi><b class="live">${esc(T('Live now'))}</b></span><h1 dir="auto">${esc(s.title || s.channel_name)}</h1><p><bdi>${esc(s.game_name)}</bdi> · ${esc(t('unit_viewers', { n: few(s.viewer_count) }))}</p><div class="tools"><button class="main">${icon('play')}${esc(t('ch_watch_lbl'))}</button><button>${esc(T('More choices'))}</button></div></div>`;
+    showPicture($(':scope > img', box), s.thumbnail_url);
+    const [watch, more] = box.querySelectorAll('.tools button');
+    opens(watch, id, () => openLive([it]), () => options(box, it));
+    opens(more, `${id} more`, () => options(box, it), () => options(box, it));
+    if (PHONE) $(':scope > img', box).onclick = () => watch.click();
+    settle(box);
+  }, () => { box.remove(); settle(page); });
+}
+
 const kept = (list) => list.map((v) => ({ ...v, thumbnail_url: v.thumbnail_url || `http://127.0.0.1/video-picture/${v.id}`, length_seconds: v.duration_secs, resume_position_secs: v.position_secs }));
 function showHome() {
-  const lang = localStorage.getItem('streams_lang') || '', languages = lang ? [lang] : [];
-  if (follows().length) part(t('nav_following'), () => invoke('fetch_followed_live'), liveCard, { fresh: true });
+  const lang = localStorage.getItem('streams_lang') || '', languages = lang ? [lang] : [], some = follows().length > 0;
+  const top = async () => (await invoke('fetch_top_streams_page', { limit: 24, languages })).streams;
+  // what the large picture has asked is not asked again
+  const once = (load) => { let first = patient(load); return () => { const p = first || load(); first = null; return p; }; };
+  const mine = some ? once(() => invoke('fetch_followed_live')) : null, popular = once(top), a = mine?.(), b = popular();
+  let used = [Boolean(a), true];
+  const take = (i, p, load) => () => { if (used[i]) { used[i] = false; return p; } return load(); };
+  hero(Promise.resolve(a).catch(() => null).then(async (l) => l?.[0] || (await b)[0]));
+  if (!some) {
+    const e = el(`<section class="empty"><p>${esc(T('Follow channels and they appear here first'))}</p><button class="btn">${esc(T('Add a channel by name'))}</button></section>`);
+    $('button', e).onclick = () => { tabAt.set('following ', 'channels'); go('following'); };
+    page.append(e);
+  } else {
+    part(t('nav_following'), take(0, a, () => invoke('fetch_followed_live')), liveCard, { fresh: true });
+    let all = [];
+    part(T('Live together now'), async () => { all = await a; return all.length > 1 ? invoke('together_now', {}).catch(() => []) : []; }, (p) => pairCard(p, all));
+  }
   part(T('Continue watching'), async () => kept(await invoke('fetch_viewed_videos', { limit: 12 })), videoCard);
   if (marks.later.size) part(T('Watch later'), async () => kept(await invoke('later_list')), videoCard);
-  part(t('dash_row_popular'), async () => (await invoke('fetch_top_streams_page', { limit: 24, languages })).streams, liveCard, { grid: true, fresh: true });
+  part(T('Popular categories'), async () => (await invoke('fetch_top_games_page', { limit: 30 })).games.slice(0, 16), gameCard);
+  part(t('dash_row_popular'), take(1, b, top), liveCard, { grid: true, fresh: true });
 }
 
 function addByName(done) {
@@ -233,71 +349,111 @@ function addByName(done) {
 }
 
 function showFollowing() {
-  page.append(el(`<h1>${esc(t('nav_following'))}</h1>`), addByName(async (login) => { state.localFollows = await invoke('toggle_local_follow', { login, want_follow: true }); go('following'); }));
-  if (!follows().length) { page.append(el(`<p class="dim">${esc(T('Add a channel by name'))}</p>`)); focusFirst(page); return; }
-  part(T('Live now'), () => invoke('fetch_followed_live'), liveCard, { fresh: true });
-  part(t('ch_view_vods'), () => invoke('fetch_followed_recent_vods', { limit: 24 }), videoCard);
-  clipPart((x) => invoke('fetch_followed_top_clips', { ...x, limit: 24 }));
-  part(t('nav_following'), async () => follows(), (f) => channelCard({ ...f, channel_name: f.name }), { grid: true });
+  page.append(el(`<h1>${esc(t('nav_following'))}</h1>`));
+  const some = follows().length, channels = ['channels', T('Channels'), (box) => {
+    box.append(addByName(async (login) => { state.localFollows = await invoke('toggle_local_follow', { login, want_follow: true }); tabAt.set('following ', 'channels'); go('following'); }));
+    if (some) part('', async () => follows(), (f) => channelCard({ ...f, channel_name: f.name }), { grid: true, into: box });
+    else box.append(el(`<p class="dim">${esc(T('Follow channels and they appear here first'))}</p>`));
+  }];
+  const box = tabs(some ? [
+    ['live', T('Live now'), (b) => part('', () => invoke('fetch_followed_live'), liveCard, { fresh: true, grid: true, into: b, empty: T('Nobody you follow is live now') })],
+    ['videos', T('Past streams'), (b) => part('', () => invoke('fetch_followed_recent_vods', { limit: 24 }), videoCard, { grid: true, into: b, empty: T('Nothing found yet') })],
+    ['clips', t('tab_clips'), (b) => clipPart((x) => invoke('fetch_followed_top_clips', { ...x, limit: 24 }), b)],
+    channels,
+  ] : [channels]);
+  if (!some) focusFirst(box);
 }
 
 let words = '';
+const searches = () => { try { return JSON.parse(localStorage.getItem('searches')) || []; } catch (_) { return []; } };
 function showSearch(_a, mine) {
-  const f = el(`<form class="add big"><input placeholder="${esc(t('search_title'))}" value="${esc(words)}" spellcheck="false" autocomplete="off"><button>${esc(t('search_title'))}</button></form>`);
-  const out = el('<div></div>');
+  const f = el(`<form class="add big"><input placeholder="${esc(T('Channels, categories and streams'))}" aria-label="${esc(t('search_title'))}" value="${esc(words)}" spellcheck="false" autocomplete="off" enterkeyhint="search"><button aria-label="${esc(t('search_title'))}">${icon('search').replace('<svg', '<svg width="22" height="22"')}</button></form>`);
+  const out = el('<div></div>'), input = $('input', f);
   let timer, n = 0;
+  // before anything is typed: what was looked for, who is followed, what is popular
+  const offer = () => {
+    out.innerHTML = '';
+    const old = searches();
+    if (old.length) {
+      const s = el(`<section class="part"><h2>${esc(T('Recent searches'))}</h2><div class="chips"></div></section>`), chips = s.lastElementChild;
+      for (const w of old) { const b = el(`<button dir="auto">${esc(w)}</button>`); b.onclick = () => { input.value = w; run().then(() => focusFirst(out)); }; chips.append(b); }
+      const b = el(`<button class="dim">${esc(T('Clear'))}</button>`);
+      b.onclick = () => { localStorage.removeItem('searches'); offer(); focusOn(input); };
+      chips.append(b);
+      out.append(s);
+    }
+    if (follows().length) part(t('nav_following'), async () => follows(), (x) => channelCard({ ...x, channel_name: x.name }), { into: out });
+    part(T('Popular categories'), async () => (await invoke('fetch_top_games_page', { limit: 30 })).games.slice(0, 16), gameCard, { into: out });
+  };
   const run = async () => {
-    const q = $('input', f).value.trim(), k = ++n;
+    const q = input.value.trim(), k = ++n;
     words = q;
-    if (!q) { out.innerHTML = ''; return; }
+    if (!q) { offer(); return; }
     if ((q.match(/[\p{L}\p{N}]/gu) || []).length < 3) { out.innerHTML = `<p class="dim">${esc(T('Type at least 3 letters'))}</p>`; return; }
-    const r = await invoke('search_all', { query: q }).catch((e) => { showToast(plain(e)); return null; });
+    out.innerHTML = `<div class="grid">${ghosts(8)}</div>`;
+    let r;
+    try { r = await patient(() => invoke('search_all', { query: q })); } catch (e) { if (k === n && mine === turn) out.replaceChildren(trouble(e, run)); return; }
     if (!r || k !== n || mine !== turn) return;
     out.innerHTML = '';
-    const row = (title, list, draw, cls = 'row') => { if (!list.length) return; const s = el(`<section class="part"><h2>${esc(title)}</h2><div class="${cls}"></div></section>`); s.lastElementChild.append(...list.map(draw)); out.append(s); withWhom(s); };
-    row(T('Live now'), r.live_streams, liveCard);
-    row(t('search_ac_ch'), r.channels, channelCard);
-    row(t('nav_browse'), r.categories, gameCard);
-    row(t('ch_view_vods'), r.videos, videoCard);
-    if (!out.childElementCount) out.append(el(`<p class="dim">${esc(T('Not found on Kick'))}</p>`));
+    const list = (title, items, draw, cls = 'row') => { if (!items.length) return; const s = el(`<section class="part"><h2>${esc(title)}</h2><div class="${cls}"></div></section>`); s.lastElementChild.append(...items.map(draw)); out.append(s); withWhom(s); };
+    list(t('search_ac_ch'), r.channels, channelCard);
+    list(T('Live now'), r.live_streams, liveCard);
+    list(t('nav_browse'), r.categories, gameCard);
+    list(T('Past streams'), r.videos, videoCard);
+    if (!out.childElementCount) { out.append(el(`<p class="dim">${esc(T('Not found on Kick'))}</p>`)); return; }
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (k === n) localStorage.setItem('searches', JSON.stringify([q, ...searches().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8))); }, 1500);
+    settle(out);
   };
-  $('input', f).oninput = () => { clearTimeout(timer); timer = setTimeout(run, 450); };
-  f.onsubmit = (e) => { e.preventDefault(); clearTimeout(timer); run().then(() => focusFirst(out)); };
+  input.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 450); };
+  f.onsubmit = (e) => { e.preventDefault(); clearTimeout(timer); input.blur(); run().then(() => focusFirst(out)); };
   page.append(f, out);
-  if (!PHONE || !words) focusOn($('input', f));
-  if (words) run().then(() => { if (!PHONE) focusFirst(out); });
+  if (!PHONE || !words) focusOn(input);
+  run().then(() => { if (words && !PHONE) focusFirst(out); });
 }
 
 function showBrowse() {
   page.append(el(`<h1>${esc(t('nav_browse'))}</h1>`));
-  part('', async () => { const [a, b] = await Promise.all([1, 2].map((after) => invoke('fetch_top_games_page', { limit: 30, after }))); return [...a.games, ...b.games]; }, gameCard, { grid: true }).classList.add('games');
+  part('', async () => { const [a, b] = await Promise.all([1, 2].map((after) => invoke('fetch_top_games_page', { limit: 30, after }))); return [...a.games, ...b.games]; }, gameCard, { grid: true, empty: T('Nothing found yet') }).classList.add('games');
 }
 
 function showCategory(name) {
+  drawTop(name);
   page.append(el(`<h1 dir="auto">${esc(name)}</h1>`));
   part(T('Live now'), async () => (await invoke('fetch_top_streams_page', { game: name, limit: 30 })).streams, liveCard, { grid: true, fresh: true, empty: T('This stream has ended') });
 }
 
 async function showChannel(login, mine) {
-  page.append(el(`<p class="dim">${esc(T('Loading…'))}</p>`));
-  const a = await invoke('fetch_channel_about', { login }).catch((e) => { if (mine === turn) { page.innerHTML = ''; page.append(el(`<p>${esc(plain(e))}</p>`)); focusOn(rail.querySelector('button')); } return null; });
-  if (!a || mine !== turn) return;
+  drawTop(' ');
+  page.append(el(`<div class="grid">${ghosts(8)}</div>`));
+  let a;
+  try { a = await patient(() => invoke('fetch_channel_about', { login })); } catch (e) { if (mine === turn) { page.replaceChildren(trouble(e, () => go('channel', login, { chosen: wanted }))); focusFirst(page); } return; }
+  if (mine !== turn) return;
   page.innerHTML = '';
   const top = el(`<header class="channel"><img src="${esc(a.avatar_url || 'icon.png')}" alt=""><div><h1>${esc(a.display_name)}</h1><p class="dim">${esc(T('{n} followers', { n: few(a.followers_count) }))}</p></div><div class="tools"></div></header>`);
   page.append(top);
-  const now = await invoke('fetch_channel_live_status', { login }).catch(() => null);
-  if (mine !== turn) return;
-  if (now) { const b = el(`<button class="main">${esc(t('ch_watch_live'))}</button>`); b.onclick = () => openLive([{ login, name: a.display_name }]); $('.tools', top).append(b); }
   $('.tools', top).append(followButton(login));
-  focusFirst(top);
-  clipPart(async (x) => (await invoke('fetch_channel_clips_page', { login, filter: x.period, sort: x.sort })).clips);
-  part(t('ch_view_vods'), () => invoke('fetch_channel_videos', { login }), videoCard, { grid: true, empty: T('This recording is not available. It may be deleted or for subscribers only.') });
+  tabs([
+    ['videos', T('Past streams'), (b) => part('', () => invoke('fetch_channel_videos', { login }), videoCard, { grid: true, into: b, empty: T('This recording is not available. It may be deleted or for subscribers only.') })],
+    ['clips', t('tab_clips'), (b) => clipPart(async (x) => (await invoke('fetch_channel_clips_page', { login, filter: x.period, sort: x.sort })).clips, b)],
+    ...(a.description ? [['about', t('tab_about'), (b) => b.append(el(`<p dir="auto" style="max-width:760px">${esc(a.description)}</p>`))]] : []),
+  ]);
+  if (!wanted) focusFirst(top);
+  const now = await patient(() => invoke('fetch_channel_live_status', { login })).catch(() => null);
+  if (mine !== turn || !now) return;
+  const b = el(`<button class="main">${icon('play')}${esc(t('ch_watch_live'))}</button>`), had = top.contains(document.activeElement);
+  opens(b, `live ${login}`, () => openLive([{ login, name: a.display_name }]), () => options(top, { login, name: a.display_name }));
+  $('.tools', top).prepend(b);
+  if (had) focusOn(b);
 }
 
+const isFollowed = (login) => follows().some((f) => f.login === login);
+const follow = async (login, on) => { state.localFollows = await invoke('toggle_local_follow', { login, want_follow: on }).catch((e) => { showToast(plain(e)); return follows(); }); };
+const followRow = (login) => ({ id: 'follow', icon: 'heart', name: isFollowed(login) ? t('ctx_unfollow') : t('follow'), keep: true, run: () => follow(login, !isFollowed(login)) });
+
 function followButton(login) {
-  const on = () => follows().some((f) => f.login === login), b = el('<button></button>');
-  const draw = () => { b.textContent = on() ? t('ctx_unfollow') : t('follow'); };
-  b.onclick = async () => { state.localFollows = await invoke('toggle_local_follow', { login, want_follow: !on() }).catch((e) => { showToast(plain(e)); return follows(); }); draw(); };
+  const b = el('<button></button>'), draw = () => { b.textContent = isFollowed(login) ? t('ctx_unfollow') : t('follow'); };
+  b.onclick = async () => { await follow(login, !isFollowed(login)); draw(); };
   draw();
   return b;
 }
@@ -305,40 +461,57 @@ function followButton(login) {
 const STREAM_LANGS = ['ar', 'en', 'es', 'pt', 'fr', 'de', 'it', 'pl', 'ru', 'tr', 'ja', 'ko', 'zh', 'id'];
 function showSettings() {
   page.append(el(`<h1>${esc(t('nav_settings'))}</h1>`));
-  const choices = (title, list, now, pick) => {
-    const s = el(`<section class="part"><h2>${esc(title)}</h2><div class="chips"></div></section>`);
-    for (const [id, name] of list) { const b = el(`<button class="${id === now ? 'on' : ''}">${esc(name)}</button>`); b.onclick = () => pick(id); s.lastElementChild.append(b); }
-    page.append(s);
-  };
-  choices(T('Language'), [['auto', t('lang_auto')], ...Object.entries(LANGS)], localStorage.getItem('lang') || 'auto', async (id) => { localStorage.setItem('lang', id); await language(); go('settings'); });
-  const own = (c) => new Intl.DisplayNames([c], { type: 'language' }).of(c);
-  choices(`${t('dash_row_popular')}: ${t('lang_label')}`, [['', t('lang_all')], ...STREAM_LANGS.map((c) => [c, own(c)])], localStorage.getItem('streams_lang') || '', (id) => { localStorage.setItem('streams_lang', id); go('settings'); });
-  choices(T('Skip buttons'), STEPS.map((n) => [n, T('{n} s', { n })]), step(), (n) => { setStep(n); go('settings'); });
-  choices(T('After a stutter'), STUTTER.map(([k, name]) => [k, T(name)]), stutter(), (k) => { setStutter(k); go('settings'); });
-  choices(T('Catch up with live gently'), [[true, T('On')], [false, T('Off')]], catching(), (on) => { setCatching(on); go('settings'); });
-  for (const [k, name] of CHOICES) choices(T(name), [[true, T('On')], [false, T('Off')]], opt(k), (on) => { setOpt(k, on); go('settings'); });
-  choices(T('Live alerts'), [['off', T('Off')], ['open', T('While the app is open')], ['always', T('Also when the app is closed')]], alerts(), (k) => {
-    const set = (yes) => { localStorage.setItem('alerts', yes ? k : 'open'); tellDevice(); go('settings'); if (!yes) showToast(T(PHONE ? 'Notices are not allowed for this app. Allow them in the settings of the phone.' : 'Notices are not allowed for this app. Allow them in the settings of the TV.')); };
+  const box = el('<div class="settings"></div>'), own = (c) => new Intl.DisplayNames([c], { type: 'language' }).of(c), nameOf = (list, k) => list.find((x) => x[0] === k)?.[1] || '';
+  page.append(box);
+  const allow = (k) => {
+    const set = (yes) => { localStorage.setItem('alerts', yes ? k : 'open'); tellDevice(); draw(); if (!yes) showToast(T(PHONE ? 'Notices are not allowed for this app. Allow them in the settings of the phone.' : 'Notices are not allowed for this app. Allow them in the settings of the TV.')); };
     if (k !== 'always') { set(true); return; }
     window.tvAllowed = (yes) => { window.tvAllowed = null; set(yes); };
     Device.allowNotices();
-  });
-  const m = el(`<section class="part"><h2>${esc(T('Move follows and settings to or from the computer'))}</h2><div class="chips"><button>${esc(T('Show the code'))}</button></div></section>`);
-  $('button', m).onclick = moveDialog;
-  page.append(m);
-  if (!PHONE) {
-    const r = el(`<section class="part"><h2>${esc(T('Phone as a remote control'))}</h2><div class="chips"><button class="${Device.remoteOn() ? 'on' : ''}">${esc(T('Show the code'))}</button></div></section>`);
-    $('button', r).onclick = remoteDialog;
-    page.append(r);
-  }
-  const auto = localStorage.getItem('updates') !== 'off', check = el(`<section class="part"><h2>Streamlign ${esc(Device.version())}</h2><div class="chips"><button class="${auto ? 'on' : ''}">${esc(t('set_sys_auto_update'))}</button><button>${esc(t('about_check_update'))}</button></div></section>`), [sw, now] = check.querySelectorAll('button');
-  sw.onclick = () => { localStorage.setItem('updates', auto ? 'off' : 'on'); go('settings'); };
-  now.onclick = () => lookForUpdate(true);
-  page.append(check);
+  };
+  const one = (icon, name, list, now, pick) => ({ icon, name, value: nameOf(list, now), run: () => choose(name, list, now, async (v) => { await pick(v); if (here.id === 'settings') draw(); }) });
+  const flip = (icon, name, on, set) => ({ icon, name, sw: on, run: () => { set(!on); draw(); } });
+  const groups = () => {
+    const auto = localStorage.getItem('updates') !== 'off', clips = localStorage.getItem('clips_stop') !== '1', chat = { still: 'hand', merge: 'together', aloud: 'volume' };
+    return [
+      [T('General'), [
+        one('globe', T('Language'), [['auto', t('lang_auto')], ...Object.entries(LANGS)], localStorage.getItem('lang') || 'auto', async (id) => { localStorage.setItem('lang', id); await language(); go('settings'); }),
+        one('live', T('Language of popular streams'), [['', t('lang_all')], ...STREAM_LANGS.map((c) => [c, own(c)])], localStorage.getItem('streams_lang') || '', (id) => localStorage.setItem('streams_lang', id)),
+        one('bell', T('Live alerts'), [['off', T('Off')], ['open', T('While the app is open')], ['always', T('Also when the app is closed')]], alerts(), allow),
+      ]],
+      [T('Playback'), [
+        one('on', T('Skip buttons'), STEPS.map((n) => [n, T('{n} s', { n })]), step(), setStep),
+        one('wave', T('After a stutter'), STUTTER.map(([k, name]) => [k, T(name)]), stutter(), setStutter),
+        one('wand', T('Clearer picture'), LEVELS.map(([k, name]) => [k, T(name)]), upscaleLevel(), setUpscale),
+        flip('gauge', T('Catch up with live gently'), catching(), setCatching),
+        flip('next', `${t('tab_clips')}: ${T('Play one after another')}`, clips, (on) => localStorage.setItem('clips_stop', on ? '0' : '1')),
+      ]],
+      [T('Chat'), CHOICES.map(([k, name]) => flip(chat[k] || 'chat', T(name), opt(k), (on) => setOpt(k, on)))],
+      [T('Phone and computer'), [
+        !PHONE && { icon: 'phone', name: T('Phone as a remote control'), value: Device.remoteOn() ? T('On') : '', run: remoteDialog },
+        { icon: 'swap', name: T('Move follows and settings to or from the computer'), run: moveDialog },
+      ]],
+      [`Streamlign ${Device.version()}`, [
+        flip('refresh', t('set_sys_auto_update'), auto, (on) => localStorage.setItem('updates', on ? 'on' : 'off')),
+        { icon: 'search', name: t('about_check_update'), run: () => lookForUpdate(true) },
+      ]],
+    ];
+  };
+  const draw = () => {
+    const had = box.contains(document.activeElement) && document.activeElement.dataset.key;
+    box.innerHTML = '';
+    for (const [title, items] of groups()) {
+      const s = el(`<section class="part"><h2>${esc(title)}</h2><div class="group"></div></section>`);
+      for (const i of items.filter(Boolean)) { const b = row(i); b.onclick = i.run; s.lastElementChild.append(b); }
+      box.append(s);
+    }
+    const b = had && [...box.querySelectorAll('.item')].find((x) => x.dataset.key === had);
+    if (b) focusOn(b);
+  };
+  draw();
   page.append(el('<p class="dim about">Streamlign · AGPL-3.0 · github.com/MLOTRAI/Streamlign<br>Not made or endorsed by Kick. Based on XtraPlus Desktop by razeNFR.</p>'));
   focusFirst(page);
 }
-
 // ------------------------------------------------------------------ to and from the computer
 
 function moveDialog() {
@@ -404,7 +577,7 @@ async function remoteDo({ do: what, arg }) {
     const n = Math.max(-600, Math.min(600, Number(arg)));
     if (player) player.seek(player.T + n * 1000); else if (clip) clip.currentTime += n; else if (live && n < 0) live.again(-n); else if (live?.replay) { live.edge(); live.draw(); }
   } else if (what === 'seek' && Number.isFinite(Number(arg))) { if (player) player.seek(player.start + Number(arg) * 1000); else if (clip) clip.currentTime = Number(arg); }
-  else if (what === 'page' && ['home', 'following'].includes(arg)) { document.querySelectorAll('.over').forEach((d) => d._close()); if (playing()) { if (live) closeLive(); else await closeSync(); } go(arg); }
+  else if (what === 'page' && ['home', 'following'].includes(arg)) { document.querySelectorAll('.over').forEach((d) => d._close()); if (playing()) { if (live) closeLive(); else await closeSync(); } document.activeElement?.blur(); go(arg); }
   else if (what === 'text' && typeof arg === 'string') {
     const text = arg.slice(0, 3000), field = document.activeElement?.matches('input:not([type=range]):not([type=checkbox])') ? document.activeElement : null;
     if (readLink(text)) openLink(text);
@@ -491,38 +664,28 @@ async function lookForUpdate(asked) {
 
 // ------------------------------------------------------------------ choosing what to do with a card
 
-function dialog(title) {
-  const from = document.activeElement;
-  const d = el(`<div class="over"><div class="box" role="dialog" aria-label="${esc(title)}"><h2 dir="auto">${esc(title)}</h2></div></div>`);
-  d._close = () => { d.remove(); if (from?.isConnected) focusOn(from); };
-  document.body.append(d);
-  return d;
-}
-
 function options(c, s) {
-  const d = dialog($('.text b', c)?.textContent || s.name), box = $('.box', d);
-  const add = (name, run, cls = '') => { const b = el(`<button class="${cls}" dir="auto">${esc(name)}</button>`); b.onclick = () => { d._close(); run(); }; box.append(b); };
-  const one = [{ login: s.login, videos: [s.id] }];
-  if (s.at) add(T('Continue from {time}', { time: span(s.at) }), () => openRecording(one, { id: s.id, file: s.at }), 'main');
-  if (s.id) add(s.at ? T('From the beginning') : t('ch_watch_lbl'), () => openRecording(one, 'start'), s.at ? '' : 'main');
-  else { add(t('ch_watch_lbl'), () => openLive([s]), 'main'); add(T('From the beginning'), () => fromBeginning(s)); }
-  add(T('Watch with those who were live at the same time'), () => chooseShared(s));
-  if (s.id && !s.live) {
-    const later = marks.later.has(s.id), seen = marks.seen.has(s.id), again = () => { const y = page.scrollTop; go(here.id, here.arg, true); setTimeout(() => { page.scrollTop = y; }, 600); };
-    add(T(later ? 'Remove from Watch later' : 'Watch later'), async () => { await setLater(invoke, s.id, !later); showToast(T(later ? 'Removed from Watch later' : 'Added to Watch later')); if (here.id === 'home') again(); });
-    add(t(seen ? 'fvod_mark_unwatched' : 'fvod_mark_watched'), async () => { await setSeen(invoke, s.id, !seen); if (!seen) marks.later.delete(s.id); again(); });
-  }
-  if (here.id !== 'channel' || here.arg !== s.login) add(s.name, () => go('channel', s.login));
-  box.append(followButton(s.login));
-  focusFirst(d);
+  const one = [{ login: s.login, videos: [s.id] }], people = c._people || [];
+  const later = marks.later.has(s.id), seen = marks.seen.has(s.id), again = () => go(here.id, here.arg, { chosen });
+  sheet($('.text b, h1', c)?.textContent || s.name, () => [{ items: [
+    s.at && { icon: 'play', main: true, name: T('Continue from {time}', { time: span(s.at) }), run: () => openRecording(one, { id: s.id, file: s.at }) },
+    s.id ? { icon: s.at ? 'prev' : 'play', main: !s.at, name: s.at ? T('From the beginning') : t('ch_watch_lbl'), run: () => openRecording(one, 'start') } : { icon: 'play', main: true, name: t('ch_watch_lbl'), run: () => openLive([s]) },
+    !s.id && { icon: 'prev', name: T('From the beginning'), run: () => fromBeginning(s) },
+    { icon: 'together', name: T('Watch with those who were live at the same time'), run: () => chooseShared(s, people) },
+  ] }, s.id && !s.live && { items: [
+    { icon: 'bookmark', name: T(later ? 'Remove from Watch later' : 'Watch later'), run: async () => { await setLater(invoke, s.id, !later); showToast(T(later ? 'Removed from Watch later' : 'Added to Watch later')); if (here.id === 'home') again(); } },
+    { icon: 'eye', name: t(seen ? 'fvod_mark_unwatched' : 'fvod_mark_watched'), run: async () => { await setSeen(invoke, s.id, !seen); if (!seen) marks.later.delete(s.id); again(); } },
+  ] }, { title: s.name, items: [
+    (here.id !== 'channel' || here.arg !== s.login) && { icon: 'person', name: T('Open the channel'), run: () => go('channel', s.login) },
+    followRow(s.login),
+  ] }]);
 }
 
-async function chooseShared(s) {
+async function chooseShared(s, people = []) {
   const d = dialog(T('Watch with those who were live at the same time')), box = el('<div class="shared"></div>');
   $('.box', d).classList.add('wide');
   $('.box', d).append(box);
   const { SharedPanel } = await import('./kick-shared.js');
-  const people = document.activeElement?._people || [];
   new SharedPanel(box, { ...rafiq.sharedDeps, follows: () => [...new Set([...follows().map((f) => f.login), ...people.map((p) => p.login)])], watch: (streams) => { d._close(); openRecording(streams, s.id ? null : 'now'); } }, { login: s.login, id: s.id || '' }).load();
   focusFirst(d);
 }
@@ -533,7 +696,7 @@ async function showSync() {
   sync ??= await import('./kick-sync.js');
   if (here.id !== 'sync') return;
   sync.opened();
-  if (!window.__rafiqSync.player && !here.arg) { await window.__rafiqSync.showHome(); focusFirst($('#view-sync')); }
+  if (!window.__rafiqSync.player && !here.arg) { await window.__rafiqSync.showHome(); focusOn($('#view-sync .btn.primary')); if (document.activeElement === document.body) focusFirst($('#view-sync')); }
 }
 
 // A stream on air is also being recorded: that recording is played, with its chat.
@@ -555,7 +718,7 @@ async function enterRoom(code) {
 }
 
 async function openRecording(streams, at = null) {
-  before = here.id === 'live' ? before : [...before, here];
+  before = here.id === 'live' ? before : [...before, { ...here, chosen }];
   const keep = before;
   sync ??= await import('./kick-sync.js');
   go('sync', 'player');
@@ -564,33 +727,181 @@ async function openRecording(streams, at = null) {
   await sync.openPlayer(streams, at);
   if (!window.__rafiqSync.player) { document.body.classList.remove('playing'); return; }
   wake();
-  focusOn($('#view-sync .sy-play'));
+  recorder?.bar.focus();
 }
-// "watch together" opened from the desktop page itself
+// The player of the computer has its buttons in rows; here the same player gets the bar of this app.
+let recorder = null;
+class Recorder {
+  constructor(p) {
+    this.p = p;
+    this.root = $('#view-sync .sy-player');
+    this.bar = new Bar(p.wall);
+    this.bar.line(p.line);
+    this.under = el('<div class="lv-under"></div>');
+    p.wall.after(this.under);
+    this.root.classList.toggle('single', p.decks.length < 2);
+    if (PHONE && !p.chatOpen && !p.onWall && localStorage.getItem('phone_chat') !== 'off') p.toggleChat();
+    this.draw();
+    this.timer = setInterval(() => this.tick(), 400);
+  }
+
+  get many() { return this.p.decks.length > 1; }
+  get heard() { return this.p.decks[this.p.ear < 0 ? this.p.big : this.p.ear] || this.p.decks[0]; }
+
+  tick() {
+    if (this.p.closed || !this.root.isConnected) { clearInterval(this.timer); if (recorder === this) recorder = null; return; }
+    const p = this.p;
+    this.bar.time(span((p.T - p.start) / 1000), span((p.end - p.start) / 1000));
+    if (!document.body.classList.contains('idle')) this.draw();
+  }
+
+  draw() {
+    const p = this.p, d = this.heard, id = d.at(p.T).seg?.id, state = $('.sy-state', this.root)?.textContent, day = new Date(p.T).toLocaleDateString(getAppLanguage(), { weekday: 'long', day: 'numeric', month: 'long' });
+    const names = p.decks.map((x) => x.info.name).join(' + '), about = { picture: d.info.avatar, title: titles.get(id) || names, sub: [names, state || day].filter(Boolean) };
+    this.bar.info(about);
+    under(this.under, about, d.info.login);
+    document.body.classList.toggle('chats', p.onWall);
+    const n = step(), act = (k) => () => { p.acts[k](); this.draw(); }, live = p.decks.some((x) => x.segs.some((q) => q.live));
+    this.bar.keys({
+      lead: PHONE ? [{ id: 'leave', icon: 'leave', name: T('Back'), run: closeSync }] : [],
+      who: this.many ? [...p.decks.map((x, i) => ({ name: x.info.name, color: COLORS[i], on: p.ear === i || p.ear === -1, run: () => { p.listen(i); this.draw(); } }))] : [],
+      mid: [
+        !PHONE && { id: 'far', icon: 'far', name: T('1 minute back'), short: '−1:00', run: act('back60') },
+        { id: 'back', icon: 'back', n, name: T('Back {n} s', { n }), run: act('back10') },
+        { id: 'play', big: true, icon: p.playing ? 'pause' : 'play', name: T(p.playing ? 'Pause' : 'Play'), run: act('play') },
+        { id: 'on', icon: 'on', n, name: T('Forward {n} s', { n }), run: act('on10') },
+        !PHONE && { id: 'farOn', icon: 'farOn', name: T('1 minute forward'), short: '+1:00', run: act('on60') },
+        live && { id: 'live', icon: 'live', name: T('Back to live'), run: act('live') },
+      ],
+      low: [
+        { id: 'chat', icon: 'chat', name: T('Chat'), on: p.chatOpen || p.onWall, run: () => { p.toggleChat(); localStorage.setItem('phone_chat', p.chatOpen ? 'on' : 'off'); this.draw(); } },
+        { id: 'peaks', icon: 'peaks', name: T('Find a moment'), run: () => this.moments() },
+        !PHONE && { id: 'quality', icon: 'quality', name: T('Quality'), run: () => this.quality() },
+        this.many && { id: 'layout', icon: 'layout', name: T('Layout'), run: () => this.layout() },
+        !PHONE && { id: 'more', icon: 'more', name: T('More'), run: () => this.more() },
+        PHONE && fullKey(),
+      ],
+      end: PHONE ? [{ id: 'more', icon: 'more', name: T('More'), run: () => this.more() }] : [],
+    });
+  }
+
+  quality() {
+    const p = this.p, all = [...new Set(p.decks.flatMap((d) => d.segs[0].heights))].sort((a, b) => b - a), q = $('.sy-q', this.root);
+    choose(T('Quality'), [[0, T('Automatic quality')], ...all.map((h) => [h, `${h}p`])], p.height, (h) => { q.value = String(h); q.onchange({ target: q }); });
+  }
+  layouts() { return [['grid', T('Grid')], ['big', T('One large')], ['one', T('One only')], ...WITH_CHATS.map(([id, name]) => [id, T(name)])]; }
+  layout() { choose(T('Layout'), this.layouts(), this.p.layout, (id) => { this.p.setLayout(id); this.draw(); }); }
+  open(k) { return () => { this.p.acts[k](); const d = $('.sy-dialog'); if (d) focusFirst($('.sy-dhead', d).nextElementSibling || d); }; }
+
+  moments() {
+    sheet(T('Find a moment'), () => [{ items: [
+      { icon: 'peaks', name: T('Chat peaks'), run: this.open('peaks') },
+      this.many && { icon: 'together', name: T('Strongest shared moment'), run: this.open('best') },
+      { icon: 'search', name: T('Search the whole chat'), run: this.open('words') },
+      { icon: 'picture', name: T('Find by pictures'), run: this.open('pictures') },
+      { icon: 'clock', name: T('Go to time'), run: this.open('go') },
+    ] }, { title: T('Marks'), items: [
+      { icon: 'plus', name: T('Add mark'), run: this.open('mark') },
+      { icon: 'flag', name: T('Marks'), value: this.p.marks.length || '', run: this.open('marks') },
+    ] }]);
+  }
+
+  more() {
+    const p = this.p, rates = [0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => [r, `${r}×`]), places = [['left', T('Chat on the left')], ['right', T('Chat on the right')], ['bottom', T('Chat below')]], where = $('.sy-place select', this.root);
+    sheet(p.decks.map((d) => d.info.name).join(' + '), () => [
+      { title: T('Playback'), items: [
+        PHONE && { icon: 'quality', name: T('Quality'), value: p.height ? `${p.height}p` : T('Automatic quality'), keep: true, run: () => this.quality() },
+        { icon: 'gauge', name: T('Speed'), value: `${p.rate}×`, keep: true, run: () => choose(T('Speed'), rates, p.rate, (r) => p.setRate(r)) },
+        { icon: 'volume', name: T('Louder sound'), value: p.loud > 100 ? `${p.loud}%` : T('Off'), keep: true, run: () => choose(T('Louder sound'), [[100, T('Off')], [150, '150%'], [200, '200%']], p.loud, (v) => { p.loud = v; p.showLoud(); p.sound(); p.keep(); }) },
+        { icon: 'ear', name: T('Audio only'), sw: p.soundOnly, run: () => p.onlySound() },
+        { icon: 'loop', name: T('Repeat a part'), run: this.open('loop') },
+        { icon: 'on', name: T('Skip buttons'), value: T('{n} s', { n: step() }), keep: true, run: () => choose(T('Skip buttons'), STEPS.map((n) => [n, T('{n} s', { n })]), step(), (n) => { setStep(n); p.showStep(); this.draw(); }) },
+        { icon: 'moon', name: t('ps_sleep_timer'), value: sleepLeft(), keep: true, run: sleepDialog },
+      ] },
+      this.many && { title: T('Streams'), items: [
+        { icon: 'volume', name: T('All sounds'), sw: p.ear === -1, run: () => p.listen(p.ear === -1 ? 0 : -1) },
+        { icon: 'live', name: T('Loudest'), sw: Boolean(p.loudest), run: () => p.automatic(!p.loudest) },
+        { icon: 'wave', name: T('Match by sound'), run: this.open('align') },
+        { icon: 'hand', name: T('Adjust by hand'), run: this.open('fine') },
+      ] },
+      { title: T('Picture and chat'), items: [
+        !p.onWall && !PHONE && { icon: 'layout', name: T('Chat position'), value: places.find(([k]) => k === p.chatPlace)?.[1], keep: true, run: () => choose(T('Chat position'), places, p.chatPlace, (v) => { where.value = v; where.onchange(); }) },
+        overRow(),
+        captionRow(() => p.spoken.captions),
+        { icon: 'zoom', name: T('Zoom'), run: () => zoomMode(p.zoomed()) },
+        clearRow(),
+        { icon: 'camera', name: T('Take a picture'), run: p.acts.shot },
+      ] },
+      { title: T('More'), items: [
+        { icon: 'friends', name: T('Watch with friends'), run: this.open('friends') },
+        PHONE && this.many && { icon: 'link', name: T('Copy a link to this moment'), run: p.acts.share },
+        { icon: 'flag', name: p.from ? T('Show the beginning') : T('Start here'), run: p.acts.from },
+        { icon: 'person', name: T('Open the channel'), run: async () => { const login = this.heard.info.login; await closeSync(); go('channel', login); } },
+      ] },
+    ]);
+  }
+}
+
+// also when "watch together" was opened from the shared page itself
 new MutationObserver(() => {
-  const on = Boolean($('#view-sync .sy-player')) && here.id === 'sync';
-  if (on && !document.body.classList.contains('playing')) { document.body.classList.add('playing'); wake(); focusOn($('#view-sync .sy-play')); }
+  const p = window.__rafiqSync?.player;
+  if (here.id !== 'sync' || !p || !$('#view-sync .sy-player') || recorder?.p === p) return;
+  clearInterval(recorder?.timer);
+  note('');
+  document.body.classList.add('playing');
+  recorder = new Recorder(p);
+  wake();
+  recorder.bar.focus();
 }).observe($('#view-sync'), { childList: true });
 
 async function closeSync() {
   window.__rafiqSync.player?.close();
+  leaveFull();
   await freshMarks();
-  document.body.classList.remove('playing', 'idle');
+  document.body.classList.remove('playing', 'idle', 'chats');
   const p = before.pop();
-  if (p && p.id !== 'sync') { $('#view-sync').innerHTML = ''; go(p.id, p.arg, true); return; }
+  if (p && p.id !== 'sync') { $('#view-sync').innerHTML = ''; go(p.id, p.arg, p); return; }
   here = { id: 'sync' };
+  drawTop();
   window.__rafiqSync.showHome().then(() => focusFirst($('#view-sync')));
 }
 
 // ------------------------------------------------------------------ live streams, up to four
 
 const MOST = 4;
+const captionDialog = (one) => { const d = dialog(T('Captions'), true); $('.box', d).append(captionPanel(one)); focusFirst(d); };
+const captionRow = (one) => ({ icon: 'cc', name: T('Captions'), value: captionLang() ? T('On') : T('Off'), keep: true, run: () => captionDialog(one) });
+const overRow = () => ({ icon: 'peaks', name: T('Chat over the video'), value: overSettings().mode === 'off' ? T('Off') : T('On'), keep: true, run: () => { const d = dialog(T('Chat over the video'), true); $('.box', d).append(overPanel()); focusFirst(d); } });
+const clearRow = () => ({ icon: 'wand', name: T('Clearer picture'), value: levelName(), keep: true, run: () => choose(T('Clearer picture'), LEVELS.map(([k, name]) => [k, T(name)]), upscaleLevel(), setUpscale) });
+const sleepLeft = () => (sleepAt ? T('{n} min', { n: Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) }) : T('Off'));
+
+// phone, upright: what is playing, between the picture and the chat
+function under(box, { picture, title, sub }, login) {
+  if (!PHONE || !box) return;
+  const key = JSON.stringify([picture, title, sub, isFollowed(login)]);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.innerHTML = `${picture ? `<img src="${esc(picture)}" alt="">` : ''}<div><b dir="auto">${esc(title)}</b><small dir="auto"><bdi>${sub.map(esc).join('</bdi> · <bdi>')}</bdi></small></div>`;
+  const b = followButton(login), run = b.onclick;
+  b.onclick = async () => { await run(); delete box.dataset.key; };
+  box.append(b);
+  $('img', box)?.addEventListener('click', () => go('channel', login));
+}
+
+// phone: the video over the whole screen, lying
+let lying = false;
+const flat = () => innerWidth > innerHeight;
+function turnTo(on) { lying = on; Device.turn(on ? 'flat' : 'upright'); }
+function leaveFull() { if (PHONE) { lying = false; Device.turn(''); } }
+const fullKey = () => ({ id: 'full', icon: flat() ? 'small' : 'full', name: T('Full screen'), run: () => turnTo(!flat()) });
+
 class Live {
   constructor(streams) {
     this.box = $('#view-live');
     this.box.hidden = false;
-    this.box.innerHTML = '<div class="lv-wall"></div><aside class="lv-chat"></aside><div class="lv-panel"><div class="lv-names"></div><div class="lv-keys"></div></div>';
+    this.box.innerHTML = `<div class="lv-wall"></div><div class="lv-under"></div><aside class="lv-chat"></aside>`;
     this.wall = $('.lv-wall', this.box);
+    this.bar = new Bar(this.wall);
     this.tiles = [];
     this.ear = 0;
     this.layout = localStorage.getItem('live_layout') || 'side';
@@ -608,8 +919,9 @@ class Live {
     if (this.tiles.some((x) => x.login === s.login) || this.tiles.length >= MOST) return;
     const box = el(`<div class="sy-tile"><video playsinline></video><div class="sy-off">${esc(T('Loading…'))}</div><div class="sy-name"><i></i><bdi>${esc(s.name)}</bdi></div></div>`);
     const tile = { ...s, box, video: $('video', box) };
-    this.wall.append(box);
+    this.wall.prepend(box);
     this.tiles.push(tile);
+    this.learn(tile);
     tile.up = new Upscaler(tile.video);
     tile.zoom = new Zoom(box, tile.video);
     tile.louder = new Louder(tile.video);
@@ -618,6 +930,23 @@ class Live {
     tile.watch = new Watcher(tile.video, (n) => { if (this.tiles[this.ear] === tile) this.missed(n); });
     this.play(tile);
     if (draw) this.draw();
+  }
+
+  // title, game and viewers for the bar, renewed every minute
+  async learn(tile) {
+    const s = await patient(() => invoke('fetch_channel_live_status', { login: tile.login })).catch(() => null);
+    if (this.closed || !tile.box.isConnected) return;
+    if (s) { tile.info = s; this.tell(); }
+    setTimeout(() => { if (!this.closed && tile.box.isConnected) this.learn(tile); }, 60000);
+  }
+
+  tell() {
+    const x = this.tiles[this.ear], i = x?.info;
+    if (!x) return;
+    const at = i?.started_at ? span((Date.now() - Date.parse(i.started_at)) / 1000) : '';
+    const about = { picture: i?.avatar_url, title: i?.title || x.name, sub: [x.name, i?.game_name, i && t('unit_viewers', { n: few(i.viewer_count) }), at].filter(Boolean) };
+    this.bar.info(about);
+    under($('.lv-under', this.box), about, x.login);
   }
 
   async play(tile, tries = 0) {
@@ -645,6 +974,7 @@ class Live {
   // Begins the stream again in another height: decoders of televisions seldom take a change on the way.
   // after a stutter: a little faster until the stream is the present again, and what was jumped over is noticed
   keepUp() {
+    if (!document.body.classList.contains('idle')) this.keys();
     for (const x of this.tiles) {
       if (this.replay || x.video.paused) { x.watch.moved(); if (x.video.playbackRate !== 1) x.video.playbackRate = 1; continue; }
       x.watch.tick(x.hls);
@@ -657,7 +987,8 @@ class Live {
     if (stutter() === 'live') return;
     if (stutter() === 'stay') { this.again(n + 2); return; }
     this.lost = n + 2;
-    note(T('You missed {n} s. Press OK to watch them.', { n }), 12000);
+    note(T(PHONE ? 'You missed {n} s. Touch here to watch them.' : 'You missed {n} s. Press OK to watch them.', { n }), 12000);
+    if (PHONE) $('#hint').onclick = () => { const s = this.lost; note(''); if (s && !this.closed) this.again(s); };
     clearTimeout(this.lostTimer);
     this.lostTimer = setTimeout(() => { this.lost = 0; }, 12000);
   }
@@ -665,18 +996,11 @@ class Live {
   fresh(tile) { tile.watch.moved(); if (this.replay) { clearInterval(this.replay.timer); this.replay = null; this.chat.setDelay(0); this.draw(); } this.play(tile); }
 
   // picture height and loudness of the stream that is heard, kept for this channel
-  tune() {
-    const tile = this.tiles[this.ear], d = dialog(tile.name), box = $('.box', d);
-    const row = (title, list, now, key) => {
-      const s = el(`<section class="part"><h2>${esc(title)}</h2><div class="chips"></div></section>`), chips = s.lastElementChild;
-      for (const [id, name] of list) { const b = el(`<button class="${id === now ? 'on' : ''}">${esc(name)}</button>`); b.onclick = () => { setPref(tile.login, { [key]: id }); if (key === 'height') this.fresh(tile); else this.level(tile); chips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; chips.append(b); }
-      box.append(s);
-    };
-    const heights = [...new Set((tile.hls?.levels || []).map((l) => l.height))].sort((a, b) => b - a), p = pref(tile.login), wish = p.height ? heights.find((h) => h <= p.height) || heights.at(-1) : 0;
-    row(T('Quality'), [[0, T('Automatic quality')], ...heights.map((h) => [h, `${h}p`])], wish, 'height');
-    row(T('Volume'), [200, 150, 100, 80, 60, 40, 20, 10].map((v) => [v, `${v}%`]), p.volume ?? 100, 'volume');
-    focusFirst(d);
-  }
+  heights() { return [...new Set((this.tiles[this.ear].hls?.levels || []).map((l) => l.height))].sort((a, b) => b - a); }
+  get wish() { const h = pref(this.tiles[this.ear].login).height, all = this.heights(); return h ? all.find((x) => x <= h) || all.at(-1) || 0 : 0; }
+  get volume() { return pref(this.tiles[this.ear].login).volume ?? 100; }
+  quality() { const x = this.tiles[this.ear]; choose(T('Quality'), [[0, T('Automatic quality')], ...this.heights().map((h) => [h, `${h}p`])], this.wish, (h) => { setPref(x.login, { height: h }); this.fresh(x); }); }
+  loudness() { const x = this.tiles[this.ear]; choose(T('Volume'), [200, 150, 100, 80, 60, 40, 20, 10].map((v) => [v, `${v}%`]), this.volume, (v) => { setPref(x.login, { volume: v }); this.level(x); }); }
 
   onlySound() { this.soundOnly = !this.soundOnly; this.box.classList.toggle('sy-sound', this.soundOnly); this.tiles.forEach((x) => this.fresh(x)); this.draw(); }
 
@@ -732,43 +1056,76 @@ class Live {
     this.draw();
   }
 
-  listen(i) { this.ear = i; this.draw(); focusOn(this.box.querySelectorAll('.lv-names button')[i]); }
+  listen(i) { this.ear = i; this.draw(); }
+
+  places() { const many = this.tiles.length > 1; return [['side', T(PHONE ? 'Chat below' : 'Chat')], ...WITH_CHATS.filter(([id]) => many || id === 'beside').map(([id, name]) => [id, T(name)]), ['off', T('No chat')]]; }
+  setPlace(id) { this.layout = id; localStorage.setItem('live_layout', id); this.draw(); }
+
+  more() {
+    const x = () => this.tiles[this.ear], many = this.tiles.length > 1;
+    sheet(x().name, () => [
+      { title: T('Playback'), items: [
+        !many && { icon: 'prev', name: T('From the beginning'), run: () => fromBeginning(x()) },
+        ...[60, 90].map((n) => ({ icon: 'back', name: T('Replay {n} s', { n }), run: () => this.again(n) })),
+        { icon: 'quality', name: T('Quality'), value: this.wish ? `${this.wish}p` : T('Automatic quality'), keep: true, run: () => this.quality() },
+        { icon: 'volume', name: T('Volume'), value: `${this.volume}%`, keep: true, run: () => this.loudness() },
+        { icon: 'ear', name: T('Audio only'), sw: Boolean(this.soundOnly), run: () => this.onlySound() },
+        { icon: 'moon', name: t('ps_sleep_timer'), value: sleepLeft(), keep: true, run: sleepDialog },
+      ] },
+      { title: T('Picture and chat'), items: [
+        { icon: 'layout', name: T('Chat position'), value: this.places().find(([id]) => id === this.shown)?.[1], keep: true, run: () => choose(T('Chat position'), this.places(), this.shown, (id) => this.setPlace(id)) },
+        overRow(this.chat.over),
+        captionRow(() => x().captions),
+        { icon: 'zoom', name: T('Zoom'), value: x().zoom.k > 1 ? `${x().zoom.k}×` : '', run: () => zoomMode(x().zoom) },
+        clearRow(),
+        { icon: 'camera', name: T('Take a picture'), run: () => savePicture(invoke, this.tiles.map((q) => q.video), this.tiles.map((q) => q.name).join(' + ')).then(showToast, (e) => showToast(plain(e))) },
+      ] },
+      { title: x().name, items: [
+        many && { icon: 'minus', name: T('Remove {name}', { name: x().name }), run: () => this.remove(x()) },
+        { icon: 'person', name: T('Open the channel'), run: () => go('channel', x().login) },
+        followRow(x().login),
+      ] },
+    ]);
+  }
+
+  keys() {
+    const many = this.tiles.length > 1, x = this.tiles[this.ear];
+    if (!x) return;
+    this.bar.keys({
+      lead: PHONE ? [{ id: 'leave', icon: 'leave', name: T('Back'), run: closeLive }] : [],
+      who: many ? this.tiles.map((q, i) => ({ name: q.name, color: COLORS[i], on: i === this.ear, run: () => this.listen(i) })) : [],
+      mid: [
+        { id: 'back', icon: 'back', n: 30, name: T('Replay {n} s', { n: 30 }), run: () => this.again(30) },
+        { id: 'play', big: true, icon: x.video.paused ? 'play' : 'pause', name: T(x.video.paused ? 'Play' : 'Pause'), run: () => this.toggle() },
+        { id: 'live', icon: 'live', on: !this.replay && !x.video.paused, name: T(this.replay ? 'Back to live' : 'Live now'), run: () => { this.edge(); this.draw(); } },
+      ],
+      low: [
+        { id: 'chat', icon: 'chat', name: T('Chat'), on: this.shown !== 'off', run: () => this.setPlace(this.shown === 'off' ? this.last || 'side' : (this.last = this.shown, 'off')) },
+        !PHONE && { id: 'quality', icon: 'quality', name: T('Quality'), run: () => this.quality() },
+        !PHONE && { id: 'cc', icon: 'cc', name: T('Captions'), on: Boolean(captionLang()), run: () => captionDialog(() => this.tiles[this.ear].captions) },
+        many && { id: 'layout', icon: 'layout', name: T('Layout'), run: () => choose(T('Layout'), this.places(), this.shown, (id) => this.setPlace(id)) },
+        this.tiles.length < MOST && { id: 'add', icon: 'plus', name: T('Multi-view'), run: () => this.choose() },
+        !PHONE && { id: 'more', icon: 'more', name: T('More'), run: () => this.more() },
+        PHONE && fullKey(),
+      ],
+      end: PHONE ? [{ id: 'more', icon: 'more', name: T('More'), run: () => this.more() }] : [],
+    });
+  }
 
   draw() {
-    const names = $('.lv-names', this.box), keys = $('.lv-keys', this.box), many = this.tiles.length > 1;
+    if (!this.tiles.length) return;
+    const many = this.tiles.length > 1;
     if (!many && WITH_CHATS.some(([k]) => k === this.layout) && this.layout !== 'beside') this.shown = 'side'; else this.shown = this.layout;
     this.tiles.forEach((x, i) => { x.video.muted = i !== this.ear; x.box.style.setProperty('--c', COLORS[i]); x.box.classList.toggle('ear', many && i === this.ear); });
-    names.innerHTML = '';
-    this.tiles.forEach((x, i) => { const b = el(`<button class="${i === this.ear ? 'on' : ''}" style="--c:${COLORS[i]}"><bdi>${esc(x.name)}</bdi></button>`); b.onclick = () => (i === this.ear ? go('channel', x.login) : this.listen(i)); names.append(b); });
-    keys.innerHTML = '';
-    const key = (name, run, on = false, icon = '') => { const b = el(`<button class="${on ? 'on' : ''}">${icon}<span>${esc(name)}</span></button>`); b.dataset.key = name; b.onclick = async () => { await run(); if (this.closed || $('.over')) return; const again = [...keys.children].find((x) => x.dataset.key === name); if (again) focusOn(again); }; keys.append(b); };
-    if (PHONE) key(T('Play / pause'), () => this.toggle());
-    if (this.replay) key(T('Back to live'), () => { this.edge(); this.draw(); }, true);
-    for (const n of [30, 60, 90]) key(T('Replay {n} s', { n }), () => this.again(n));
-    if (!many) key(T('From the beginning'), () => fromBeginning(this.tiles[0]));
-    key(T('Quality and volume'), () => this.tune());
-    key(T('Captions'), () => { const d = dialog(T('Captions')); $('.box', d).append(captionPanel(() => this.tiles[this.ear].captions)); focusFirst(d); }, Boolean(captionLang()));
-    key(T('Take a picture'), () => savePicture(invoke, this.tiles.map((x) => x.video), this.tiles.map((x) => x.name).join(' + ')).then(showToast, (e) => showToast(plain(e))));
-    key(T('Audio only'), () => this.onlySound(), this.soundOnly);
-    key(T('Zoom'), () => zoomMode(this.tiles[this.ear].zoom), this.tiles[this.ear].zoom.k > 1);
-    key(t('ps_sleep_timer'), () => sleepDialog(), Boolean(sleepAt));
-    key(T('Chat over the video'), () => { const d = dialog(T('Chat over the video')); $('.box', d).append(overPanel()); focusFirst(d); }, this.chat.over.mode !== 'off');
-    const clear = `${T('Clearer picture')}: `;
-    key(clear, () => { setUpscale(nextLevel()); this.draw(); }, upscaleLevel() > 0);
-    keys.lastElementChild.lastElementChild.textContent = clear + levelName();
-    const place = (id) => () => { this.layout = this.layout === id ? 'off' : id; localStorage.setItem('live_layout', this.layout); this.draw(); };
-    key(T('Chat'), place('side'), this.shown === 'side');
-    for (const [id, name] of WITH_CHATS) if (many || id === 'beside') key(T(name), place(id), this.shown === id, LAYOUT_ICONS[id]);
-    if (this.tiles.length < MOST) key(`+ ${T('Multi-view')}`, () => this.choose());
-    if (many) key(T('Remove {name}', { name: this.tiles[this.ear].name }), () => this.remove(this.tiles[this.ear]));
-    const f = followButton(this.tiles[this.ear].login);
-    keys.append(f);
+    this.keys();
+    this.tell();
     this.chat.actions = {};
     this.chat.set(this.tiles.map((x) => ({ login: x.login, name: x.name })), '', {});
     const walls = WITH_CHATS.some(([k]) => k === this.shown);
     this.chat.spread(walls ? this.wall : null, null);
     this.box.classList.toggle('with-chat', this.shown === 'side');
     this.box.classList.toggle('single', !many);
+    document.body.classList.toggle('chats', walls);
     this.arrange();
   }
 
@@ -795,7 +1152,7 @@ class Live {
       if (!(await invoke('fetch_channel_live_status', { login }).catch(() => null))) { showToast(T('This stream has ended')); return; }
       this.add({ login, name });
       wake();
-      focusFirst($('.lv-names', this.box));
+      this.bar.focus('add');
     };
     box.append(addByName((login, p) => add(login, p.display_name)), list);
     focusFirst(d);
@@ -834,13 +1191,13 @@ function openLive(streams) {
   document.querySelectorAll('.over').forEach((d) => d.remove());
   page.hidden = true;
   $('#view-sync').hidden = true;
-  before = [...before, here];
+  before = [...before, { ...here, chosen }];
   here = { id: 'live' };
   state.view = 'live';
   live = new Live(streams);
   document.body.classList.add('playing');
   wake();
-  focusOn($('.lv-names button', live.box));
+  live.bar.focus();
 }
 
 // ------------------------------------------------------------------ clips, one after another
@@ -850,11 +1207,17 @@ class Clips {
     this.list = list;
     this.box = $('#view-live');
     this.box.hidden = false;
-    this.box.innerHTML = '<div class="lv-wall"><video class="lv-clip" playsinline></video></div><div class="lv-panel"><div class="lv-title" dir="auto"></div><div class="lv-keys"></div></div>';
+    this.box.innerHTML = '<div class="lv-wall"><video class="lv-clip" playsinline></video></div><div class="lv-under"></div>';
+    this.box.classList.remove('with-chat');
+    this.bar = new Bar($('.lv-wall', this.box));
+    this.track = el('<div class="clip-line"><u></u></div>');
+    this.track.onclick = (e) => { const r = this.track.getBoundingClientRect(); this.video.currentTime = ((e.clientX - r.left) / r.width) * (this.video.duration || 0); };
+    this.bar.line(this.track);
     this.video = $('video', this.box);
     this.tiles = [{ video: this.video }];
-    this.video.onended = () => { if (localStorage.getItem('clips_stop') !== '1' && this.i < this.list.length - 1) this.show(this.i + 1); else { wake(); focusFirst($('.lv-keys', this.box)); } };
-    this.video.ontimeupdate = () => { const n = $('.lv-clock', this.box); if (n) n.textContent = `${span(this.video.currentTime)} / ${span(this.video.duration || this.list[this.i].duration_seconds)}`; };
+    this.video.onended = () => { if (localStorage.getItem('clips_stop') !== '1' && this.i < this.list.length - 1) this.show(this.i + 1); else { wake(); this.bar.focus(); } };
+    this.video.onplay = this.video.onpause = () => this.keys();
+    this.video.ontimeupdate = () => { const all = this.video.duration || this.list[this.i].duration_seconds; this.bar.time(span(this.video.currentTime), span(all)); this.track.firstElementChild.style.width = `${(this.video.currentTime / all) * 100}%`; };
     this.show(i);
   }
 
@@ -878,18 +1241,28 @@ class Clips {
   }
 
   draw() {
-    const c = this.list[this.i], keys = $('.lv-keys', this.box), had = document.activeElement?.dataset?.key;
-    $('.lv-title', this.box).innerHTML = `<b>${esc(c.title)}</b><small><bdi>${esc(c.broadcaster_name)}</bdi> · ${this.i + 1} / ${this.list.length} · <span class="lv-clock" dir="ltr"></span></small>`;
-    keys.innerHTML = '';
-    const key = (id, name, run, on = false) => { const b = el(`<button data-key="${id}" class="${on ? 'on' : ''}">${esc(name)}</button>`); b.onclick = run; keys.append(b); };
-    key('play', T('Play / pause'), () => this.toggle());
-    if (this.i < this.list.length - 1) key('next', T('Next clip'), () => this.show(this.i + 1));
-    if (this.i) key('back', T('Previous clip'), () => this.show(this.i - 1));
-    const auto = localStorage.getItem('clips_stop') !== '1';
-    key('auto', T('Play one after another'), () => { localStorage.setItem('clips_stop', auto ? '1' : '0'); this.draw(); }, auto);
-    key('who', c.broadcaster_name, () => go('channel', c.broadcaster_login));
-    const b = had && ($(`[data-key="${had}"]`, keys) || keys.firstElementChild);
-    if (b) focusOn(b);
+    const c = this.list[this.i], about = { picture: c.broadcaster_avatar, title: c.title || c.broadcaster_name, sub: [c.broadcaster_name, c.game_name, `${this.i + 1} / ${this.list.length}`].filter(Boolean) };
+    this.bar.info(about);
+    under($('.lv-under', this.box), about, c.broadcaster_login);
+    this.keys();
+  }
+
+  keys() {
+    if (this.closed) return;
+    const c = this.list[this.i], auto = localStorage.getItem('clips_stop') !== '1', v = this.video, on = !v.paused && !v.ended;
+    this.bar.keys({
+      lead: PHONE ? [{ id: 'leave', icon: 'leave', name: T('Back'), run: closeLive }] : [],
+      mid: [
+        this.i > 0 && { id: 'back', icon: 'prev', name: T('Previous clip'), run: () => this.show(this.i - 1) },
+        { id: 'play', big: true, icon: on ? 'pause' : 'play', name: T(on ? 'Pause' : 'Play'), run: () => this.toggle() },
+        this.i < this.list.length - 1 && { id: 'next', icon: 'next', name: T('Next clip'), run: () => this.show(this.i + 1) },
+      ],
+      low: [
+        { id: 'auto', icon: 'loop', name: T('Play one after another'), on: auto, run: () => { localStorage.setItem('clips_stop', auto ? '1' : '0'); this.keys(); } },
+        { id: 'who', icon: 'person', name: T('Open the channel'), run: () => go('channel', c.broadcaster_login) },
+        PHONE && fullKey(),
+      ],
+    });
   }
 
   toggle() { if (this.video.ended) this.show(this.i); else if (this.video.paused) this.video.play().catch(() => {}); else this.video.pause(); }
@@ -900,35 +1273,39 @@ class Clips {
 function openClips(list, i) {
   live?.close();
   page.hidden = true;
-  before = [...before, here];
+  before = [...before, { ...here, chosen }];
   here = { id: 'live' };
   state.view = 'live';
   live = new Clips(list, i);
   document.body.classList.add('playing');
   wake();
-  focusFirst($('.lv-keys', live.box));
+  live.bar.focus();
 }
 
 const freshMarks = () => loadMarks(invoke);
 function closeLive() {
   live.close();
   live = null;
-  document.body.classList.remove('playing', 'idle');
+  leaveFull();
+  document.body.classList.remove('playing', 'idle', 'chats');
   const p = before.pop() || { id: 'home' };
-  go(p.id, p.arg, true);
+  go(p.id, p.arg, p);
 }
 
 // ------------------------------------------------------------------ the remote
 
 let rest;
 const playing = () => document.body.classList.contains('playing');
+const stopped = () => (live ? live.tiles[live.ear || 0]?.video.paused : recorder && !recorder.p.playing);
 function wake() {
-  document.body.classList.remove('idle');
+  document.body.classList.remove('idle', 'peek');
+  if (live?.keys) live.keys(); else recorder?.draw();
   clearTimeout(rest);
-  rest = setTimeout(() => { if (playing() && !$('.over, .sy-dialog, .sy-more:not([hidden])')) document.body.classList.add('idle'); }, 6000);
+  rest = setTimeout(() => { if (playing() && !$('.over, .sy-dialog') && !stopped()) document.body.classList.add('idle'); }, PHONE ? 4000 : 6000);
 }
 
-const scope = () => [...document.querySelectorAll('.over')].at(-1) || $('.sy-dialog') || $('.sy-more:not([hidden])') || (live ? $('.lv-panel') : playing() ? $('#view-sync .sy-player') : document.body);
+const bar = () => (live || recorder)?.bar;
+const scope = () => [...document.querySelectorAll('.over')].at(-1) || $('.sy-dialog') || (playing() && bar()?.box) || document.body;
 
 // ---- moving about in an enlarged picture
 
@@ -942,21 +1319,14 @@ function zoomMode(z) {
   document.body.classList.add('idle');
   zoomNote();
 }
-function zoomEnd() { zooming = null; note(''); if (live?.draw) live.draw(); wake(); focusOn(live ? $('.lv-keys button', live.box) : $('#view-sync .sy-play')); }
+function zoomEnd() { zooming = null; note(''); if (live?.draw) live.draw(); wake(); bar()?.focus('more'); }
 
 // ---- sleep timer
 
 let sleepAt = 0, sleepTold = false;
 function sleepDialog() {
-  const d = dialog(t('ps_sleep_timer')), chips = el('<div class="chips"></div>'), left = Math.ceil((sleepAt - Date.now()) / 60000);
-  if (sleepAt) $('.box', d).append(el(`<p class="dim">${esc(T('Playback stops in {n} min', { n: left }))}</p>`));
-  for (const n of [0, 15, 30, 45, 60, 90, 120]) {
-    const b = el(`<button class="${!n && !sleepAt ? 'on' : ''}">${esc(n ? T('{n} min', { n }) : T('Off'))}</button>`);
-    b.onclick = () => { sleepAt = n ? Date.now() + n * 60000 : 0; sleepTold = false; d._close(); if (live?.draw) live.draw(); if (n) showToast(T('Playback stops in {n} min', { n })); };
-    chips.append(b);
-  }
-  $('.box', d).append(chips);
-  focusFirst(d);
+  const left = Math.ceil((sleepAt - Date.now()) / 60000);
+  choose(t('ps_sleep_timer'), [0, 15, 30, 45, 60, 90, 120].map((n) => [n, n ? T('{n} min', { n }) : T('Off')]), sleepAt ? -1 : 0, (n) => { sleepAt = n ? Date.now() + n * 60000 : 0; sleepTold = false; if (n) showToast(T('Playback stops in {n} min', { n })); }, sleepAt ? T('Playback stops in {n} min', { n: left }) : '');
 }
 setInterval(() => {
   if (!sleepAt) return;
@@ -972,11 +1342,33 @@ setInterval(() => {
 }, 1000);
 addEventListener('keydown', () => Device.awake(true), true);
 
+// OK on a card: a short press watches, holding it shows the choices
+let holding = null, lifted = true;
+function held() { lifted = false; localStorage.setItem('knows_hold', '1'); $('#tip')?.remove(); }
+addEventListener('keyup', (e) => {
+  if (e.key !== 'Enter') return;
+  lifted = true;
+  if (!holding) return;
+  clearTimeout(holding.timer);
+  const n = holding.on;
+  holding = null;
+  if (n.isConnected) n.click();
+}, true);
+addEventListener('blur', () => { clearTimeout(holding?.timer); holding = null; lifted = true; });
+
 addEventListener('keydown', (e) => {
   const now = document.activeElement, typing = now?.matches('input:not([type=range]):not([type=checkbox])');
   const player = playing() && !live && window.__rafiqSync?.player;
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
   const way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  if (way || e.key === 'Enter') wanted = '';
+  if (e.key === 'Enter' && !lifted) { stop(); return; }          // still the press that opened the choices
+  if (e.key === 'Enter' && now?._more && !playing()) {
+    stop();
+    const long = () => { clearTimeout(holding.timer); holding = null; now._more(); };
+    if (holding && e.repeat) long(); else if (!holding && lifted && !e.repeat) holding = { on: now, timer: setTimeout(long, 550) };
+    return;
+  }
   const b = $('#banner');
   if (b) {
     const on = b.contains(now);
@@ -994,29 +1386,46 @@ addEventListener('keydown', (e) => {
   if (playing()) {
     const idle = document.body.classList.contains('idle');
     if (idle && live?.lost && e.key === 'Enter') { stop(); note(''); live.again(live.lost); return; }
-    if (idle && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? Math.max(30, step()) : step()) * 1000); hint(player); return; }
+    if (idle && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? Math.max(30, step()) : step()) * 1000); peek(player); return; }
     wake();
-    if (idle && (way || e.key === 'Enter')) { stop(); focusOn(live ? $('.lv-names button.on', live.box) || $('.lv-keys button', live.box) : $('#view-sync .sy-play')); return; }
+    if (idle && (way || e.key === 'Enter')) { stop(); bar()?.focus(); return; }
   }
   if (way) {
-    if (now?.matches('.sy-line') && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 60 : step()) * 1000); return; }
+    if (now?.matches('.sy-line') && player && (way === 'left' || way === 'right')) { stop(); player.seek(player.T + (way === 'right' ? 1 : -1) * (e.repeat ? 60 : step()) * 1000); preview(player); return; }
     if (now?.matches('input[type=range]') && (way === 'left' || way === 'right')) { e.stopImmediatePropagation(); return; }
     if (typing && (way === 'left' || way === 'right') && now.value) { const at = now.selectionStart; if (way === 'left' ? at > 0 : at < now.value.length) { e.stopImmediatePropagation(); return; } }
     stop();
     move(scope(), way, playing() || $('.over') ? null : rail);
   } else if (e.key === 'Enter') {
-    if (typing && !now._typing) { stop(); now._typing = true; addEventListener('keyup', () => Device.keyboard(), { once: true }); } else if (typing) now._typing = false; else if (now?.matches('.sy-line')) { stop(); player?.play(!player.playing); } else if (now?.matches('[data-more]')) setTimeout(() => { const m = $('.sy-more:not([hidden])'); if (m) focusFirst(m); }, 60);
+    if (typing && !now._typing) { stop(); now._typing = true; addEventListener('keyup', () => Device.keyboard(), { once: true }); } else if (typing) now._typing = false; else if (now?.matches('.sy-line')) { stop(); player?.play(!player.playing); }
   }
 }, true);
 addEventListener('focusout', (e) => { e.target._typing = false; });
 
-// while the controls are hidden: only the time, for a moment
+// while the controls are hidden: only the line, with the pictures of that moment, for a while
+let peekTimer, tipTimer;
+function peek(p) {
+  document.body.classList.add('peek');
+  recorder?.tick();
+  p.paint();
+  preview(p);
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => document.body.classList.remove('peek'), 1800);
+}
+function preview(p) {
+  const tip = $('.sy-tip', p.line), w = p.line.clientWidth, x = ((p.T - p.start) / (p.end - p.start)) * w, half = 84 * p.decks.length + 10;
+  tip.hidden = false;
+  tip.style.left = `${Math.max(half, Math.min(w - half, x))}px`;
+  tip.innerHTML = `<div class="sy-shots">${p.shots(p.T)}</div><b>${span((p.T - p.start) / 1000)}</b>`;
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => { tip.hidden = true; }, 1800);
+}
 let hintTimer;
-const hint = (p) => note(`${span((p.T - p.start) / 1000)} / ${span((p.end - p.start) / 1000)}`, 1500);
 function note(text, time) {
   let b = $('#hint');
   if (!b) { b = el('<div id="hint"></div>'); document.body.append(b); }
   b.textContent = text;
+  b.onclick = null;
   b.hidden = !text;
   clearTimeout(hintTimer);
   if (time) hintTimer = setTimeout(() => { b.hidden = true; }, time);
@@ -1031,11 +1440,11 @@ window.tvKey = (k) => {
     if (zooming && playing()) { zoomEnd(); return true; }
     const over = [...document.querySelectorAll('.over')].at(-1);
     if (over) { over._close(); return true; }
-    if ($('.sy-dialog')) { player?.closeDialog?.(); focusOn($('#view-sync [data-more]')); return true; }
-    if ($('.sy-more:not([hidden])')) { $('[data-more]').click(); focusOn($('[data-more]')); return true; }
-    if (playing()) { if (!document.body.classList.contains('idle') && !$('#view-sync .sy-home')) { document.body.classList.add('idle'); return true; } if (live) closeLive(); else closeSync(); return true; }
-    if (before.length) { const p = before.pop(); go(p.id, p.arg, true); return true; }
-    if (!rail.contains(document.activeElement)) { focusOn($('.on', rail) || $('button', rail)); return true; }
+    if ($('.sy-dialog')) { player?.closeDialog?.(); wake(); recorder?.bar.focus('more'); return true; }
+    if (PHONE && playing() && lying) { turnTo(false); return true; }
+    if (playing()) { if (!PHONE && !document.body.classList.contains('idle') && !$('#view-sync .sy-home')) { document.body.classList.add('idle'); return true; } if (live) closeLive(); else closeSync(); return true; }
+    if (before.length) { const p = before.pop(); go(p.id, p.arg, p); return true; }
+    if (!PHONE && !rail.contains(document.activeElement)) { focusOn($('.on', rail) || $('button', rail)); return true; }
     if (here.id !== 'home') { go('home'); return true; }
     return false;
   }
@@ -1046,8 +1455,8 @@ window.tvKey = (k) => {
     if (k === 'Forward' && live) { if (!live.again) live.video.currentTime += 10; else if (live.replay) { live.edge(); live.draw(); } }
     if (k === 'Rewind') player?.seek(player.T - 30000);
     if (k === 'Forward') player?.seek(player.T + 30000);
-    if (k === 'Menu') focusOn(live ? $('.lv-keys button', live.box) : $('#view-sync [data-more]'));
-  }
+    if (k === 'Menu') (live || recorder)?.more?.();
+  } else if (k === 'Menu' && !$('.over')) { document.activeElement?._more?.(); lifted = true; }
   return true;
 };
 startChat(invoke);
@@ -1073,22 +1482,42 @@ setTimeout(() => import('./kick-sync.js').then((m) => { sync ??= m; tvOpen(); })
 setTimeout(lookAgain, 9000);
 setInterval(lookAgain, 75000);
 if (localStorage.getItem('updates') !== 'off') setTimeout(() => lookForUpdate(false), 5000);
-// ---- held in the hand: a touch on the picture shows and hides the controls, turning the phone fills the screen
+// ---- a hint until it is known that holding OK shows more
+if (!PHONE) addEventListener('focusin', (e) => {
+  $('#tip')?.remove();
+  if (!e.target._more || playing() || $('.over') || localStorage.getItem('knows_hold')) return;
+  document.body.append(el(`<div id="tip">${esc(T('OK: watch · hold OK: more choices'))}</div>`));
+});
+
+// ---- held in the hand: a touch on the picture shows and hides the controls, twice at a side skips, turning the phone fills the screen
 if (PHONE) {
+  let last = { at: 0, side: 0 };
   addEventListener('click', (e) => {
     if (!playing()) return;
     const wall = e.target.closest('.lv-wall, .sy-wall');
-    if (wall && !e.target.closest('button, input, a, .sy-row, .oc-box')) { if (document.body.classList.contains('idle')) wake(); else document.body.classList.add('idle'); } else if (e.target.closest('.lv-panel, .sy-panel, .sy-top, .sy-dialog')) wake();
+    if (!wall || e.target.closest('button, input, a, .sy-line, .clip-line, .sy-row, .oc-box, .over')) { if (e.target.closest('.bar, .sy-dialog, .over')) wake(); return; }
+    e.stopPropagation();
+    const r = wall.getBoundingClientRect(), f = (e.clientX - r.left) / r.width, side = f < 0.33 ? -1 : f > 0.67 ? 1 : 0, now = Date.now(), p = recorder?.p;
+    if (side && last.side === side && now - last.at < 330) {
+      last = { at: now, side };
+      const n = step();
+      if (live?.list) live.video.currentTime += side * n; else if (live) { if (side < 0) live.again(n); else if (live.replay) { live.edge(); live.draw(); } } else p?.seek(p.T + side * n * 1000);
+      note(T(side > 0 ? 'Forward {n} s' : 'Back {n} s', { n }), 900);
+      wake();
+      return;
+    }
+    last = { at: now, side };
+    if (document.body.classList.contains('idle')) wake(); else document.body.classList.add('idle');
   }, true);
   const fit = () => {
-    const on = playing(), flat = innerWidth > innerHeight, n = live?.tiles?.length || window.__rafiqSync?.player?.decks.length || 1;
+    const on = playing(), n = live?.tiles?.length || (recorder && recorder.p.layout !== 'one' ? recorder.p.decks.length : 1);
     document.documentElement.style.setProperty('--wall', `${Math.min(innerWidth * 0.5625 * n, innerHeight * 0.62)}px`);
-    Device.wide(on && flat);
+    Device.wide(on && flat());
     Device.awake(on);
   };
   new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(fit).observe($('#view-live'), { childList: true, subtree: true });
-  addEventListener('resize', fit);
+  addEventListener('resize', () => { fit(); if (playing()) wake(); });
   fit();
 }
 window.__tv = { remoteDo, enterRoom, lookAgain, banner, openLink, moveDialog, go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };
