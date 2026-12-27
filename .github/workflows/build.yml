@@ -1,0 +1,105 @@
+# Checks every change, and builds the Windows files of a release on GitHub itself, so that anyone can see which code they were made from.
+# A tag such as v1.12.0 makes a draft release; the Android files are signed and added to it by the maintainer, whose key never leaves home.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  check:
+    name: Texts and Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.13' }
+      - name: Every text in every language
+        run: npm run check
+      - name: Scripts can be read
+        run: for f in electron/*.js; do node --check "$f"; done
+      - name: Android app builds (signed with a throw-away key, not for installing)
+        run: JAVA_HOME="$JAVA_HOME_21_X64" python scripts/make-tv.py
+
+  windows:
+    name: Windows program
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.13' }
+      - name: The tag and the version agree
+        id: version
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then echo "::error::tag $GITHUB_REF_NAME, package.json $v"; exit 1; fi
+      - name: Tools
+        shell: bash
+        run: |
+          npm ci
+          npx install-electron
+          python -m pip install pillow
+          choco install nsis -y --no-progress
+      - name: Helper (Rust)
+        run: npm run build:backend -- --locked
+      - name: Program, zip and installer
+        shell: bash
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          python scripts/make-app.py target/app/Streamlign
+          mkdir -p target/release-files
+          python -c "import shutil, sys; shutil.make_archive('target/release-files/Streamlign-Windows-' + sys.argv[1], 'zip', 'target/app', 'Streamlign')" "$V"
+          python scripts/make-installer.py target/app/Streamlign
+          cp "target/installer/Streamlign-Setup-$V.exe" target/release-files/
+          sha256sum target/release-files/* | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: target/release-files/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    name: Proof of origin and draft release
+    if: github.ref_type == 'tag'
+    needs: [check, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Get the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n windows -D files
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with: { subject-path: 'files/*' }
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" files/* -R "$GITHUB_REPOSITORY" --draft --verify-tag --title "Streamlign ${GITHUB_REF_NAME#v}" --notes "Draft"

@@ -147,7 +147,7 @@ Faster: press **Watch together** under any stream or video, or "Same time as …
 
 ## Questions
 
-**Windows warns me before opening it. Why?** The installer is not signed, because a signing certificate costs money. The code is all here, and GitHub shows the SHA-256 of every file beside it on the download page.
+**Windows warns me before opening it. Why?** The installer is not signed, because a signing certificate costs money. The code is all here, and GitHub shows the SHA-256 of every file beside it on the download page. The Windows files of versions after 1.11.0 are built by GitHub itself from this code; with the [GitHub CLI](https://cli.github.com) you can check yours: `gh attestation verify Streamlign-Setup-….exe -R MLOTRAI/Streamlign`.
 
 **Do I need a Kick account?** No. You can watch, search and follow without one. Signing in, on Windows, is for writing in chat and the like.
 
@@ -173,7 +173,7 @@ Like every website, these services see your internet address. The phone remote, 
 
 ## Help and build
 
-Found a problem or have an idea? [Open an issue](https://github.com/MLOTRAI/Streamlign/issues/new/choose), in English or Arabic. Most translations were made with the help of a machine, so corrections are welcome: edit `ui/strings.js` or `ui/locales/`, and `npm run check` makes sure every text exists in every language.
+Everything about helping is in [CONTRIBUTING.md](CONTRIBUTING.md). Found a problem or have an idea? [Open an issue](https://github.com/MLOTRAI/Streamlign/issues/new/choose), in English or Arabic. Most translations were made with the help of a machine, so corrections are welcome: edit `ui/strings.js` or `ui/locales/`, and `npm run check` makes sure every text exists in every language.
 
 <details>
 <summary><b>Build it yourself</b></summary>
@@ -182,6 +182,7 @@ Windows needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and [Pyth
 
 ```
 npm install
+npx install-electron
 npm run build:backend
 npm run build:windows
 ```

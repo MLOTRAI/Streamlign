@@ -1,0 +1,56 @@
+/* the colours of the program; green and blue are the two streams on one clock */
+:root { --bg: #0b0e11; --line: #232a30; --text: #eef2f5; --dim: #a3aeb8; --one: #34b75a; --two: #4c8fe0; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.65 Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans Arabic", sans-serif; }
+header, main, footer { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--dim); }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 3px solid var(--two); outline-offset: 3px; border-radius: 6px; }
+img { display: block; max-width: 100%; height: auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.25rem; }
+header a { text-decoration: none; }
+.name { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.15rem; }
+nav { display: flex; gap: .25rem; }
+nav a { padding: .55rem .75rem; color: var(--dim); }
+nav a:hover { color: var(--text); }
+h1, h2 { line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 7vw, 4.4rem); font-weight: 750; letter-spacing: -.025em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 700; letter-spacing: -.01em; }
+:lang(ar) h1, :lang(ar) h2 { letter-spacing: 0; line-height: 1.35; }
+section { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.top { padding-block-start: clamp(1.5rem, 5vw, 4rem); }
+.lead { max-width: 40em; font-size: 1.2rem; color: var(--dim); margin-block: 1.25rem 1.75rem; }
+.go { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; }
+.go a { padding: .8rem 1.5rem; border-radius: 10px; font-weight: 650; text-decoration: none; border: 1px solid var(--line); }
+.go .main { background: #1c8740; border-color: #1c8740; color: #fff; }
+.go .main:hover { background: #21994a; }
+.go .second:hover { border-color: var(--dim); }
+.small { color: var(--dim); font-size: .95rem; }
+.top img, .show img { border: 1px solid var(--line); border-radius: 12px; }
+/* two recordings that began at different times, under one hand */
+.clock { position: relative; margin-block: 2.5rem 1.5rem; display: grid; gap: 8px; direction: ltr; padding-block: 8px; }
+.clock i { height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--c) var(--at), color-mix(in srgb, var(--c) 45%, var(--bg)) var(--at)); }
+.clock i:nth-child(1) { --c: var(--one); --at: 52%; margin-inline-end: 12%; }
+.clock i:nth-child(2) { --c: var(--two); --at: 39%; margin-inline-start: 15%; margin-inline-end: 6%; }
+.clock b { position: absolute; inset-block: 0; left: 45.8%; width: 3px; border-radius: 2px; background: #fff; }
+.words { display: grid; gap: 1.25rem 4rem; }
+.words p { margin-block: 0 1rem; }
+.words ul { margin: 0; padding-inline-start: 1.2em; color: var(--dim); }
+.words li { margin-block: .4em; }
+.words li::marker { color: var(--one); }
+.show { display: grid; gap: 1.75rem 3rem; align-items: center; }
+.show p { color: var(--dim); margin-block: 1rem 0; }
+.files { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.files a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1.5rem; padding: 1rem .5rem; border-bottom: 1px solid var(--line); text-decoration: none; }
+.files a:hover { background: #12171b; }
+.files span { color: var(--dim); }
+.files .yours b { color: var(--one); }
+dl { display: grid; gap: 1.5rem 3rem; margin: 1.5rem 0 0; }
+dt { font-weight: 650; }
+dd { margin: .3rem 0 0; color: var(--dim); }
+footer { border-top: 1px solid var(--line); padding-block: 1.5rem 3rem; color: var(--dim); font-size: .95rem; }
+@media (min-width: 800px) {
+  .words { grid-template-columns: 2fr 3fr; }
+  .show { grid-template-columns: 2fr 3fr; }
+  dl { grid-template-columns: 1fr 1fr; }
+}
