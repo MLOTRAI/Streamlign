@@ -941,6 +941,7 @@ const needsWork = async () => { throw new Error(T('This does not work with Kick 
 const commands = {
   async get_bootstrap() {
     const b = await rust('get_bootstrap', {});
+    b.version = require('electron').app.getVersion();   // the helper only knows its own number
     return { ...b, accounts: accounts(), proxy_port: port };
   },
 

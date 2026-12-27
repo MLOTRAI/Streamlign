@@ -26006,7 +26006,7 @@ async function renderAboutSettingsPane(pane) {
     $('btnAboutCopySys')?.addEventListener('click', async () => {
       const s = state.lastTelemSample;
       const lines = [
-        `Streamlign v${info?.app_version || ver} (${modeLbl}, ${(info?.arch || 'x86_64').toUpperCase()})`,
+        `Streamlign v${ver} (${modeLbl}, ${(info?.arch || 'x86_64').toUpperCase()})`,
         `OS : ${info?.os_name || 'Windows'}`,
         `CPU : ${info?.cpu_name || '—'}${coresTxt ? ` (${coresTxt})` : ''}`,
         `GPU : ${info?.gpu_name || '—'}${gpuVramTxt}`,
