@@ -28,7 +28,7 @@ web = os.path.join(OUT, 'assets', 'web')
 shutil.copytree(R('tv', 'web'), web)
 os.makedirs(os.path.join(OUT, 'classes'))
 os.makedirs(os.path.join(OUT, 'dex'))
-for f in ('strings.js', 'i18n.js', 'kick-allchat.js', 'kick-extra.js', 'kick-chat.js', 'kick-find.js', 'kick-loudest.js', 'kick-hear.js', 'kick-align.js', 'kick-watch.js', 'kick-captions.js', 'kick-shot.js', 'kick-upscale.js', 'kick-shared.js', 'kick-room.js', 'kick-qr.js', 'kick-sync.js', 'kick-sync.css', 'icon.png'):
+for f in ('strings.js', 'i18n.js', 'kick-allchat.js', 'kick-extra.js', 'kick-chat.js', 'kick-find.js', 'kick-loudest.js', 'kick-menu.js', 'kick-hear.js', 'kick-align.js', 'kick-watch.js', 'kick-captions.js', 'kick-shot.js', 'kick-upscale.js', 'kick-shared.js', 'kick-room.js', 'kick-qr.js', 'kick-sync.js', 'kick-sync.css', 'icon.png'):
     shutil.copy2(R('ui', f), web)
 shutil.copytree(R('ui', 'locales'), os.path.join(web, 'locales'))
 shutil.copy2(R('ui', 'vendor', 'hls.min.js'), web)

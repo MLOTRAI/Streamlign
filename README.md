@@ -58,6 +58,8 @@ Later versions come by themselves: the program offers them, and one button insta
 
 **Picture and sound**
 - Layouts: grid, one large, one only, and three with chats around the videos.
+- Messages a moderator removed stay in the chat, struck through. Those removed while you were watching are also shown in the recording.
+- Mouse: click a stream to hear it, click again to pause, double click for only this one, wheel for the volume, right click for a menu.
 - Hide a stream, or let those that are offline hide by themselves. In full screen the streams cover the whole screen and the controls leave (Windows).
 - Clearer picture: the graphics card enlarges and sharpens low-quality streams.
 - Zoom into the picture, take a picture of one video or all of them, make quiet streams up to twice as loud.

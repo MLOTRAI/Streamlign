@@ -8,7 +8,7 @@ import { savePicture } from './kick-shot.js';
 import { Louder } from './kick-loudest.js';
 import { OverChat, overPanel, overSettings, pref, setPref, levelFor, lowest } from './kick-extra.js';
 import { Upscaler, LEVELS, setUpscale, levelName, upscaleLevel, onTooSlow } from './kick-upscale.js';
-import { start as startChat, CHOICES, opt, setOpt, hush } from './kick-chat.js';
+import { start as startChat, CHOICES, REMOVED, opt, setOpt, hush } from './kick-chat.js';
 import { Zoom, STEPS, step, setStep, STUTTER, stutter, setStutter, catching, setCatching, catchRate, Watcher, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
 import { readLink, newPairs, pack, take } from './kick-find.js';
 import { qrPicture } from './kick-qr.js';
@@ -486,7 +486,7 @@ function showSettings() {
         flip('gauge', T('Catch up with live gently'), catching(), setCatching),
         flip('next', `${t('tab_clips')}: ${T('Play one after another')}`, clips, (on) => localStorage.setItem('clips_stop', on ? '0' : '1')),
       ]],
-      [T('Chat'), CHOICES.map(([k, name]) => flip(chat[k] || 'chat', T(name), opt(k), (on) => setOpt(k, on)))],
+      [T('Chat'), [...CHOICES, REMOVED].map(([k, name]) => flip(chat[k] || 'chat', T(name), opt(k), (on) => setOpt(k, on)))],
       [T('Phone and computer'), [
         !PHONE && { icon: 'phone', name: T('Phone as a remote control'), value: Device.remoteOn() ? T('On') : '', run: remoteDialog },
         { icon: 'swap', name: T('Move follows and settings to or from the computer'), run: moveDialog },

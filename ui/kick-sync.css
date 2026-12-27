@@ -354,3 +354,8 @@ html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-g
 .kx-tight .hud-right { gap: 0; }
 .kx-tight .hud-right .hud-btn { width: 28px; min-width: 0; padding-inline: 0; }
 .kx-tight .hud-right .hud-btn svg { width: 17px; height: 17px; }
+
+/* messages a moderator removed */
+.sy-removed { opacity: .6; text-decoration: line-through; }
+.sy-removed .kc-gone { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 5px; background: rgba(239, 68, 68, .16); color: #f87171; font-size: 11px; text-decoration: none; }
+html.no-removed .sy-removed { display: none; }

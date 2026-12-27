@@ -37,6 +37,7 @@ function save() {
 
 function flush() {
   clearTimeout(saveTimer);
+  if (removedTimer) saveRemoved();
   if (!storeFile) return;
   try {
     fs.writeFileSync(storeFile + '.tmp', JSON.stringify(store));
@@ -483,6 +484,32 @@ function wire(commands) {
   if (live.ready && commands.length) live.ws.send(commands.map((c) => JSON.stringify({ ...c, id: ++live.n })).join('\n'));
 }
 
+// Kick takes a removed message out of the chat of the recording too. What this program saw being removed is therefore
+// kept here, and put back in its place when the recording is watched.
+let removedFile = '', removed = {}, removedTimer = null;
+const KEEP_REMOVED = 60 * 86400000;
+function remember(c, m) {
+  c.recent ??= new Map();
+  c.recent.set(m.id, m);
+  if (c.recent.size > 600) c.recent.delete(c.recent.keys().next().value);
+}
+function noteRemoved(c, which, why) {
+  const list = (removed[c.id] ??= []), had = new Set(list.map((x) => x.m.id)), before = list.length;
+  for (const m of c.recent?.values() || []) if (!had.has(m.id) && which(m)) list.push({ why, m: { id: m.id, content: m.content, created_at: m.created_at, metadata: m.metadata, sender: m.sender } });
+  if (list.length === before) return;
+  if (list.length > 400) list.splice(0, list.length - 400);
+  clearTimeout(removedTimer);
+  removedTimer = setTimeout(saveRemoved, 1500);
+}
+function saveRemoved() {
+  clearTimeout(removedTimer);
+  removedTimer = null;
+  if (!removedFile) return;
+  const old = Date.now() - KEEP_REMOVED;
+  for (const k of Object.keys(removed)) { removed[k] = removed[k].filter((x) => Date.parse(x.m.created_at) > old); if (!removed[k].length) delete removed[k]; }
+  try { fs.writeFileSync(removedFile + '.tmp', JSON.stringify(removed)); fs.renameSync(removedFile + '.tmp', removedFile); } catch (e) { console.error('[kick] save failed', e.message); }
+}
+
 async function openLive() {
   if (live.ws || !chats.size) return;
   live.wanted = true;
@@ -544,9 +571,17 @@ function onEvent(key, c, event, d) {
     if (!d.id || c.seen.has(d.id)) return;
     c.seen.add(d.id);
     if (c.seen.size > 500) c.seen.delete(c.seen.values().next().value);
+    remember(c, d);
     sendTo(key, 'Message', toMessage(d, c.id));
-  } else if (event === 'MessageDeletedEvent') sendTo(key, 'DeleteMessage', { msg_id: d.message?.id || d.id, login: null });
-  else if (event === 'UserBannedEvent') sendTo(key, 'ClearUser', { login: d.user?.slug || clean(d.user?.username), duration_secs: d.permanent ? null : (d.duration || 1) * 60 });
+  } else if (event === 'MessageDeletedEvent') {
+    const id = d.message?.id || d.id;
+    noteRemoved(c, (m) => m.id === id, 'deleted');
+    sendTo(key, 'DeleteMessage', { msg_id: id, login: null });
+  } else if (event === 'UserBannedEvent') {
+    const login = d.user?.slug || clean(d.user?.username);
+    noteRemoved(c, (m) => (m.sender?.slug || clean(m.sender?.username)) === login, d.permanent ? 'banned' : 'timeout');
+    sendTo(key, 'ClearUser', { login, duration_secs: d.permanent ? null : (d.duration || 1) * 60 });
+  }
   else if (event === 'ChatroomClearEvent') sendTo(key, 'ClearChatAll');
   else if (event === 'ChatroomUpdatedEvent') sendTo(key, 'RoomState', roomState(d));
   else if (event === 'PinnedMessageCreatedEvent') sendTo(key, 'PinnedChatUpdate', pinned(d.message, d.pinnedBy || d.pinned_by));
@@ -602,6 +637,7 @@ async function connectChat(key, target, event, login, from) {
     for (const m of (j.data?.messages || []).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
       if (mark.seen.has(m.id)) continue;
       mark.seen.add(m.id);
+      remember(mark, m);
       sendTo(key, 'Message', toMessage(m, mark.id, true));
     }
   }).catch(() => {});
@@ -655,8 +691,9 @@ async function replay(id, offset, cursor, before = 0) {       // `before`: secon
   const pages = await Promise.all(slots.map((t) => cached(`h:${rec.channel_id}:${t}`, 120000, () => request(`${WEB}/api/v1/chat/${rec.channel_id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`))));
   if (!subBadges[rec.channel_id]) noteBadges(await channel(rec.login).catch(() => ({ id: rec.channel_id })));
   const seen = new Set();
-  const comments = pages.flatMap((p) => p.data?.messages || []).filter((m) => !seen.has(m.id) && seen.add(m.id))
-    .map((m) => ({ ...toMessage(m, rec.channel_id), offset_ms: Math.round(fileOf(rec, Date.parse(m.created_at)) * 1000) })).sort((a, b) => a.offset_ms - b.offset_ms);
+  const until = from + slots.length * 5000, gone = (removed[rec.channel_id] || []).filter((x) => { const t = Date.parse(x.m.created_at); return t >= from && t < until; }), why = new Map(gone.map((x) => [x.m.id, x.why]));
+  const comments = [...pages.flatMap((p) => p.data?.messages || []), ...gone.map((x) => x.m)].filter((m) => !seen.has(m.id) && seen.add(m.id))
+    .map((m) => ({ ...toMessage(m, rec.channel_id), ...(why.has(m.id) ? { removed: why.get(m.id) } : {}), offset_ms: Math.round(fileOf(rec, Date.parse(m.created_at)) * 1000) })).sort((a, b) => a.offset_ms - b.offset_ms);
   const next = from + slots.length * 5000;
   const more = slots.length > 0 && next < ends;
   return { comments, next_cursor: more ? String(next) : null, has_next_page: more };
@@ -941,7 +978,7 @@ const needsWork = async () => { throw new Error(T('This does not work with Kick 
 const commands = {
   async get_bootstrap() {
     const b = await rust('get_bootstrap', {});
-    b.version = require('electron').app.getVersion();   // the helper only knows its own number
+    b.version = require('electron').app.getVersion?.() || b.version;   // the helper only knows its own number
     return { ...b, accounts: accounts(), proxy_port: port };
   },
 
@@ -1309,6 +1346,8 @@ async function start({ rustCall, emitEvent, dataDir }) {
   rust = rustCall;
   emit = emitEvent;
   storeFile = path.join(dataDir, 'kick.json');
+  removedFile = path.join(dataDir, 'kick-removed.json');
+  try { removed = JSON.parse(fs.readFileSync(removedFile, 'utf8')) || {}; } catch (_) { removed = {}; }
   try { store = JSON.parse(fs.readFileSync(storeFile, 'utf8')); } catch (_) { store = {}; }
   for (const k of ['videos', 'positions', 'games', 'channels', 'sync', 'recs', 'peaks', 'later', 'seen']) store[k] ??= {};
   // Kick's live servers do not say other pages may read them; this lets our own player do so.

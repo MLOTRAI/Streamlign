@@ -1,6 +1,7 @@
 // The "watch together" page: several recordings (or live streams) on one true-time clock.
 import { rafiq } from './app.js';
 import { SharedPanel, hour, day, long } from './kick-shared.js';
+import { menuAt } from './kick-menu.js';
 import { COLORS, esc, el, chatLine, place, messageBox, chatTools, trim, WITH_CHATS, LAYOUT_ICONS, placeWithChats, putAt, pageDir } from './kick-allchat.js';
 
 import { searchPanel, speak, hush } from './kick-chat.js';
@@ -168,8 +169,17 @@ class Deck {
     this.captions = new Captions(this.box, this.video, () => (owner.spoken === this && this.seg ? this.hls : null));
     this.off = this.box.querySelector('.sy-off');
     this.wait = this.box.querySelector('.sy-wait');
-    this.box.onclick = () => owner.listen(i);
-    this.box.ondblclick = () => owner.enlarge(i);
+    // A press: hear this one, or pause and go on if it is heard already. Two: only this one, and back. Right: a menu.
+    let timer = 0;
+    this.box.onclick = (e) => {
+      if (rafiq.freshOnHeight || e.detail === 0) { owner.listen(i); return; }
+      clearTimeout(timer);
+      if (e.detail > 1) return;
+      timer = setTimeout(() => { if (owner.closed) return; if (owner.ear === i || owner.ear === -1) owner.play(!owner.playing); else owner.listen(i); }, 220);
+    };
+    this.box.ondblclick = () => { clearTimeout(timer); owner.enlarge(i); };
+    this.box.addEventListener('wheel', (e) => { if (e.ctrlKey || rafiq.freshOnHeight || rafiq.state?.config?.player?.wheel_volume_enabled === false) return; e.preventDefault(); owner.louder(e.deltaY < 0 ? 5 : -5); }, { passive: false });
+    this.box.addEventListener('contextmenu', (e) => { if (!rafiq.freshOnHeight) owner.tileMenu(e, i); });
   }
 
   at(T) {                          // where this stream is at true time T (after its own correction)
@@ -721,6 +731,34 @@ class Player {
     root.querySelector('[data-do="chat"]').classList.toggle('on', this.chatOpen || this.onWall);
     this.arrange();
     this.keep();
+  }
+
+  louder(by) {
+    this.loud = Math.max(0, Math.min(this.loudMost, this.loud + by));
+    this.showLoud();
+    this.sound();
+    this.keep();
+    showToast(`${tr('Volume')}: ${this.loud}%`);
+  }
+
+  tileMenu(e, i) {
+    const d = this.decks[i], name = d.info.name, a = this.acts, one = this.layout === 'one';
+    menuAt(e, [
+      [this.playing ? 'pause' : 'play', tr(this.playing ? 'Pause' : 'Play'), a.play],
+      this.ear !== i && ['louder', tr('Listen to {name}', { name }), () => this.listen(i)],
+      this.decks.length > 1 && [one ? 'grid' : 'one', one ? tr('Back to all streams') : tr('Only {name}', { name }), () => this.enlarge(i)],
+      this.mine.length > 1 && ['hide', tr('Hide {name}', { name }), () => this.setHidden(i, true)],
+      this.hidden.size > 0 && ['who', tr('Streams'), a.who],
+      null,
+      ['chat', tr('Chat'), a.chat],
+      ['zoom', tr('Zoom'), () => { d.zoom.next(); showToast(`${tr('Zoom')}: ${d.zoom.k}×`); }],
+      ['shot', tr('Take a picture'), a.shot],
+      ['mark', tr('Add mark'), a.mark],
+      ['share', tr('Copy a link to this moment'), a.share],
+      ['channel', tr('Open the channel'), () => rafiq.openByLogin(d.info.login)],
+      null,
+      ['full', tr('Full screen'), a.full],
+    ].filter((x) => x !== false), name);
   }
 
   enlarge(i) {
@@ -1288,7 +1326,7 @@ class Chat {
       const m = this.queue.shift();
       if (this.box._flow) {          // flowing: only what was said just now
         this.stale = false;
-        if (T - this.clockOf(m) > 3000) { n--; continue; }
+        if (m.removed || T - this.clockOf(m) > 3000) { n--; continue; }
         const one = chatLine(m, this.assets, this.from);
         one._chat = this;
         this.box._flow(one);

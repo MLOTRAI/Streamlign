@@ -10,11 +10,13 @@ let invoke = async () => null;
 // ---- choices
 
 export const CHOICES = [['still', 'Stop emote movement'], ['merge', 'Merge repeated messages'], ['aloud', 'Read messages aloud']];
-export const opt = (k) => ({ merge: true, ...read('rafiq_chat_opts', {}) })[k] === true;
+export const REMOVED = ['removed', 'Show removed messages'];
+export const opt = (k) => ({ merge: true, removed: true, ...read('rafiq_chat_opts', {}) })[k] === true;
 export function setOpt(k, on) {
   write('rafiq_chat_opts', { ...read('rafiq_chat_opts', {}), [k]: on });
   if (k === 'still') document.querySelectorAll('.sy-emote, .chat-emote').forEach(on ? freeze : (c) => c._moving && c.replaceWith(c._moving));
   if (k === 'aloud' && !on) hush();
+  if (k === 'removed') hideRemoved();
 }
 export function choicesPanel(row = 'kx-row', which = CHOICES) {
   const box = el('<div class="kc-choices"></div>');
@@ -69,12 +71,21 @@ export function noticeMention(m, channel) {
 
 // ---- repeats
 
+// Messages a moderator removed stay, struck through, unless the person does not want to see them.
+const hideRemoved = () => document.documentElement.classList.toggle('no-removed', !opt('removed'));
+hideRemoved();
+export const whyRemoved = (why) => T(why === 'banned' ? 'Banned' : why === 'timeout' ? 'Timed out' : 'Message deleted');
+export function strike(row, why) {
+  if (!row || row.querySelector('.kc-gone')) return;
+  row.classList.add('sy-removed');
+  row.append(el(`<small class="kc-gone">${esc(whyRemoved(why))}</small>`));
+}
 const same = (m) => String(m.text || '').toLowerCase().replace(/\s+/g, ' ').trim();
 export const squeeze = (w) => (w.length > 14 && opt('merge') ? w.replace(/(.)\1{11,}/gu, (x, c) => `${c.repeat(8)}…`) : w);
 // True when the line before says the same: that one is counted up instead.
 export function merged(before, row, time) {
   const m = row._msg;
-  if (!m || m.is_notice || !before?._msg || before._msg.is_notice || !opt('merge') || Math.abs(time - before._time) > 15000 || !same(m) || same(before._msg) !== same(m)) return false;
+  if (!m || m.is_notice || m.removed || before?._msg?.removed || !before?._msg || before._msg.is_notice || !opt('merge') || Math.abs(time - before._time) > 15000 || !same(m) || same(before._msg) !== same(m)) return false;
   const ids = (before._ids ??= new Set([before._msg.id]));
   ids.add(m.id);
   let n = before.querySelector('.kc-times');
@@ -88,7 +99,7 @@ export function merged(before, row, time) {
 let busy = 0;
 const tongue = (s) => (/[\u0600-\u06ff]/.test(s) ? 'ar' : /[\u3040-\u30ff]/.test(s) ? 'ja' : /[\u4e00-\u9fff]/.test(s) ? 'zh' : /[\u0400-\u04ff]/.test(s) ? 'ru' : /^(ar|ja|zh|ru)/.test(getLang()) ? 'en' : getLang());
 export function speak(m) {
-  if (!opt('aloud') || m.is_notice || document.hidden || !document.documentElement.clientWidth) return;
+  if (!opt('aloud') || m.is_notice || m.removed || document.hidden || !document.documentElement.clientWidth) return;
   const chars = [...(m.text || '')];
   for (const e of m.twitch_emotes || []) for (let i = e.start; i <= e.end; i++) chars[i] = ' ';
   const text = chars.join('').replace(/https?:\/\/\S+/g, ' ').replace(/(.)\1{3,}/gu, '$1$1').replace(/\s+/g, ' ').trim().slice(0, 160), now = Date.now();

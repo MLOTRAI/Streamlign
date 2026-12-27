@@ -409,6 +409,12 @@ Fill the whole screen
 The edges of the pictures may be cut
 One stream has to stay
 {name} is offline at this moment
+Message deleted
+Banned
+Timed out
+Show removed messages
+Only {name}
+Back to all streams
 `);
 
 const PACKS = {
@@ -817,6 +823,12 @@ OK: مشاهدة · اضغط OK مطولًا: خيارات أخرى
 قد تُقص أطراف الصورة
 يجب أن يبقى بث واحد
 {name} متوقف عن البث في هذه اللحظة
+حُذفت الرسالة
+محظور
+إسكات مؤقت
+إظهار الرسائل المحذوفة
+{name} فقط
+العودة إلى كل البثوث
 `,
 fr: `
 Regarder ensemble
@@ -1223,6 +1235,12 @@ Remplir tout l’écran
 Les bords des images peuvent être coupés
 Un stream doit rester
 {name} est hors ligne à ce moment
+Message supprimé
+Banni
+Exclu temporairement
+Afficher les messages supprimés
+{name} seulement
+Revenir à tous les streams
 `,
 de: `
 Gemeinsam ansehen
@@ -1629,6 +1647,12 @@ Ganzen Bildschirm füllen
 Die Bildränder können abgeschnitten werden
 Ein Stream muss bleiben
 {name} ist in diesem Moment offline
+Nachricht gelöscht
+Gebannt
+Vorübergehend gesperrt
+Gelöschte Nachrichten anzeigen
+Nur {name}
+Zurück zu allen Streams
 `,
 es: `
 Ver juntos
@@ -2035,6 +2059,12 @@ Llenar toda la pantalla
 Los bordes de las imágenes pueden cortarse
 Tiene que quedar un directo
 {name} no está en directo en este momento
+Mensaje eliminado
+Expulsado
+Suspendido temporalmente
+Mostrar mensajes eliminados
+Solo {name}
+Volver a todos los directos
 `,
 it: `
 Guarda insieme
@@ -2441,6 +2471,12 @@ Riempi tutto lo schermo
 I bordi delle immagini possono essere tagliati
 Deve restare una diretta
 {name} è offline in questo momento
+Messaggio eliminato
+Bannato
+Sospeso temporaneamente
+Mostra i messaggi eliminati
+Solo {name}
+Torna a tutte le dirette
 `,
 'pt-BR': `
 Assistir juntos
@@ -2847,6 +2883,12 @@ Preencher a tela inteira
 As bordas das imagens podem ser cortadas
 Uma live precisa ficar
 {name} está offline neste momento
+Mensagem apagada
+Banido
+Suspenso temporariamente
+Mostrar mensagens apagadas
+Só {name}
+Voltar a todas as lives
 `,
 ru: `
 Смотреть вместе
@@ -3253,6 +3295,12 @@ Kick сейчас не отдаёт чат. Скоро попробуем сно
 Края изображений могут быть обрезаны
 Одна трансляция должна остаться
 {name} сейчас не в эфире
+Сообщение удалено
+Забанен
+Временно заблокирован
+Показывать удалённые сообщения
+Только {name}
+Назад ко всем трансляциям
 `,
 pl: `
 Oglądaj razem
@@ -3659,6 +3707,12 @@ Wypełnij cały ekran
 Krawędzie obrazu mogą zostać przycięte
 Jedna transmisja musi zostać
 {name} jest w tym momencie offline
+Wiadomość usunięta
+Zbanowany
+Czasowo wykluczony
+Pokazuj usunięte wiadomości
+Tylko {name}
+Wróć do wszystkich transmisji
 `,
 tr: `
 Birlikte izle
@@ -4065,6 +4119,12 @@ Tüm ekranı doldur
 Görüntülerin kenarları kesilebilir
 Bir yayın kalmalı
 {name} bu anda çevrimdışı
+Mesaj silindi
+Yasaklandı
+Geçici olarak susturuldu
+Silinen mesajları göster
+Yalnızca {name}
+Tüm yayınlara dön
 `,
 gl: `
 Ver xuntos
@@ -4471,6 +4531,12 @@ Encher toda a pantalla
 Os bordos das imaxes poden cortarse
 Ten que quedar un directo
 {name} non está en directo neste momento
+Mensaxe eliminada
+Expulsado
+Suspendido temporalmente
+Amosar as mensaxes eliminadas
+Só {name}
+Volver a todos os directos
 `,
 id: `
 Tonton bersama
@@ -4877,6 +4943,12 @@ Penuhi seluruh layar
 Tepi gambar mungkin terpotong
 Satu siaran harus tetap ada
 {name} sedang offline pada saat ini
+Pesan dihapus
+Diblokir
+Dibisukan sementara
+Tampilkan pesan yang dihapus
+Hanya {name}
+Kembali ke semua siaran
 `,
 ja: `
 同時視聴
@@ -5283,6 +5355,12 @@ Kickがチャットを返していません。まもなく再試行します。
 映像の端が切れることがあります
 配信を1つは残してください
 {name}はこの時点でオフラインです
+メッセージは削除されました
+BAN済み
+タイムアウト中
+削除されたメッセージを表示
+{name} のみ
+すべての配信に戻る
 `,
 'zh-CN': `
 同步观看
@@ -5689,6 +5767,12 @@ Kick 暂时不提供聊天内容，稍后会重试。
 画面边缘可能会被裁剪
 必须保留一个直播
 {name} 此刻不在直播
+消息已删除
+已封禁
+已被暂时禁言
+显示已删除的消息
+仅看 {name}
+返回所有直播
 `,
 'zh-TW': `
 同步觀看
@@ -6095,6 +6179,12 @@ Kick 暫時不提供聊天內容，稍後會重試。
 畫面邊緣可能會被裁切
 必須保留一個直播
 {name} 此刻不在直播中
+訊息已刪除
+已封鎖
+已被暫時禁言
+顯示已刪除的訊息
+只看 {name}
+返回所有直播
 `,
 };
 

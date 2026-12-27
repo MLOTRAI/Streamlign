@@ -123,7 +123,7 @@ async function linesOf(d, from, to, tagged) {
       for (const m of j.comments) {
         const at = start + m.offset_ms - seg.file * 1000;
         if (at >= b) { late = true; break; }
-        if (at >= a && !seen.has(m.id)) { seen.add(m.id); out.push({ at, row: chatLine(m, assets, tagged ? { name: d.info.name, color: COLORS[d.i] } : null) }); }
+        if (at >= a && !m.removed && !seen.has(m.id)) { seen.add(m.id); out.push({ at, row: chatLine(m, assets, tagged ? { name: d.info.name, color: COLORS[d.i] } : null) }); }
       }
       next = late || !j.has_next_page || Number(j.next_cursor) > b + d.adjust + 60000 ? null : { cursor: j.next_cursor };
     }

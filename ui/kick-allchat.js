@@ -1,5 +1,5 @@
 import { T } from './strings.js';
-import { merged, squeeze, noteMark, link, speak, hush, choicesPanel } from './kick-chat.js';
+import { merged, squeeze, noteMark, link, speak, hush, choicesPanel, strike, CHOICES, REMOVED } from './kick-chat.js';
 // Chats of every stream on screen: how one line looks, and the merged live view used by the multi-view.
 
 export const COLORS = ['#35b558', '#4f8fe0', '#d3913a', '#b06cd0', '#d85c6c', '#3bb3b3'];
@@ -26,7 +26,7 @@ export function chatTools() {
   };
   less.onclick = () => useSize(Math.max(11, sizeNow() - 1.5));
   more.onclick = () => useSize(Math.min(22, sizeNow() + 1.5));
-  own.onclick = () => { const open = t.querySelector('.kc-choices'); if (open) open.remove(); else t.append(choicesPanel()); };
+  own.onclick = () => { const open = t.querySelector('.kc-choices'); if (open) open.remove(); else t.append(choicesPanel('kx-row', [...CHOICES, REMOVED])); };
   useSize(sizeNow());
   return t;
 }
@@ -34,6 +34,7 @@ export function chatTools() {
 export function chatLine(m, assets, from) {
   const row = drawLine(m, assets, from);
   row._msg = m;
+  if (m.removed) strike(row, m.removed);
   row._words = plainly(`${m.sender_display} ${m.text} ${m.notice_header || ''}`);
   row.hidden = !row._words.includes(search);
   if (from?.pick) { const b = row.querySelector('.sy-from'); b.onclick = from.pick; b.title = T('Listen to {name}', { name: from.name }); }
@@ -249,9 +250,9 @@ export class AllLive {
     if (kind === 'EmotesLoaded') mine.emotes = data;
     else if (kind === 'BadgesLoaded') mine.badges = data;
     else if (kind === 'Message') this.waiting.push({ login: from, m: data });
-    else if (kind === 'DeleteMessage') this.drop((x) => x.login === from && x.m.id === data.msg_id);
-    else if (kind === 'ClearUser') this.drop((x) => x.login === from && x.m.sender_login === data.login);
-    else if (kind === 'ClearChatAll') this.drop((x) => x.login === from);
+    else if (kind === 'DeleteMessage') this.drop((x) => x.login === from && x.m.id === data.msg_id, 'deleted');
+    else if (kind === 'ClearUser') this.drop((x) => x.login === from && x.m.sender_login === data.login, data.duration_secs ? 'timeout' : 'banned');
+    else if (kind === 'ClearChatAll') this.drop((x) => x.login === from, 'deleted');
   }
 
   // Messages wait this long: the picture was wound back.
@@ -264,11 +265,11 @@ export class AllLive {
     this.over?.clear();
   }
 
-  drop(test) {
+  // They stay in the lists, marked. Over the picture they leave.
+  drop(test, why) {
     this.over?.drop(test);
-    this.waiting = this.waiting.filter((x) => !test(x));
-    this.kept = (this.kept || []).filter((x) => !test(x));
-    for (const box of new Set(Object.values(this.boxes || {}))) for (const r of [...box.children]) if (r._item && test(r._item)) r.remove();
+    for (const x of [...this.waiting, ...(this.kept || [])]) if (test(x) && !x.m.is_notice) x.m.removed ||= why;
+    for (const box of new Set(Object.values(this.boxes || {}))) for (const r of box.children) if (r._item && test(r._item) && !r._item.m.is_notice) strike(r, why);
   }
 
   flush() {

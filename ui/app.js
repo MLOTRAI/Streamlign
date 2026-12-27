@@ -2,7 +2,8 @@ import { Icons } from './icons.js';
 import { SUPPORTED_LANGS, STREAM_LANGS, setAppLanguage, getAppLanguage, t } from './i18n.js';
 import { T, setLang } from './strings.js';
 import { setup as setupPlayer, feedOver, clipOpened, sharpen, playerRows, skipIcon, catchUp } from './kick-player.js';
-import { translate, noteField, noteMark, squeeze, choicesPanel, CHOICES, namesMe, noticeMention } from './kick-chat.js';
+import { frame, playerMenu } from './kick-menu.js';
+import { whyRemoved, translate, noteField, noteMark, squeeze, choicesPanel, CHOICES, namesMe, noticeMention } from './kick-chat.js';
 import { start as startLinks, openLink, lookForPairs, rows as linkRows, entries as linkEntries, wire as wireLinks } from './kick-links.js';
 import { readLink } from './kick-find.js';
 import { step, marks, loadMarks, setLater, setSeen } from './kick-watch.js';
@@ -2819,6 +2820,7 @@ function watchCards() {
 if (typeof document !== 'undefined') setTimeout(watchCards, 0);
 export const rafiq = { sharedDeps, get state() { return state; }, invoke, showToast, navigate, openByLogin, openVod, openClip, watchTogether, joinRoom, multi: (g) => launchMultiGroupSafely(g) };
 if (typeof window !== 'undefined') window.__rafiq = rafiq;
+if (typeof document !== 'undefined') { frame(invoke); playerMenu(() => state); }
 setupPlayer({ persist: () => persistConfig(), write: (text) => { insertTextAtChatCursor(text); }, written: () => getChatInputText(), get state() { return state; }, invoke, showToast, openClip, get bots() { return KNOWN_BOTS; }, bounds: () => getDvrBounds(), seekLive: (s) => seekLiveDvrTo(s), toLive: () => returnToLiveEdge(), lock: (on) => setHlsLiveTimeShiftLock(on), replayPos: () => getChatReplayPlaybackPosMs(), boost: () => { const p = state.config.player; p.audio_boost_200 = !p.audio_boost_200; if (!p.audio_boost_200 && Number(p.volume_percent) > 100) p.volume_percent = 100; persistConfig(); applyAudioSettings(); }, vodId: () => (state.isVod ? String(state.activeVodMeta?.id || state.activeVodMeta?.video_id || '') : '') });
 
 function navigate(view) {
@@ -15424,6 +15426,7 @@ function convertVodCommentToChatMessage(c) {
     is_historical: true,
     _isVodReplay: true,
     _off: Number(c.offset_ms) || 0,
+    ...(c.removed ? { _deleted: true, _modTag: whyRemoved(c.removed) } : {}),
     repeat_count: 1,
   };
 }

@@ -1281,6 +1281,8 @@ function createMainWindow() {
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     show: !SMOKE_TEST,
     autoHideMenuBar: true,
+    // the page draws the first row of the window itself (ui/kick-menu.js)
+    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#14141a', symbolColor: '#ececf1', height: 49 } } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1296,6 +1298,7 @@ function createMainWindow() {
   }
 
   mainWindow = new BrowserWindow(winOpts);
+  for (const [name, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) mainWindow.on(name, () => emitToWindow(mainWindow, 'frame-full', { on }));
   attachAppNavigationGuard(mainWindow);
   attachInputContextMenu(mainWindow);
   attachUiZoom(mainWindow);
@@ -2682,6 +2685,9 @@ ipcMain.handle('xtra:invoke', async (ev, cmd, args = {}) => {
       return handlePopoutSetAlwaysOnTop(args);
     case 'popout_toggle_fullscreen':
       return handlePopoutToggleFullscreen(args);
+    case 'set_frame_color':
+      if (/^#([0-9a-f]{6}|0{8})$/i.test(args?.color) && /^#[0-9a-f]{6}$/i.test(args?.symbol)) { try { mainWindow?.setTitleBarOverlay({ color: args.color, symbolColor: args.symbol, height: 49 }); } catch (_) {} }
+      return null;
     case 'set_window_fullscreen':
       return handleSetWindowFullscreen(ev, args);
     case 'popout_adjust_width':
