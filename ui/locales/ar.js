@@ -889,7 +889,7 @@ export default {
   upd_up_to_date_toast: "Streamlign محدّث بالفعل (v{ver}).",
   upd_check_error: "تعذر التحقق من التحديثات: {err}",
   upd_skipped_toast: "تم تخطي الإصدار v{ver}.",
-  upd_new_toast: "يتوفر التحديث v{ver} — انقر على الشارة أعلى اليمين للتثبيت.",
+  upd_new_toast: "يتوفر التحديث v{ver} — انقر على الشارة أعلى اليسار للتثبيت.",
   ao_zero_gpu: "0% فيديو GPU",
   ao_resume_video: "إعادة تفعيل الفيديو",
   follow: "متابعة",

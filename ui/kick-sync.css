@@ -105,7 +105,7 @@ html:not(.sy-full) [data-do='fill'] { display: none; }
 
 /* parts of the original program that have no counterpart on Kick */
 #btnTopDrops, #btnTopWhispers, #dropsPopover, #whispersPopover, #btnWatchAdblock, #watchAdblockPopover, #adblockOverlayPill, #btnChannelPoints, #watchDropsBadge { display: none !important; }
-#btnAboutCheckUpdate, #btnAboutDiscord, .setting-row:has(#btnCodeLogin, #toggleAutoUpdate, #toggleSilentUpdates, #toggleAutoUpdateBg, [data-ct='auto_claim_drops_enabled'], [data-ct='auto_claim_channel_points']) { display: none !important; }
+#btnAboutDiscord, .setting-row:has(#btnCodeLogin, #toggleAutoUpdate, #toggleSilentUpdates, #toggleAutoUpdateBg, [data-ct='auto_claim_drops_enabled'], [data-ct='auto_claim_channel_points']) { display: none !important; }
 
 /* chats of all streams together */
 .ac-root, #allChatsHolder { display: flex; flex-direction: column; flex: 1; min-height: 0; }
