@@ -1,69 +1,178 @@
-# Streamlign
+<p align="center"><a href="https://github.com/MLOTRAI/Streamlign/releases/latest"><img src="docs/images/banner.png" alt="Streamlign: several Kick streams, one clock" width="100%"></a></p>
 
-Watch several [Kick](https://kick.com) streams **on one clock**. For Windows, Android phones and Google TV / Android TV.
+<p align="center">
+<a href="https://github.com/MLOTRAI/Streamlign/releases/latest"><img src="https://img.shields.io/github/v/release/MLOTRAI/Streamlign?label=latest&color=34b75a" alt="Latest version"></a>
+<img src="https://img.shields.io/badge/Windows%20%C2%B7%20Android%20%C2%B7%20Google%20TV-20262c" alt="Windows, Android, Google TV">
+<img src="https://img.shields.io/badge/15%20languages-20262c" alt="15 languages">
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-20262c" alt="Licence AGPL-3.0"></a>
+</p>
 
-When friends play together and each of them streams it, Streamlign finds the recordings that ran at the same time and plays them side by side, lined up to the same real moment. Seek in one and all of them follow, chats included.
+<p align="center"><b><a href="https://github.com/MLOTRAI/Streamlign/releases/latest">Download</a></b> · <a href="#what-it-does">What it does</a> · <a href="#install">Install</a> · <a href="#questions">Questions</a> · <a href="docs/README.ar.md">العربية</a></p>
 
-**[Download](https://github.com/MLOTRAI/Streamlign/releases/latest)** · [العربية](docs/README.ar.md)
+When friends play together and each of them streams it on [Kick](https://kick.com), Streamlign finds the recordings that ran at the same time and plays them side by side, lined up to the same real moment. Seek in one and all of them follow, chats included. Free, no account needed.
 
 ![Two streams of one match on one clock, each with its chat](docs/images/together.png)
 
-| Best moments in one video | On the phone, and the phone as a remote |
+## Download
+
+Open the **[latest version](https://github.com/MLOTRAI/Streamlign/releases/latest)** and take the file for your device:
+
+| Your device | File |
 |---|---|
-| ![Choosing the best moments](docs/images/moments.png) | ![Categories, two streams together, remote control](docs/images/phone.png) |
-| **Windows** | **Google TV** |
-| ![Categories on Windows](docs/images/windows.png) | ![Categories on Google TV](docs/images/tv.png) |
+| Windows 10 or 11 (64-bit) | `Streamlign-Setup-….exe` |
+| Windows, without installing | `Streamlign-Windows-….zip` |
+| Android phone or tablet (8 or newer) | `Streamlign-Android-….apk` |
+| Google TV / Android TV (8 or newer) | `Streamlign-TV-….apk` |
+
+Later versions come by themselves: the program offers them, and one button installs them. More in [Install](#install).
 
 ## What it does
 
-- **Watch together:** up to six recordings or live streams on one true-time clock, straight from Kick, nothing to download first.
-- **Finds shared streams for you:** among the channels you follow, on any channel page, and under the title of a video ("With …", "Same time as …").
-- **Every chat at once:** merged into one list, side by side, under each video, beside it, or at the sides. In recordings the chat is replayed at the right moment and stays when you seek.
-- **Layouts:** grid, one large, one only, and three with chats around the videos.
-- **Chat over the video:** as a clear list, or as comments that cross the picture.
-- **Go back 30, 60 or 90 seconds** in a live stream and return by itself; jump to the moments when the chat was busiest, each with its picture and what people wrote.
-- **Captions** where Kick makes them, in live streams and recordings, in the language and size you choose. Kick does not recognise Arabic speech yet.
-- **Take a picture** of the video, or of all videos together, and make quiet streams **up to twice as loud**.
-- **A notice** when someone mentions you in the chat while you are in another window (Windows).
-- **After a stutter** it offers what you missed, or continues from the same moment, and catches up with live gently.
-- **Repeat a part** of a recording, **zoom** into the picture (Ctrl + wheel, or the remote), and choose how far the skip buttons go.
-- **Watch later**, and marks on the videos you have already watched.
-- **Record** a live stream while watching it (Windows): your own channel without a limit, up to 3 minutes of others.
-- **Clearer picture:** the graphics card enlarges and sharpens low-quality streams.
-- **More in the chat:** search the whole chat of a recording and jump to the message, emotes of 7TV, BetterTTV and FrankerFaceZ, repeated messages merged, emotes without movement, messages read aloud. On Windows also: translate a message, private notes about people, ready messages, previews of links and Arabic fonts.
-- **Together, further:** jump to the moment when every chat went wild at once, let the sound go by itself to whoever gets loud, share a link that opens all streams at the same moment, and save one video with every view side by side or one above the other (Windows). Saving videos needs the free ffmpeg; if you do not have it, one button in the program gets it (115 MB).
-- **With friends:** start a room, send its link or code, and everyone sees the same moment; anyone can play, pause or skip for all. On Windows, phones and TV, together.
-- **One calm look on TV and phone:** a front page with what you follow, streams that are live together and what you left unfinished; one bar of buttons in the player and everything else in a menu at the side. On the TV, OK plays and holding OK (or the menu key) shows more choices; on the phone, tap the three dots, and tap twice at the side of the picture to skip.
-- **Your phone as the remote of the TV:** scan the code in the settings of the TV app; nothing to install. Type searches, paste links, seek and steer.
-- **Videos to share:** the best moments of an evening in one video, found from the chats and chosen by you; and upright videos for phones with the streams and their chat, emotes included (Windows).
-- **Finding and following:** clips by date, length or views; a notice when two channels you follow are live together; Kick links open in the program (`streamlign:` links, a bookmark button for your browser, links you copied). On the TV the lists renew themselves and it can tell you when a followed channel goes live, also while the app is closed.
-- **Computer and TV:** move follows, videos kept for later and settings between both with a code shown on the TV. It goes straight from one to the other inside your home network, not encrypted, and never contains your Kick account.
-- **Clips** play one after another, and can be saved in the quality you choose (Windows).
-- **Search** channels, categories, titles and recordings; browse categories; follow channels without an account.
-- **15 languages:** English, العربية, Deutsch, Español, Français, Galego, Bahasa Indonesia, Italiano, 日本語, Polski, Português (Brasil), Русский, Türkçe, 简体中文, 繁體中文. Right-to-left pages are supported.
+### Watch together
+
+- Up to **six live streams or recordings on one clock**, straight from Kick, nothing to download first.
+- **Finds shared streams for you:** among the channels you follow, on any channel page, and under the title of a video ("Same time as …").
+- **Fine sync by sound:** it compares what is heard in each stream and corrects the last small difference.
+- **Every chat at once:** merged, side by side, or under each video. In recordings the chat plays along and stays when you seek.
+- **Rooms with friends:** send a link or code, and everyone sees the same moment, on Windows, phones and TV.
+
+### Never miss the moment
+
+- **Go back 30, 60 or 90 seconds** in a live stream, and return by itself.
+- **Jump to the busiest moments** of the chat, each with its picture and what people wrote, or to the moment when every chat went wild at once.
+- **Best moments in one video:** found from the chats, chosen by you (Windows).
+- **Upright videos for phones** with the streams and their chat (Windows).
+
+![Choosing the best moments of an evening](docs/images/moments.png)
+
+### On the phone and the TV
+
+- Made for each: a bar and menus for the remote on TV, touch on the phone.
+- **Your phone as the remote of the TV:** scan a code, nothing to install. Type searches, paste links, seek and steer.
+- **Move your follows and settings** between computer and TV with a code.
+
+![Categories, two streams together, and the phone as a remote](docs/images/phone.png)
+
+<details>
+<summary><b>Everything else it can do</b></summary>
+
+**Picture and sound**
+- Layouts: grid, one large, one only, and three with chats around the videos.
+- Clearer picture: the graphics card enlarges and sharpens low-quality streams.
+- Zoom into the picture, take a picture of one video or all of them, make quiet streams up to twice as loud.
+- Captions where Kick makes them. Kick does not recognise Arabic speech yet.
+- Sound that goes by itself to whoever gets loud.
+- After a stutter it offers what you missed, or continues from the same moment.
+
+**Chat**
+- Chat over the video, as a list or as comments that cross the picture.
+- Search the whole chat of a recording and jump to the message.
+- Emotes of 7TV, BetterTTV and FrankerFaceZ; repeated messages merged; emotes without movement; messages read aloud.
+- On Windows also: a notice when someone mentions you, translating a message, private notes about people, ready messages, previews of links, Arabic fonts.
+
+**Finding and following**
+- Follow channels without an account; search channels, categories, titles and recordings.
+- Clips by date, length or views, played one after another.
+- Watch later, and marks on what you have already watched.
+- Notices when a followed channel goes live, and when two of them are live together.
+- Kick links open in the program: `streamlign:` links, a bookmark button for your browser, or links you copied.
+
+**Saving (Windows)**
+- Save a part of a recording, one video with every view, or a clip in the quality you choose.
+- Record a live stream while watching: your own channel without a limit, up to 3 minutes of others.
+- Copy a link that opens all streams at the same moment.
+
+</details>
+
+| Windows | Google TV |
+|---|---|
+| ![Categories on Windows](docs/images/windows.png) | ![Categories on Google TV](docs/images/tv.png) |
+
+### What works where
 
 | | Windows | Android phone | Google TV |
 |---|:-:|:-:|:-:|
 | Live streams, recordings, chats, layouts, shared streams | ✓ | ✓ | ✓ |
-| Fine sync by comparing the sound | ✓ | ✓ | ✓ |
-| Rooms with friends | ✓ | ✓ | ✓ |
-| Save a clip of every stream, or one video with all views | ✓ (ffmpeg, by one button) | – | – |
-| Copy a link to a shared moment | ✓ | opens them | opens them |
+| Fine sync by sound, rooms with friends | ✓ | ✓ | ✓ |
+| Shared moment by link | makes and opens | opens | opens |
+| Saving videos | ✓ | – | – |
 | Signing in and writing in chat | ✓ | – | – |
+
+**Languages:** English, العربية, Deutsch, Español, Français, Galego, Bahasa Indonesia, Italiano, 日本語, Polski, Português (Brasil), Русский, Türkçe, 简体中文, 繁體中文.
 
 ## Install
 
-**Windows 10 or 11 (64-bit):** download and run `Streamlign-Setup-….exe`. It needs no administrator. It is not signed, so Windows may ask before it opens.
-
+**Windows:** run `Streamlign-Setup-….exe`. It needs no administrator.
 Without installing: extract `Streamlign-Windows-….zip` to a folder with a short path and run `Streamlign.exe`. Your settings are in the `data` folder beside it.
 
-**Google TV / Android TV (Android 8 or newer):** download `Streamlign-TV-….apk` on a computer and install it with `adb install Streamlign-TV-….apk`, or open it on the TV with a file manager after allowing apps from unknown sources. Everything works with the remote: arrows and OK; Back hides the controls and then closes the player.
+**Android phone or tablet:** open `Streamlign-Android-….apk` on the phone and allow the installation.
 
-**Android phone or tablet (Android 8 or newer):** open `Streamlign-Android-….apk` on the phone and allow the installation. It is the same app as the one for TV; it shows itself for touch, upright or turned.
+**Google TV / Android TV:** open `Streamlign-TV-….apk` on the TV with a file manager after allowing apps from unknown sources, or install it from a computer:
 
-**Updates (from 1.1.0 on):** the program looks for a new version when it starts and offers it; one button downloads it, checks it, installs it and opens it again. Your settings stay. On the TV, Android asks once for permission to install. It can be turned off in the settings, where you can also look for a new version yourself.
+```
+adb install Streamlign-TV-….apk
+```
 
-## Build
+**Updates (from 1.1.0 on):** the program looks for a new version when it starts; one button downloads it, checks it, installs it and opens it again. Your settings stay. You can turn this off in the settings.
+
+### Start watching together
+
+1. Open **Watch together** and type the names of two channels or more.
+2. Choose a time when they were live together.
+
+Faster: press **Watch together** under any stream or video, or "Same time as …" under its title.
+
+<details>
+<summary><b>Keys and touches</b></summary>
+
+| Windows | |
+|---|---|
+| Space | play or pause |
+| ← → | 10 seconds; with Shift, one minute |
+| 1 to 6, 0 | hear one stream, or all |
+| A | the loudest one |
+| M | add a mark |
+| F | full screen |
+| Ctrl + wheel | zoom |
+
+**TV:** arrows and OK. OK plays; holding OK, or the menu key, shows more choices. Back hides the buttons, then closes the player and returns to the card you opened.
+
+**Phone:** the three dots beside a card show more choices. Tap twice at the side of the picture to skip.
+
+</details>
+
+## Questions
+
+**Windows warns me before opening it. Why?** The installer is not signed, because a signing certificate costs money. The code is all here, and GitHub shows the SHA-256 of every file beside it on the download page.
+
+**Do I need a Kick account?** No. You can watch, search and follow without one. Signing in, on Windows, is for writing in chat and the like.
+
+**The streams are slightly apart.** Choose **More → Adjust by hand**. Streamers set their own delay, and quiet stretches are hard to compare by sound.
+
+**Why does saving a video ask for ffmpeg?** It is the free tool that joins and cuts videos. If you do not have it, one button in the program gets it (115 MB).
+
+**Was it tested on real phones and TVs?** So far on an emulator only. If something looks wrong on your device, please [tell me](https://github.com/MLOTRAI/Streamlign/issues/new/choose).
+
+## Privacy
+
+Streamlign collects nothing about you and has no server of its own. Besides Kick it uses these services:
+
+| Service | When | What it gets |
+|---|---|---|
+| 7TV, BetterTTV, FrankerFaceZ | reading chat | which channel's emotes to load |
+| GitHub | looking for a new version, or getting ffmpeg when you press its button | the request only |
+| [ntfy.sh](https://ntfy.sh) | in a room with friends | notes it cannot read, encrypted with the room's code |
+| [MyMemory](https://mymemory.translated.net) | when you press Translate | the text of that one message |
+| YouTube | pointing at a YouTube link | which video, to show its title |
+
+Like every website, these services see your internet address. The phone remote, and moving settings between computer and TV, stay inside your home network. Both are unencrypted there, and your Kick account is never sent.
+
+## Help and build
+
+Found a problem or have an idea? [Open an issue](https://github.com/MLOTRAI/Streamlign/issues/new/choose), in English or Arabic. Most translations were made with the help of a machine, so corrections are welcome: edit `ui/strings.js` or `ui/locales/`, and `npm run check` makes sure every text exists in every language.
+
+<details>
+<summary><b>Build it yourself</b></summary>
 
 Windows needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and [Python 3](https://python.org):
 
@@ -77,8 +186,6 @@ The installer also needs [NSIS 3](https://nsis.sourceforge.io) and Pillow (`pip 
 
 The Android app (one file for phones and TV) needs only Python, a JDK (`JAVA_HOME`) and the Android SDK with build-tools and a platform (`ANDROID_HOME`): `npm run build:tv`.
 
-`npm run check` makes sure that every text exists in every language. To correct a translation, edit `ui/strings.js` or `ui/locales/`.
-
 | Where | What |
 |---|---|
 | `electron/kick.js`, `electron/kick-sync.js` | everything asked of Kick, and the shared clock; used by both versions |
@@ -86,12 +193,10 @@ The Android app (one file for phones and TV) needs only Python, a JDK (`JAVA_HOM
 | `tv/` | the Android app: a small shell, pages made for a remote, and `phone.css` for touch |
 | `crates/` | local settings and statistics |
 
-## Good to know
-
-This is an **unofficial** program. It is not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice. It collects nothing and has no server of its own; besides Kick it reads emotes from 7TV, BetterTTV and FrankerFaceZ and asks GitHub for new versions. When you press Translate, the text of that one message goes to [MyMemory](https://mymemory.translated.net); pointing at a YouTube link asks YouTube for its title. A room with friends sends its notes (which recordings, which moment, playing or not) through the free service [ntfy.sh](https://ntfy.sh); they are encrypted with the code of the room, which the service never gets, but like every website it sees your internet address. The phone remote works inside your home network, unencrypted, and only while you have switched it on.
-
-Most of the translations were made with the help of a machine; corrections are welcome.
+</details>
 
 ## Licence
 
 [AGPL-3.0](LICENSE). Streamlign is a modified version of [XtraPlus Desktop](https://github.com/razeNFR/XtraPlus-Desktop) by razeNFR; see [NOTICE.md](NOTICE.md) for what was changed.
+
+**Unofficial:** not made, endorsed or supported by Kick. It uses the same public addresses as Kick's website, which may change without notice.

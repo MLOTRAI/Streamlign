@@ -1,0 +1,27 @@
+name: Something is wrong · مشكلة
+description: Tell what does not work, in English or Arabic · أخبرنا بما لا يعمل، بالعربية أو الإنجليزية
+labels: [bug]
+body:
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device · الجهاز
+      options: [Windows, Android phone or tablet · هاتف أو جهاز لوحي, Google TV / Android TV · تلفاز]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version · الإصدار
+      description: It is in the settings · تجده في الإعدادات
+      placeholder: 1.9.0
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? · ماذا حدث، وماذا كنت تتوقع؟
+      description: A picture helps. Hide anything private in it. · الصورة تساعد. أخفِ منها أي شيء خاص.
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes:
+      label: Channel or video on Kick, if it matters · القناة أو الفيديو على Kick، إن كان له علاقة

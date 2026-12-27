@@ -1,0 +1,17 @@
+name: An idea · فكرة
+description: Something you would like Streamlign to do · شيء تتمنى أن يفعله البرنامج
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do? · ماذا تريد أن تفعل؟
+    validations: { required: true }
+  - type: checkboxes
+    id: where
+    attributes:
+      label: Where? · أين؟
+      options:
+        - label: Windows
+        - label: Android phone · الهاتف
+        - label: Google TV · التلفاز
