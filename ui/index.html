@@ -22,7 +22,7 @@
         </div>
       </div>
 
-      <div id="topbarStreamTabs" class="topbar-stream-tabs hidden" role="tablist" aria-label="Stream tabs"></div>
+      <div id="topbarStreamTabs" class="topbar-stream-tabs hidden" role="tablist" data-t-aria="Open streams"></div>
 
       <div class="search-wrap">
         <form id="searchForm" class="search-box">
@@ -544,7 +544,7 @@
                       </div>
 
                       <!-- Real live decoded quality indicator — ALWAYS on the left of HUD action buttons (click toggles Video Stats!) -->
-                      <button id="btnHudQuality" class="hud-quality-btn" data-i18n-title="tt_quality" title="Qualité actuelle (cliquer pour afficher/fermer les statistiques vidéo)">Auto</button>
+                      <button id="btnHudQuality" class="hud-quality-btn" data-i18n-title="tt_quality" title="Qualité actuelle (cliquer pour afficher/fermer les statistiques vidéo)" data-t="Automatic">Automatic</button>
 
                       <!-- Single Clean Player Settings Gear (Quality, Audio Norm, Speed, Zoom, Adblock, Stats) -->
                       <div class="popover-anchor">
@@ -573,7 +573,7 @@
               <div id="watchChannelBar" class="channel-bar">
                 <div class="channel-avatar-wrap">
                   <img id="watchAvatar" class="channel-avatar" alt="" />
-                  <span id="watchAvatarLive" class="avatar-live-tag">LIVE</span>
+                  <span id="watchAvatarLive" class="avatar-live-tag" data-i18n="live_now">Live</span>
                 </div>
                 <div class="channel-bar-body">
                   <div class="channel-row-top">
@@ -696,16 +696,16 @@
                   <div class="cov-font-group">
                     <span class="cov-lbl" data-i18n="cov_font_size">Texte</span>
                     <button type="button" id="btnCovFontDown" class="cov-mini-btn" title="-">A−</button>
-                    <span id="covFontVal" class="cov-font-val">Auto</span>
+                    <span id="covFontVal" class="cov-font-val" data-t="Automatic">Automatic</span>
                     <button type="button" id="btnCovFontUp" class="cov-mini-btn" title="+">A+</button>
                   </div>
                   <div id="covBgSwatches" class="cov-bg-swatches">
-                    <button type="button" class="cov-swatch" data-cov-bg="" title="Auto" style="background:linear-gradient(135deg,#0c0c12 50%,#f4f5f9 50%)"></button>
-                    <button type="button" class="cov-swatch" data-cov-bg="#000000" title="Noir" style="background:#000000"></button>
-                    <button type="button" class="cov-swatch" data-cov-bg="#0e0e14" title="Sombre" style="background:#0e0e14"></button>
-                    <button type="button" class="cov-swatch" data-cov-bg="#1a122b" title="Violet" style="background:#1a122b"></button>
-                    <button type="button" class="cov-swatch" data-cov-bg="#ffffff" title="Clair" style="background:#ffffff"></button>
-                    <label class="cov-swatch cov-swatch-picker" title="Couleur personnalisée">
+                    <button type="button" class="cov-swatch" data-cov-bg="" data-t-title="Automatic" style="background:linear-gradient(135deg,#0c0c12 50%,#f4f5f9 50%)"></button>
+                    <button type="button" class="cov-swatch" data-cov-bg="#000000" data-t-title="Black" style="background:#000000"></button>
+                    <button type="button" class="cov-swatch" data-cov-bg="#0e0e14" data-t-title="Dark" style="background:#0e0e14"></button>
+                    <button type="button" class="cov-swatch" data-cov-bg="#1a122b" data-t-title="Purple" style="background:#1a122b"></button>
+                    <button type="button" class="cov-swatch" data-cov-bg="#ffffff" data-t-title="White" style="background:#ffffff"></button>
+                    <label class="cov-swatch cov-swatch-picker" data-t-title="Custom colour">
                       <input type="color" id="covBgCustom" value="#0c0c12" />
                       <span>+</span>
                     </label>
@@ -831,7 +831,7 @@
                     <button type="button" id="btnChatIdentity" class="chat-in-btn chat-id-btn" data-i18n-title="tt_chat_identity" title="Identité de discussion"></button>
                     <span id="chatReadonlyLock" class="chat-readonly-lock hidden" aria-hidden="true"></span>
                     <div id="chatInput" class="chat-rich-input is-empty" contenteditable="true" role="textbox" aria-multiline="false" spellcheck="true" data-i18n-placeholder="chat_input" placeholder="Envoyer un message"></div>
-                    <button type="button" id="btnQuick" class="chat-in-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+                    <button type="button" id="btnQuick" class="chat-in-btn" data-t-title="Ready messages"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
                     <button type="button" id="btnEmotePicker" class="chat-in-btn" data-i18n-title="tt_emotes" title="Emotes"></button>
                   </div>
                 </div>
@@ -908,15 +908,15 @@
             <div class="logs-toolbar">
               <div class="logs-filters" id="diagCatFilters">
                 <button class="seg-btn active" data-cat="ALL" data-i18n="logs_all">Tous</button>
-                <button class="seg-btn" data-cat="ADBLOCK">Adblock</button>
-                <button class="seg-btn" data-cat="SWAP">Swap</button>
-                <button class="seg-btn" data-cat="BUFFER">Buffer</button>
+                <button class="seg-btn" data-cat="ADBLOCK" data-t="Ads">Ads</button>
+                <button class="seg-btn" data-cat="SWAP" data-t="Switching">Switching</button>
+                <button class="seg-btn" data-cat="BUFFER" data-i18n="vs_kpi_buf">Buffer</button>
                 <button class="seg-btn" data-cat="HLS">HLS</button>
                 <button class="seg-btn" data-cat="DVR">DVR</button>
-                <button class="seg-btn" data-cat="VOD">VOD</button>
+                <button class="seg-btn" data-cat="VOD" data-i18n="drpc_mode_vod">VOD</button>
                 <button class="seg-btn" data-cat="DISCORD">Discord</button>
                 <button class="seg-btn" data-cat="PREVIEW" data-i18n="logs_previews">Aperçus</button>
-                <button class="seg-btn" data-cat="POINTS">Points/Drops</button>
+                <button class="seg-btn" data-cat="POINTS" data-i18n="cp_default_name">Channel Points</button>
                 <button class="seg-btn" data-cat="NET" data-i18n="logs_network">Réseau</button>
                 <button class="seg-btn" data-cat="ERR" data-i18n="logs_errors">Erreurs</button>
               </div>
@@ -1029,9 +1029,9 @@
           <div id="msPickerLayoutRow" class="ms-drawer-layout-row">
             <span class="ms-drawer-layout-lbl" data-i18n="ms_layout_lbl">Disposition</span>
             <div class="ms-drawer-layout-seg" id="msPickerLayoutPick">
-              <button type="button" data-mlay="auto" class="ms-dl-btn active">Auto</button>
+              <button type="button" data-mlay="auto" class="ms-dl-btn active" data-t="Automatic">Automatic</button>
               <button type="button" data-mlay="side" class="ms-dl-btn" data-i18n="ms_lay_side">Côte à côte</button>
-              <button type="button" data-mlay="focus" class="ms-dl-btn">Focus</button>
+              <button type="button" data-mlay="focus" class="ms-dl-btn" data-t="One large">One large</button>
               <button type="button" data-mlay="cinema" class="ms-dl-btn" data-i18n="ms_lay_cinema">Cinéma</button>
               <button type="button" data-mlay="under" class="ms-dl-btn">Cinéma</button>
               <button type="button" data-mlay="sides" class="ms-dl-btn">Cinéma</button>

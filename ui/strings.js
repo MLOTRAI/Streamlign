@@ -374,6 +374,35 @@ Picture and chat
 Layout
 Find a moment
 You missed {n} s. Touch here to watch them.
+Left
+Hidden
+Automatic
+Black
+Dark
+Purple
+White
+Custom colour
+Green
+Indigo
+Blue
+Sky blue
+Teal
+Emerald
+Lime
+Amber
+Orange
+Red
+Pink
+Silver
+Badges
+Emoji
+Open streams
+{n} messages per second
+Testing…
+Paused for 10 minutes
+Ads
+Switching
+Kick is not giving the chat right now. Trying again soon.
 `);
 
 const PACKS = {
@@ -747,6 +776,35 @@ OK: مشاهدة · اضغط OK مطولًا: خيارات أخرى
 التوزيع
 البحث عن لحظة
 فاتتك {n} ث. المس هنا لمشاهدتها.
+اليسار
+مخفية
+تلقائي
+أسود
+داكن
+بنفسجي
+أبيض
+لون مخصص
+أخضر
+نيلي
+أزرق
+سماوي
+أخضر مزرق
+زمردي
+ليموني
+كهرماني
+برتقالي
+أحمر
+وردي
+فضي
+الشارات
+إيموجي
+البثوث المفتوحة
+{n} رسائل في الثانية
+جارٍ الاختبار…
+متوقف 10 دقائق
+الإعلانات
+التبديل
+لا يعطي Kick الدردشة الآن. ستُعاد المحاولة قريبًا.
 `,
 fr: `
 Regarder ensemble
@@ -1118,6 +1176,35 @@ Image et chat
 Disposition
 Trouver un moment
 Vous avez manqué {n} s. Touchez ici pour les voir.
+Gauche
+Masqué
+Automatique
+Noir
+Sombre
+Violet
+Blanc
+Couleur personnalisée
+Vert
+Indigo
+Bleu
+Bleu ciel
+Bleu-vert
+Émeraude
+Citron vert
+Ambre
+Orange
+Rouge
+Rose
+Argent
+Badges
+Emoji
+Streams ouverts
+{n} messages par seconde
+Test en cours…
+En pause pendant 10 minutes
+Publicités
+Basculement
+Kick ne donne pas le chat pour le moment. Nouvel essai bientôt.
 `,
 de: `
 Gemeinsam ansehen
@@ -1489,6 +1576,35 @@ Bild und Chat
 Anordnung
 Einen Moment finden
 Du hast {n} s verpasst. Hier berühren, um sie zu sehen.
+Links
+Ausgeblendet
+Automatisch
+Schwarz
+Dunkel
+Lila
+Weiß
+Eigene Farbe
+Grün
+Indigo
+Blau
+Himmelblau
+Petrol
+Smaragd
+Limette
+Bernstein
+Orange
+Rot
+Rosa
+Silber
+Abzeichen
+Emoji
+Offene Streams
+{n} Nachrichten pro Sekunde
+Wird getestet…
+10 Minuten pausiert
+Werbung
+Umschalten
+Kick liefert den Chat gerade nicht. Neuer Versuch in Kürze.
 `,
 es: `
 Ver juntos
@@ -1860,6 +1976,35 @@ Imagen y chat
 Disposición
 Buscar un momento
 Te perdiste {n} s. Toca aquí para verlos.
+Izquierda
+Oculto
+Automático
+Negro
+Oscuro
+Morado
+Blanco
+Color personalizado
+Verde
+Índigo
+Azul
+Azul cielo
+Verde azulado
+Esmeralda
+Lima
+Ámbar
+Naranja
+Rojo
+Rosa
+Plata
+Insignias
+Emoji
+Directos abiertos
+{n} mensajes por segundo
+Probando…
+En pausa 10 minutos
+Anuncios
+Cambio
+Kick no entrega el chat ahora mismo. Se reintentará pronto.
 `,
 it: `
 Guarda insieme
@@ -2231,6 +2376,35 @@ Immagine e chat
 Disposizione
 Trova un momento
 Hai perso {n} s. Tocca qui per vederli.
+Sinistra
+Nascosta
+Automatico
+Nero
+Scuro
+Viola
+Bianco
+Colore personalizzato
+Verde
+Indaco
+Blu
+Celeste
+Verde acqua
+Smeraldo
+Lime
+Ambra
+Arancione
+Rosso
+Rosa
+Argento
+Badge
+Emoji
+Dirette aperte
+{n} messaggi al secondo
+Prova in corso…
+In pausa per 10 minuti
+Pubblicità
+Passaggio
+Kick non fornisce la chat in questo momento. Nuovo tentativo a breve.
 `,
 'pt-BR': `
 Assistir juntos
@@ -2602,6 +2776,35 @@ Imagem e chat
 Disposição
 Encontrar um momento
 Você perdeu {n} s. Toque aqui para ver.
+Esquerda
+Oculto
+Automático
+Preto
+Escuro
+Roxo
+Branco
+Cor personalizada
+Verde
+Índigo
+Azul
+Azul-celeste
+Verde-azulado
+Esmeralda
+Limão
+Âmbar
+Laranja
+Vermelho
+Rosa
+Prata
+Emblemas
+Emoji
+Lives abertas
+{n} mensagens por segundo
+Testando…
+Em pausa por 10 minutos
+Anúncios
+Troca
+O Kick não está enviando o chat agora. Nova tentativa em breve.
 `,
 ru: `
 Смотреть вместе
@@ -2973,6 +3176,35 @@ OK: смотреть · удерживать OK: другие действия
 Расположение
 Найти момент
 Вы пропустили {n} с. Коснитесь здесь, чтобы посмотреть.
+Слева
+Скрыт
+Автоматически
+Чёрный
+Тёмный
+Фиолетовый
+Белый
+Свой цвет
+Зелёный
+Индиго
+Синий
+Голубой
+Бирюзовый
+Изумрудный
+Лаймовый
+Янтарный
+Оранжевый
+Красный
+Розовый
+Серебристый
+Значки
+Эмодзи
+Открытые трансляции
+{n} сообщ. в секунду
+Проверка…
+Пауза на 10 минут
+Реклама
+Переключение
+Kick сейчас не отдаёт чат. Скоро попробуем снова.
 `,
 pl: `
 Oglądaj razem
@@ -3344,6 +3576,35 @@ Obraz i czat
 Układ
 Znajdź moment
 Ominęło cię {n} s. Dotknij tutaj, aby je obejrzeć.
+Po lewej
+Ukryty
+Automatycznie
+Czarny
+Ciemny
+Fioletowy
+Biały
+Własny kolor
+Zielony
+Indygo
+Niebieski
+Błękitny
+Morski
+Szmaragdowy
+Limonkowy
+Bursztynowy
+Pomarańczowy
+Czerwony
+Różowy
+Srebrny
+Odznaki
+Emoji
+Otwarte transmisje
+{n} wiadomości na sekundę
+Sprawdzanie…
+Wstrzymane na 10 minut
+Reklamy
+Przełączanie
+Kick nie udostępnia teraz czatu. Wkrótce kolejna próba.
 `,
 tr: `
 Birlikte izle
@@ -3715,6 +3976,35 @@ Görüntü ve sohbet
 Düzen
 Bir an bul
 {n} sn kaçırdın. İzlemek için buraya dokun.
+Solda
+Gizli
+Otomatik
+Siyah
+Koyu
+Mor
+Beyaz
+Özel renk
+Yeşil
+Çivit
+Mavi
+Gök mavisi
+Deniz yeşili
+Zümrüt
+Misket limonu
+Kehribar
+Turuncu
+Kırmızı
+Pembe
+Gümüş
+Rozetler
+Emoji
+Açık yayınlar
+Saniyede {n} mesaj
+Deneniyor…
+10 dakika duraklatıldı
+Reklamlar
+Geçiş
+Kick şu anda sohbeti vermiyor. Yakında yeniden denenecek.
 `,
 gl: `
 Ver xuntos
@@ -4086,6 +4376,35 @@ Imaxe e chat
 Disposición
 Buscar un momento
 Perdiches {n} s. Toca aquí para velos.
+Esquerda
+Oculto
+Automático
+Negro
+Escuro
+Morado
+Branco
+Cor personalizada
+Verde
+Índigo
+Azul
+Azul celeste
+Verde azulado
+Esmeralda
+Lima
+Ámbar
+Laranxa
+Vermello
+Rosa
+Prata
+Insignias
+Emoji
+Directos abertos
+{n} mensaxes por segundo
+Probando…
+En pausa 10 minutos
+Anuncios
+Cambio
+Kick non entrega o chat agora mesmo. Volverase intentar en breve.
 `,
 id: `
 Tonton bersama
@@ -4457,6 +4776,35 @@ Gambar dan chat
 Tata letak
 Cari momen
 Kamu melewatkan {n} dtk. Sentuh di sini untuk menontonnya.
+Kiri
+Disembunyikan
+Otomatis
+Hitam
+Gelap
+Ungu
+Putih
+Warna sendiri
+Hijau
+Nila
+Biru
+Biru langit
+Hijau kebiruan
+Zamrud
+Hijau limau
+Kuning sawo
+Oranye
+Merah
+Merah muda
+Perak
+Lencana
+Emoji
+Siaran terbuka
+{n} pesan per detik
+Menguji…
+Dijeda 10 menit
+Iklan
+Peralihan
+Kick sedang tidak memberikan obrolan. Akan dicoba lagi sebentar lagi.
 `,
 ja: `
 同時視聴
@@ -4828,6 +5176,35 @@ OK：視聴 · OK長押し：その他の操作
 レイアウト
 場面を探す
 {n}秒見逃しました。ここをタッチすると見られます。
+左
+非表示
+自動
+黒
+暗い色
+紫
+白
+好きな色
+緑
+藍色
+青
+空色
+青緑
+エメラルド
+ライム
+琥珀色
+オレンジ
+赤
+ピンク
+銀色
+バッジ
+絵文字
+開いている配信
+1秒に{n}件
+テスト中…
+10分間停止中
+広告
+切り替え
+Kickがチャットを返していません。まもなく再試行します。
 `,
 'zh-CN': `
 同步观看
@@ -5199,6 +5576,35 @@ OK：观看 · 长按 OK：更多选项
 布局
 查找精彩时刻
 你错过了 {n} 秒。点按此处观看。
+左侧
+隐藏
+自动
+黑色
+深色
+紫色
+白色
+自定义颜色
+绿色
+靛蓝
+蓝色
+天蓝
+蓝绿
+翠绿
+青柠
+琥珀
+橙色
+红色
+粉色
+银色
+徽章
+表情符号
+已打开的直播
+每秒 {n} 条消息
+正在测试…
+暂停 10 分钟
+广告
+切换
+Kick 暂时不提供聊天内容，稍后会重试。
 `,
 'zh-TW': `
 同步觀看
@@ -5570,6 +5976,35 @@ OK：觀看 · 長按 OK：更多選項
 版面配置
 尋找精彩時刻
 你錯過了 {n} 秒。點按此處觀看。
+左側
+隱藏
+自動
+黑色
+深色
+紫色
+白色
+自訂顏色
+綠色
+靛藍
+藍色
+天藍
+藍綠
+翠綠
+萊姆
+琥珀
+橘色
+紅色
+粉紅
+銀色
+徽章
+表情符號
+已開啟的直播
+每秒 {n} 則訊息
+正在測試…
+暫停 10 分鐘
+廣告
+切換
+Kick 暫時不提供聊天內容，稍後會重試。
 `,
 };
 

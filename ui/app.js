@@ -552,7 +552,7 @@ function fmtDurationMs(ms) {
   const mins = Math.floor((ms || 0) / 60000);
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`;
+  return h > 0 ? `${h}h${String(m).padStart(2, '0')}` : t('sleep_min_opt', { n: m });
 }
 
 function fmtDurationSecs(sec) {
@@ -763,7 +763,7 @@ async function init() {
     const sel = $(id);
     if (sel) {
       const autoOpt = sel.querySelector('option[value="auto"]');
-      if (autoOpt) autoOpt.textContent = `Auto (${sysCode})`;
+      if (autoOpt) autoOpt.textContent = `${T('Automatic')} (${sysCode})`;
       sel.value = state.langFilter;
     }
   });
@@ -1243,7 +1243,7 @@ function mountStaticIcons() {
   $('btnFullscreen').innerHTML = Icons.maximize(20);
   updateWatchAdblockButton();
   $('btnWatchMulti').innerHTML = `${Icons.grid(14)}<span class="cag-lbl">${T('Multi-view')}</span>`;
-  $('btnWatchMulti').title = 'Multi-Stream';
+  $('btnWatchMulti').title = T('Multi-view');
   if ($('btnWatchPipOverlay')) {
     const ovN = state.pipOverlays?.length || 0;
     $('btnWatchPipOverlay').innerHTML = `${Icons.pipOverlay(14)}<span class="cag-lbl">${ovN > 0 ? `${t('btn_overlay')} (${ovN}/2)` : t('btn_overlay')}</span>`;
@@ -1333,13 +1333,14 @@ async function applyLanguageFromConfig() {
   if (!IS_POPOUT_WINDOW) invoke('ui_language', { lang: getAppLanguage() }).catch(() => {});
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
   document.querySelectorAll('[data-t-title]').forEach((e) => { e.title = T(e.dataset.tTitle); });
+  document.querySelectorAll('[data-t-aria]').forEach((e) => { e.setAttribute('aria-label', T(e.dataset.tAria)); });
   document.querySelectorAll('[data-t-ph]').forEach((e) => { e.placeholder = T(e.dataset.tPh); });
   const sysCode = detectSystemLang().toUpperCase();
   ['homeLangSelect', 'browseLangSelect'].forEach((id) => {
     const sel = $(id);
     if (sel) {
       const autoOpt = sel.querySelector('option[value="auto"]');
-      if (autoOpt) autoOpt.textContent = `Auto (${sysCode})`;
+      if (autoOpt) autoOpt.textContent = `${T('Automatic')} (${sysCode})`;
     }
   });
   mountStaticIcons();
@@ -2125,7 +2126,7 @@ function buildFontSelectOptionsHtml(curVal, isChat = false) {
         { id: 'jakarta', label: 'Plus Jakarta Sans' },
         { id: 'dmsans', label: 'DM Sans' },
         { id: 'jetbrains', label: 'JetBrains Mono' },
-        ...arabicFonts().map((f) => ({ id: f, label: `${f} · عربي` })),
+        ...arabicFonts().map((f) => ({ id: f, label: `${f} · ${new Intl.DisplayNames([getAppLanguage()], { type: 'language' }).of('ar')}` })),
       ]
     : [
         { id: 'inter', label: t('font_inter_default') },
@@ -2492,7 +2493,7 @@ function attachCardHoverPreview(card, spec) {
     const tag = spec.kind === 'vod' ? `vod:${spec.videoId}` : `live:${spec.login}`;
     let loggedReady = false;
     try {
-      diagLog('PREVIEW', `[${tag}] Démarrage aperçu HLS…`);
+      diagLog('PREVIEW', `[${tag}] Starting HLS preview…`);
       const url =
         spec.kind === 'vod'
           ? await invoke('resolve_vod_url', { videoId: spec.videoId, seekPreview: spec.seekPreview || null, preview: true })
@@ -2529,12 +2530,12 @@ function attachCardHoverPreview(card, spec) {
           card.classList.add('preview-ready');
           if (!loggedReady) {
             loggedReady = true;
-            diagLog('PREVIEW', `[${tag}] 1re frame prête (${Math.round(performance.now() - t0)}ms · ${v.videoWidth}x${v.videoHeight})`);
+            diagLog('PREVIEW', `[${tag}] First frame ready (${Math.round(performance.now() - t0)}ms · ${v.videoWidth}x${v.videoHeight})`);
           }
         }
       };
       const tryPlay = () => {
-        v.play().catch((err) => diagLog('PREVIEW', `[${tag}] video.play() rejeté: ${err}`, 'WARN'));
+        v.play().catch((err) => diagLog('PREVIEW', `[${tag}] video.play() rejected: ${err}`, 'WARN'));
         markReady();
       };
       v.onplaying = markReady;
@@ -2547,7 +2548,7 @@ function attachCardHoverPreview(card, spec) {
         const lvls = data?.levels || h.levels || [];
         const lvlIdx = pickPreviewVideoLevel(lvls, 480);
         const chosen = lvls[lvlIdx];
-        diagLog('PREVIEW', `[${tag}] Manifest chargé (${lvls.length} pistes, choisie=${chosen ? `${chosen.height}p` : 'none'})`);
+        diagLog('PREVIEW', `[${tag}] Manifest loaded (${lvls.length} levels, chosen=${chosen ? `${chosen.height}p` : 'none'})`);
         if (lvlIdx >= 0) {
           h.currentLevel = lvlIdx;
           h.nextLevel = lvlIdx;
@@ -2570,7 +2571,7 @@ function attachCardHoverPreview(card, spec) {
       h.loadSource(url);
       h.attachMedia(v);
     } catch (e) {
-      diagLog('PREVIEW', `[${tag}] Exception aperçu: ${e}`, 'ERROR');
+      diagLog('PREVIEW', `[${tag}] Preview exception: ${e}`, 'ERROR');
     }
   };
 
@@ -3293,7 +3294,7 @@ function syncTabMiniPlayerUi() {
   if ($('miniPlayerSub')) {
     const gameOrVod = s?.game_name || tab.game_name || (isVod ? 'VOD' : '');
     if (snap?.isOffline) {
-      $('miniPlayerSub').textContent = t('offline_badge');
+      $('miniPlayerSub').textContent = t('offline');
     } else if (snap?.audioOnly) {
       $('miniPlayerSub').textContent = gameOrVod ? `${t('ps_audio_only')} · ${gameOrVod}` : t('ps_audio_only');
     } else {
@@ -5054,7 +5055,7 @@ async function loadContinueWatchingVods(force = false) {
     state.viewedVods = raw.filter((v) => !state.dismissedVodIds.has(String(v.id)));
     state.viewedVodsLoaded = true;
   } catch (e) {
-    diagLog('VOD', `Erreur fetch_viewed_videos: ${e}`, 'WARN');
+    diagLog('VOD', `Error fetch_viewed_videos: ${e}`, 'WARN');
     state.viewedVods = [];
   }
   renderContinueWatchingGrid();
@@ -5304,7 +5305,7 @@ async function loadFollowingVods(force = false, loadMore = false) {
       state.dashRecentVods = state.followingVods.slice(0, 14);
     }
   } catch (e) {
-    diagLog('VOD', `Erreur fetch_followed_recent_vods: ${e}`, 'WARN');
+    diagLog('VOD', `Error fetch_followed_recent_vods: ${e}`, 'WARN');
   } finally {
     state._followingVodsLoading = false;
   }
@@ -5560,7 +5561,7 @@ async function loadFollowingClips(force = false, loadMore = false) {
     state.followingClipsLoadedPeriod = period;
     state.followingClipsLoginsTotal = logins.length;
   } catch (e) {
-    diagLog('VOD', `Erreur fetch_followed_top_clips: ${e}`, 'WARN');
+    diagLog('VOD', `Error fetch_followed_top_clips: ${e}`, 'WARN');
   } finally {
     state._followingClipsLoading = false;
   }
@@ -6966,7 +6967,7 @@ async function startSwapBackupPlayer(opts = {}) {
   }
   const channel = state.activeStream.channel_login;
   const t0 = performance.now();
-  diagLog('SWAP', `[${channel}] Démarrage lecteur de secours #backupVideo (gen=${gen} · attempt=${attempt}${failedKey ? ` · skip=${failedKey}` : ''})`);
+  diagLog('SWAP', `[${channel}] Starting backup player #backupVideo (gen=${gen} · attempt=${attempt}${failedKey ? ` · skip=${failedKey}` : ''})`);
 
   try {
     const baseBackupUrl = await invoke('resolve_swap_backup_url', { channel });
@@ -7042,7 +7043,7 @@ async function startSwapBackupPlayer(opts = {}) {
       state.swapBackupWatchdog = setTimeout(() => {
         if (gen === state.swapBackupGen && state.swapBackupStarting && !state.swapBackupActive) {
           const curKey = state.swapBackupCandidateKey || '';
-          diagLog('SWAP', `[${channel}] Watchdog ${Math.round(ms / 1000)}s expiré (key=${curKey || '?'} · readyState=${backup.readyState}) -> candidat suivant`, 'WARN');
+          diagLog('SWAP', `[${channel}] Watchdog ${Math.round(ms / 1000)}s expired (key=${curKey || '?'} · readyState=${backup.readyState}) -> next candidate`, 'WARN');
           releaseTaintedBackupPlayer();
           const nextAttempt = attempt + 1;
           if (curKey && nextAttempt < 24) {
@@ -7089,7 +7090,7 @@ async function startSwapBackupPlayer(opts = {}) {
       }
       if (IS_TAB_WINDOW) notifyTabMetaToParent();
       if (!wasActive) {
-        diagLog('SWAP', `[${channel}] #backupVideo affiché (key=${state.swapBackupCandidateKey || '?'} · ${backup.videoWidth}x${backup.videoHeight} en ${Math.round(performance.now() - t0)}ms)`);
+        diagLog('SWAP', `[${channel}] #backupVideo shown (key=${state.swapBackupCandidateKey || '?'} · ${backup.videoWidth}x${backup.videoHeight} in ${Math.round(performance.now() - t0)}ms)`);
       }
     };
 
@@ -7111,7 +7112,7 @@ async function startSwapBackupPlayer(opts = {}) {
     hls.on(window.Hls.Events.MANIFEST_PARSED, (_ev, data) => {
       if (gen !== state.swapBackupGen) return;
       const lvls = (data?.levels || hls.levels || []).map((l) => `${l.height || 0}p`).join(',');
-      diagLog('SWAP', `[${channel}] Backup manifest chargé (key=${state.swapBackupCandidateKey || '?'} · ${lvls}) en ${Math.round(performance.now() - t0)}ms`);
+      diagLog('SWAP', `[${channel}] Backup manifest loaded (key=${state.swapBackupCandidateKey || '?'} · ${lvls}) in ${Math.round(performance.now() - t0)}ms`);
       backup.playbackRate = 1.0;
       applyAudioSettings();
       backup.play().catch((err) => diagLog('SWAP', `[${channel}] backup.play() erreur: ${err}`, 'WARN'));
@@ -7163,7 +7164,7 @@ async function startSwapBackupPlayer(opts = {}) {
     hls.loadSource(backupUrl);
     hls.attachMedia(backup);
   } catch (e) {
-    diagLog('SWAP', `[${channel}] Échec démarrage backup: ${e}`, 'ERROR');
+    diagLog('SWAP', `[${channel}] Backup start failed: ${e}`, 'ERROR');
     if (gen === state.swapBackupGen) {
       clearTimeout(state.swapBackupWatchdog);
       state.swapBackupStarting = false;
@@ -7427,7 +7428,7 @@ async function stopSwapBackupPlayer(smoothReturn = true) {
     mainVideo?.seekable?.length > 0
       ? Math.max(0, mainVideo.seekable.end(mainVideo.seekable.length - 1) - (mainVideo.currentTime || 0)).toFixed(2)
       : '-';
-  diagLog('SWAP', `[${ch}] Retour sur #mainVideo terminé (${Math.round(performance.now() - t0)}ms, rs=${mainVideo?.readyState}, gap=${finalGapLog}s${didFallbackSeek ? ', seek=ok' : ''})`);
+  diagLog('SWAP', `[${ch}] Back on #mainVideo (${Math.round(performance.now() - t0)}ms, rs=${mainVideo?.readyState}, gap=${finalGapLog}s${didFallbackSeek ? ', seek=ok' : ''})`);
 
   if (mainVideo) {
     mainVideo.playbackRate = state.playbackSpeed || 1.0;
@@ -7526,7 +7527,7 @@ function startOfflineGracePeriod(reason = 'api') {
   const GRACE_MS = 30_000;
   state.offlineGraceLogin = login;
   state.offlineGraceUntilMs = Date.now() + GRACE_MS;
-  diagLog('HLS', `[${login}] Coupure détectée (${reason}) -> délai de grâce 30s avant passage hors ligne`, 'INFO');
+  diagLog('HLS', `[${login}] Break detected (${reason}) -> 30s grace before going offline`, 'INFO');
 
   const g = $('videoOfflineGraceBanner');
   const renderGrace = () => {
@@ -7578,7 +7579,7 @@ function startOfflineGracePeriod(reason = 'api') {
           if (fresh && fresh.is_live) {
             reloadActiveLiveStream(false);
           } else {
-            diagLog('HLS', `[${login}] Hors ligne confirmé après délai de grâce -> écran hors ligne`, 'INFO');
+            diagLog('HLS', `[${login}] Offline confirmed after the grace time -> offline screen`, 'INFO');
             state.activeStream.is_live = false;
             showOfflineChannelBanner(state.activeStream);
             loadFollowedLive();
@@ -8131,7 +8132,7 @@ async function openVod(vod) {
     state.chatChannelId = '';
     const box = $('chatMessages');
     if (box) box.innerHTML = '';
-    $('chatHeaderTitle').textContent = `Chat · ${vod.channel_name || vod.channel_login || 'VOD'}`;
+    $('chatHeaderTitle').textContent = `${T('Chat')} · ${vod.channel_name || vod.channel_login || 'VOD'}`;
   } else {
     startVodOrDvrChatReplay({
       kind: 'vod',
@@ -8788,7 +8789,7 @@ function setupSecondaryLivePlayback({ item, hls, video, url, channelLogin, getWi
             hls.loadLevel = lowerIdx;
             hls.nextLoadLevel = lowerIdx;
             const lv = hls.levels?.[lowerIdx];
-            diagLog('HLS', `[${channelLogin}] Flux secondaire lent (3 stalls) -> palier inférieur ${lv?.height ? fmtQualityLabel(lv.height, lv.frameRate) : lowerIdx}`, 'WARN');
+            diagLog('HLS', `[${channelLogin}] Second stream slow (3 stalls) -> lower level ${lv?.height ? fmtQualityLabel(lv.height, lv.frameRate) : lowerIdx}`, 'WARN');
           }
         }
       }
@@ -9646,7 +9647,7 @@ async function setAudioOnlyMode(enabled, targetVideoHeight = null) {
   const qBtn = $('btnHudQuality');
   if (qBtn) {
     if (next) {
-      qBtn.textContent = 'Audio';
+      qBtn.textContent = t('set_sub_audio');
       qBtn.classList.add('is-audio');
       qBtn.classList.remove('low-res');
     } else {
@@ -9654,7 +9655,7 @@ async function setAudioOnlyMode(enabled, targetVideoHeight = null) {
     }
   }
   renderAudioOnlyOverlay();
-  diagLog('HLS', `[${state.activeStream.channel_login}] Bascule mode ${next ? 'Audio uniquement (0% vidéo GPU)' : `Vidéo${targetVideoHeight ? ` (${targetVideoHeight}p)` : ' (Auto)'}`}`);
+  diagLog('HLS', `[${state.activeStream.channel_login}] Mode ${next ? 'Audio only (0% video GPU)' : `Video${targetVideoHeight ? ` (${targetVideoHeight}p)` : ' (Auto)'}`}`);
   startHlsPlayback(withAudioOnlyParam(baseUrl, next), isVodOrDvr);
   showToast(next ? t('toast_audio_only_on') : t('toast_audio_only_off'));
 }
@@ -9922,7 +9923,7 @@ function startHlsPlayback(playlistUrl, isVod) {
   hls.on(window.Hls.Events.MANIFEST_PARSED, (_ev, data) => {
     const rawLvls = data?.levels || hls.levels || [];
     const lvls = rawLvls.map((l) => (l.height ? fmtQualityLabel(l.height, l.frameRate) : 'audio')).join(',');
-    diagLog('HLS', `[${chTag}] Manifest chargé (${rawLvls.length} pistes: ${lvls})`);
+    diagLog('HLS', `[${chTag}] Manifest loaded (${rawLvls.length} levels: ${lvls})`);
     const codecs = detectWebViewCodecs();
     if (!state.audioOnlyMode && rawLvls.some((l) => (l.height || 0) > 0)) {
       const vidOnly = rawLvls.filter((l) => (l.height || 0) > 0);
@@ -9945,7 +9946,7 @@ function startHlsPlayback(playlistUrl, isVod) {
       if (safe1080 >= 0) {
         topIdx = safe1080;
         hls.autoLevelCapping = safe1080;
-        diagLog('HLS', `[${chTag}] Chromium sans décodeur HEVC -> plafond auto 1080p en mode VOD`, 'WARN');
+        diagLog('HLS', `[${chTag}] Chromium without HEVC decoder -> automatic limit 1080p in VOD mode`, 'WARN');
       }
     }
     // Preferred / remembered / Audio-exit target height: pick highest track <= wantH (fallback to lowest video track)
@@ -9988,7 +9989,7 @@ function startHlsPlayback(playlistUrl, isVod) {
     if (state.audioOnlyMode) {
       const qBtn = $('btnHudQuality');
       if (qBtn) {
-        qBtn.textContent = 'Audio';
+        qBtn.textContent = t('set_sub_audio');
         qBtn.classList.add('is-audio');
         qBtn.classList.remove('low-res');
       }
@@ -10139,7 +10140,7 @@ function startHlsPlayback(playlistUrl, isVod) {
     if (state.hls !== hls) return;
     const l = hls.levels?.[data.level];
     if (l) {
-      diagLog('HLS', `[${chTag}] Qualité -> ${l.height ? fmtQualityLabel(l.height, l.frameRate) : 'audio'} (${Math.round((l.bitrate || 0) / 1000)} kbps · auto=${isAutoQualityMode(hls)})`);
+      diagLog('HLS', `[${chTag}] Quality -> ${l.height ? fmtQualityLabel(l.height, l.frameRate) : 'audio'} (${Math.round((l.bitrate || 0) / 1000)} kbps · auto=${isAutoQualityMode(hls)})`);
     }
   });
 
@@ -10197,7 +10198,7 @@ function startHlsPlayback(playlistUrl, isVod) {
             if (lowerIdx >= 0 && lowerIdx !== hls.currentLevel) {
               const lowerLvl = hls.levels[lowerIdx];
               const lowerLbl = fmtQualityLabel(lowerLvl.height, lowerLvl.frameRate);
-              diagLog('HLS', `[${chTag}] Coupures réseau répétées -> baisse auto vers ${lowerLbl}`, 'WARN');
+              diagLog('HLS', `[${chTag}] Repeated network breaks -> lowering to ${lowerLbl}`, 'WARN');
               hls.currentLevel = lowerIdx;
               hls.loadLevel = lowerIdx;
             }
@@ -10209,7 +10210,7 @@ function startHlsPlayback(playlistUrl, isVod) {
       const seekEnd = video.seekable?.length ? video.seekable.end(video.seekable.length - 1) : 0;
       const vodEnd = Math.max(state.liveDvrInfo?.vod_actual_end || 0, seekEnd);
       if (vodEnd > 20 && vodEnd - video.currentTime <= 12) {
-        diagLog('DVR', `[${chTag}] Stall dans les 12s finales DVR (t=${video.currentTime.toFixed(1)}s / end=${vodEnd.toFixed(1)}s) -> retour auto au direct`);
+        diagLog('DVR', `[${chTag}] Stall in the last 12s of DVR (t=${video.currentTime.toFixed(1)}s / end=${vodEnd.toFixed(1)}s) -> back to live`);
         state.playbackSpeed = 1.0;
         video.playbackRate = 1.0;
         showToast(t('toast_auto_live_return'));
@@ -10220,7 +10221,7 @@ function startHlsPlayback(playlistUrl, isVod) {
     if (data.fatal) {
       const code = data?.response?.code || 0;
       if (!isVod && code === 404 && state.activeStream) {
-        diagLog('HLS', `[${chTag}] Flux introuvable (HTTP 404) -> délai de grâce hors ligne`, 'INFO');
+        diagLog('HLS', `[${chTag}] Stream not found (HTTP 404) -> offline grace time`, 'INFO');
         startOfflineGracePeriod('http404');
         return;
       }
@@ -10247,7 +10248,7 @@ function startHlsPlayback(playlistUrl, isVod) {
             hls.currentLevel = safeIdx;
             hls.nextLoadLevel = safeIdx;
             const safeLbl = fmtQualityLabel(hls.levels[safeIdx].height, hls.levels[safeIdx].frameRate);
-            diagLog('HLS', `[${chTag}] Codec non supporté (${data.details}) -> bascule auto vers ${safeLbl}`, 'WARN');
+            diagLog('HLS', `[${chTag}] Codec not supported (${data.details}) -> switching to ${safeLbl}`, 'WARN');
             showToast(t('toast_hevc_fallback'));
             lastMediaRecoveryAt = now;
             hls.recoverMediaError();
@@ -10442,7 +10443,7 @@ function getAdblockModeMeta() {
     },
     {
       key: 'Off',
-      short: 'Off',
+      short: T('Off'),
       title: t('ab_off_title'),
       tone: 'tone-muted',
       icon: () => Icons.shieldOff(15),
@@ -10607,16 +10608,16 @@ function toggleWatchAdblockPopover() {
 // ==================== SINGLE CLEAN PLAYER SETTINGS GEAR MENU ====================
 function getCurrentQualityLabel() {
   if (state.audioOnlyMode) return t('ps_audio_only');
-  if (!state.hls) return 'Auto';
+  if (!state.hls) return T('Automatic');
   const levels = state.hls.levels || [];
   const lvl = levels[state.hls.currentLevel];
-  if (!lvl) return 'Auto';
+  if (!lvl) return T('Automatic');
   if (!lvl.height) return t('ps_audio_only');
   const topIdx = pickHighestVideoLevel(levels);
   const isSrc = state.hls.currentLevel === topIdx;
   const base = fmtQualityLabel(lvl.height, lvl.frameRate, false);
   const name = fmtQualityLabel(lvl.height, lvl.frameRate, isSrc);
-  return isAutoQualityMode(state.hls) ? `Auto (${base})` : name;
+  return isAutoQualityMode(state.hls) ? `${T('Automatic')} (${base})` : name;
 }
 
 function setPlayerSettingsOpen(open) {
@@ -10770,7 +10771,7 @@ function renderPlayerSettingsMenu() {
     menu.innerHTML = `
       <button class="ps-back-btn" id="psBack">${Icons.chevronLeft(15)}<span>${escapeHtml(t('ps_back'))}</span></button>
       <div class="ps-section-title">${escapeHtml(t('ps_qual_title'))}</div>
-      <button class="ps-radio-row ${!state.audioOnlyMode && isAutoQual ? 'active' : ''}" data-lvl="-1"><span class="ps-radio-circle"></span><span>Auto</span></button>
+      <button class="ps-radio-row ${!state.audioOnlyMode && isAutoQual ? 'active' : ''}" data-lvl="-1"><span class="ps-radio-circle"></span><span>${escapeHtml(T('Automatic'))}</span></button>
       ${displayVideoRows
         .map(
           (row) => `<button class="ps-radio-row ${row.active ? 'active' : ''}" data-lvl="${row.idx}" data-height="${row.height}"><span class="ps-radio-circle"></span><span>${escapeHtml(row.lbl)}</span></button>`
@@ -10982,7 +10983,7 @@ function fmtRelativeBehind(sec) {
   if (sec < 60) return `-${sec}s`;
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
-  return h > 0 ? `-${h}h${String(m).padStart(2, '0')}` : `-${m} min`;
+  return h > 0 ? `-${h}h${String(m).padStart(2, '0')}` : `-${t('sleep_min_opt', { n: m })}`;
 }
 
 function dvrCacheKeyFor(vid, sec, segSn = null) {
@@ -11116,7 +11117,7 @@ function ensureDvrLowResPreview(targetSec) {
       h.startLoad(snap.seekSec);
     } catch (e) {
       state.dvrPreviewBusy = false;
-      diagLog('DVR', `[${chTag}] Erreur seek miniature: ${e}`, 'WARN');
+      diagLog('DVR', `[${chTag}] Thumbnail seek error: ${e}`, 'WARN');
     }
   };
 
@@ -11132,7 +11133,7 @@ function ensureDvrLowResPreview(targetSec) {
     state.dvrPreviewLastTarget = clampedTarget;
     state.dvrPreviewLastSn = null;
     state.dvrPreviewSeekAt = performance.now();
-    diagLog('DVR', `[${chTag}] Init miniature vidéo (target=${clampedTarget}s · dur=${liveDur}s)`);
+    diagLog('DVR', `[${chTag}] Video thumbnail init (target=${clampedTarget}s · dur=${liveDur}s)`);
 
     // Keep box hidden until first real frame decodes (zero black box flash!)
     thumb.classList.add('no-img');
@@ -11175,7 +11176,7 @@ function ensureDvrLowResPreview(targetSec) {
         if (cacheImg) cacheImg.classList.add('hidden');
       }
       const ms = Math.round(performance.now() - (state.dvrPreviewSeekAt || performance.now()));
-      diagLog('DVR', `[${chTag}] Miniature décodée t=${decodedAt}s (${ms}ms · ${pv.videoWidth}x${pv.videoHeight})`);
+      diagLog('DVR', `[${chTag}] Thumbnail decoded t=${decodedAt}s (${ms}ms · ${pv.videoWidth}x${pv.videoHeight})`);
       if (typeof state.dvrPreviewQueuedTarget === 'number') {
         const nextT = state.dvrPreviewQueuedTarget;
         state.dvrPreviewQueuedTarget = null;
@@ -11203,7 +11204,7 @@ function ensureDvrLowResPreview(targetSec) {
       state.dvrPreviewLastTarget = snap.seekSec;
       state.dvrPreviewLastSn = snap.sn;
       state.dvrPreviewSeekAt = performance.now();
-      diagLog('DVR', `[${chTag}] Manifest miniature prêt (${lvls.length} pistes) -> chargement t=${Math.round(snap.seekSec)}s (sn=${snap.sn ?? '-'})`);
+      diagLog('DVR', `[${chTag}] Thumbnail manifest ready (${lvls.length} levels) -> loading t=${Math.round(snap.seekSec)}s (sn=${snap.sn ?? '-'})`);
       try {
         if (pv.readyState >= 1) pv.currentTime = snap.seekSec;
       } catch (_) {}
@@ -12916,7 +12917,7 @@ function removeMultiTile(idx) {
         $('mainVideo')?.addEventListener('playing', syncPromotedAudio, { once: true });
       })
       .catch((e) => {
-        diagLog('HLS', `[ms] Erreur promotion tuile principale ${promotedLogin}: ${e}`, 'WARN');
+        diagLog('HLS', `[ms] Error making the tile large ${promotedLogin}: ${e}`, 'WARN');
       });
     return;
   }
@@ -13332,7 +13333,7 @@ function updatePipOverlayButtonBadge() {
   const msBtn = $('btnWatchMulti');
   if (msBtn) {
     msBtn.innerHTML = `${Icons.grid(14)}<span class="cag-lbl">${T('Multi-view')}</span>${coBadge}`;
-    msBtn.title = 'Multi-Stream';
+    msBtn.title = T('Multi-view');
   }
   renderMainNav();
   renderChatSourceSwitcher();
@@ -13639,7 +13640,7 @@ function syncMsPickerModeSwitchUi() {
     bPip.classList.toggle('active', state.msPickerPurpose === 'pip');
   }
   if (bMulti) {
-    bMulti.innerHTML = `${Icons.grid(13)}<span>Multi-Stream</span>`;
+    bMulti.innerHTML = `${Icons.grid(13)}<span>${escapeHtml(T('Multi-view'))}</span>`;
     bMulti.classList.toggle('active', state.msPickerPurpose !== 'pip');
   }
 }
@@ -13879,10 +13880,10 @@ async function addPipOverlayStream(stream, initialRect = null) {
   botBar.innerHTML = `
     <div class="pip-ov-ctrl-group">
       <button type="button" class="ms-ico-btn pip-btn-mute" title="${escapeHtml(t('tt_mini_mute'))}">${Icons.volumeOff(13)}</button>
-      <input type="range" min="0" max="100" value="0" class="pip-ov-slider pip-vol-slider" title="Volume" />
+      <input type="range" min="0" max="100" value="0" class="pip-ov-slider pip-vol-slider" title="${escapeHtml(T('Volume'))}" />
     </div>
     <div class="pip-ov-ctrl-group" title="${escapeHtml(t('pip_opacity_tip'))}">
-      <span class="pip-ov-lbl">Op.</span>
+      <span class="pip-ov-lbl">${escapeHtml(T('Opacity'))}</span>
       <input type="range" min="25" max="100" value="${Math.round(initOpacity * 100)}" class="pip-ov-slider pip-op-slider" />
     </div>`;
   card.appendChild(botBar);
@@ -14220,7 +14221,7 @@ function openMsPickerModal(replaceIdx = null) {
   $('msPickerTitle').textContent =
     state.msReplaceIdx !== null
       ? `Remplacer ${state.msTiles[state.msReplaceIdx]?.name || 'ce stream'}`
-      : 'Multi-Stream';
+      : T('Multi-view');
   if ($('msPickerSubtitle')) {
     const slotsLeft = Math.max(0, 6 - baseCount);
     $('msPickerSubtitle').textContent =
@@ -15513,7 +15514,7 @@ async function loadChatReplayByOffset(rp, targetOffsetMs, includeContext, gen) {
   try {
     page = await fetchChatReplayPage(rp, { offsetSecs: Math.floor(queryMs / 1000), beforeSecs: includeContext ? CHAT_REPLAY_CONTEXT_LOOKBACK_MS / 1000 : 0, gen });
   } catch (err) {
-    diagLog('CHAT', `[replay:${rp.videoId}] Erreur offset ${Math.floor(queryMs / 1000)}s: ${err}`, 'WARN');
+    diagLog('CHAT', `[replay:${rp.videoId}] Offset error ${Math.floor(queryMs / 1000)}s: ${err}`, 'WARN');
     scheduleChatReplayRetry(rp, gen, false, targetOffsetMs);
     return;
   }
@@ -15589,7 +15590,7 @@ async function loadChatReplayNextPage(rp, gen) {
   } catch (err) {
     if (!rp.active || rp.generation !== gen) return;
     rp.cursorFailures = (rp.cursorFailures || 0) + 1;
-    diagLog('CHAT', `[replay:${rp.videoId}] Erreur curseur (#${rp.cursorFailures}): ${err}`, 'WARN');
+    diagLog('CHAT', `[replay:${rp.videoId}] Cursor error (#${rp.cursorFailures}): ${err}`, 'WARN');
     if (rp.cursorFailures <= CHAT_REPLAY_MAX_CURSOR_RETRIES) {
       scheduleChatReplayRetry(rp, gen, true, rp.lastCheckedPosMs);
     } else {
@@ -15784,7 +15785,7 @@ function startVodOrDvrChatReplay({ kind, videoId, channelLogin, channelId, displ
   rp.started = true;
 
   const sessTok = rp.sessionToken;
-  diagLog('CHAT', `[replay:${cleanLogin || cleanVid}] Démarrage chat synchronisé mode=${kind} vid=${cleanVid || '-'} offset=${Math.round(initialPosMs / 1000)}s`);
+  diagLog('CHAT', `[replay:${cleanLogin || cleanVid}] Starting synced chat mode=${kind} vid=${cleanVid || '-'} offset=${Math.round(initialPosMs / 1000)}s`);
 
   if (!keepLoadedAssets && cleanLogin) {
     invoke('fetch_channel_chat_assets', { channelLogin: cleanLogin, channelId: cleanId })
@@ -15847,7 +15848,7 @@ function animateChannelPointsGain(delta) {
     void btn.offsetWidth;
     btn.classList.add('pulse');
   }
-  diagLog('POINTS', `[${state.chatChannelLogin || 'chat'}] +${delta} points de chaîne gagnés !`);
+  diagLog('POINTS', `[${state.chatChannelLogin || 'chat'}] +${delta} channel points`);
 }
 
 async function sendActiveWatchHeartbeat() {
@@ -16003,7 +16004,7 @@ function tickChatSlowBar() {
       prog.classList.add('hidden');
       prog.style.width = '0%';
       btn.disabled = false;
-      btn.textContent = 'Chat';
+      btn.textContent = T('Chat');
     }
     return;
   }
@@ -16216,7 +16217,7 @@ async function refreshActiveChannelInteractions(force = true) {
               const first = state.claimedBonusIds.values().next().value;
               state.claimedBonusIds.delete(first);
             }
-            diagLog('POINTS', `[${login}] Coffre bonus (+50) détecté -> réclamation automatique…`);
+            diagLog('POINTS', `[${login}] Bonus chest (+50) found -> claiming…`);
             invoke('claim_channel_points_bonus', {
               channelId: store.channel_id,
               claimId: cid,
@@ -16225,7 +16226,7 @@ async function refreshActiveChannelInteractions(force = true) {
               .then((ok) => {
                 if (state.chatChannelLogin !== login) return;
                 if (ok) {
-                  diagLog('POINTS', `[${login}] Coffre bonus +50 « ${store.points_name} » réclamé avec succès`);
+                  diagLog('POINTS', `[${login}] Bonus chest +50 « ${store.points_name} » claimed`);
                   // Show subtle floating +50 animation below chat (no intrusive toast!) & update balance smoothly
                   if (typeof state.lastKnownCpBalance === 'number') {
                     state.lastKnownCpBalance += 50;
@@ -16237,10 +16238,10 @@ async function refreshActiveChannelInteractions(force = true) {
                     if (state.chatChannelLogin === login) refreshActiveChannelInteractions();
                   }, 3500);
                 } else {
-                  diagLog('POINTS', `[${login}] Échec réclamation auto coffre bonus`, 'WARN');
+                  diagLog('POINTS', `[${login}] Claiming the bonus chest failed`, 'WARN');
                 }
               })
-              .catch((err) => diagLog('POINTS', `[${login}] Erreur coffre bonus: ${err}`, 'ERROR'));
+              .catch((err) => diagLog('POINTS', `[${login}] Bonus chest error: ${err}`, 'ERROR'));
             bonusBtn.classList.add('hidden');
           } else {
             bonusBtn.classList.remove('hidden');
@@ -16261,7 +16262,7 @@ async function refreshActiveChannelInteractions(force = true) {
             state.pinnedChat = pin || null;
             renderPinnedChatBar();
           })
-          .catch((err) => diagLog('CHAT', `[${login}] Erreur message épinglé: ${err}`, 'ERROR'));
+          .catch((err) => diagLog('CHAT', `[${login}] Pinned message error: ${err}`, 'ERROR'));
       }
     })
     .catch(() => {});
@@ -16276,7 +16277,7 @@ async function refreshActiveChannelInteractions(force = true) {
           state.pinnedChat = pin || null;
           renderPinnedChatBar();
         })
-        .catch((err) => diagLog('CHAT', `[${login}] Erreur message épinglé: ${err}`, 'ERROR'));
+        .catch((err) => diagLog('CHAT', `[${login}] Pinned message error: ${err}`, 'ERROR'));
     }
   } else {
     renderPinnedChatBar();
@@ -16315,7 +16316,7 @@ async function refreshActiveChannelInteractions(force = true) {
         if (!patchChatEventsBarLive()) renderChatEventsBar();
         renderHypeTrainBar();
       })
-      .catch((err) => diagLog('CHAT', `[${login}] Erreur sondage/prédiction/train: ${err}`, 'ERROR'));
+      .catch((err) => diagLog('CHAT', `[${login}] Poll/prediction/train error: ${err}`, 'ERROR'));
   } else {
     renderChatEventsBar();
     renderHypeTrainBar();
@@ -16342,9 +16343,9 @@ async function refreshActiveChannelInteractions(force = true) {
             await invoke('claim_drop_reward', { dropInstanceId: d.drop_instance_id });
             d.is_claimed = true;
             showToast(t('toast_drop_auto_claimed', { title: d.title || d.campaign_name || 'Drop' }));
-            diagLog('POINTS', `[drops] Auto-réclamation OK : ${d.title || d.drop_instance_id}`);
+            diagLog('POINTS', `[drops] Automatic claim OK : ${d.title || d.drop_instance_id}`);
           } catch (claimErr) {
-            diagLog('POINTS', `[drops] Auto-réclamation échouée (${d.drop_instance_id}) : ${claimErr}`, 'WARN');
+            diagLog('POINTS', `[drops] Automatic claim failed (${d.drop_instance_id}) : ${claimErr}`, 'WARN');
           }
         }
       }
@@ -16767,7 +16768,7 @@ function renderChatEventsBar() {
             <button type="button" class="cep-chip" data-bet-preset="500">500</button>
             <button type="button" class="cep-chip" data-bet-preset="1000">1k</button>
             <button type="button" class="cep-chip" data-bet-preset="pct10">10%</button>
-            <button type="button" class="cep-chip" data-bet-preset="max">Max</button>
+            <button type="button" class="cep-chip" data-bet-preset="max">${escapeHtml(t('ms_qual_max_cap'))}</button>
           </div>
           <div class="cep-bet-form">
             <input type="number" id="cepBetInput" class="cep-bet-input" min="10" max="250000" step="10" value="${curVal}" />
@@ -17111,7 +17112,7 @@ function renderChannelPointsPopover() {
       state.cpRedeeming = true;
       renderChannelPointsPopover();
       try {
-        diagLog('POINTS', `[${state.chatChannelLogin}] Échange auto ${pendingType} emote=${targetToken || targetId} (${pending.cost} pts)…`);
+        diagLog('POINTS', `[${state.chatChannelLogin}] Automatic redeem ${pendingType} emote=${targetToken || targetId} (${pending.cost} pts)…`);
         await invoke('redeem_automatic_reward', {
           channelId: st.channel_id,
           rewardType: pendingType,
@@ -17130,7 +17131,7 @@ function renderChannelPointsPopover() {
         refreshActiveChannelInteractions();
         refreshEmotesAfterUnlock(st.channel_id);
       } catch (err) {
-        diagLog('POINTS', `[${state.chatChannelLogin}] Échec ${pendingType}: ${err}`, 'WARN');
+        diagLog('POINTS', `[${state.chatChannelLogin}] Failed ${pendingType}: ${err}`, 'WARN');
         showToast(`${err}`);
       } finally {
         state.cpRedeeming = false;
@@ -17272,7 +17273,7 @@ function renderChannelPointsPopover() {
           state.cpRedeeming = true;
           renderChannelPointsPopover();
           try {
-            diagLog('POINTS', `[${state.chatChannelLogin}] Échange auto RANDOM_SUB_EMOTE_UNLOCK (${r.cost} pts)…`);
+            diagLog('POINTS', `[${state.chatChannelLogin}] Automatic redeem RANDOM_SUB_EMOTE_UNLOCK (${r.cost} pts)…`);
             const res = await invoke('redeem_automatic_reward', {
               channelId: st.channel_id,
               rewardType: rtype,
@@ -17290,7 +17291,7 @@ function renderChannelPointsPopover() {
             refreshActiveChannelInteractions();
             refreshEmotesAfterUnlock(st.channel_id);
           } catch (err) {
-            diagLog('POINTS', `[${state.chatChannelLogin}] Échec RANDOM_SUB_EMOTE_UNLOCK: ${err}`, 'WARN');
+            diagLog('POINTS', `[${state.chatChannelLogin}] Failed RANDOM_SUB_EMOTE_UNLOCK: ${err}`, 'WARN');
             showToast(`${err}`);
           } finally {
             state.cpRedeeming = false;
@@ -17310,7 +17311,7 @@ function renderChannelPointsPopover() {
       state.cpRedeeming = true;
       renderChannelPointsPopover();
       try {
-        diagLog('POINTS', `[${state.chatChannelLogin}] Échange récompense « ${r.title} » (${r.cost} pts)…`);
+        diagLog('POINTS', `[${state.chatChannelLogin}] Redeeming « ${r.title} » (${r.cost} pts)…`);
         await invoke('redeem_custom_reward', {
           channelId: st.channel_id,
           rewardId: r.id,
@@ -17323,7 +17324,7 @@ function renderChannelPointsPopover() {
         showToast(t('toast_cp_redeemed', { title: r.title }));
         refreshActiveChannelInteractions();
       } catch (err) {
-        diagLog('POINTS', `[${state.chatChannelLogin}] Échec échange « ${r.title} »: ${err}`, 'WARN');
+        diagLog('POINTS', `[${state.chatChannelLogin}] Redeem failed « ${r.title} »: ${err}`, 'WARN');
         showToast(`${err}`);
       } finally {
         state.cpRedeeming = false;
@@ -17348,7 +17349,7 @@ function renderChannelPointsPopover() {
     try {
       if (r.is_automatic) {
         const rtype = r.reward_type || r.id || '';
-        diagLog('POINTS', `[${state.chatChannelLogin}] Échange auto ${rtype} (${r.cost} pts)…`);
+        diagLog('POINTS', `[${state.chatChannelLogin}] Automatic redeem ${rtype} (${r.cost} pts)…`);
         await invoke('redeem_automatic_reward', {
           channelId: st.channel_id,
           rewardType: rtype,
@@ -17381,7 +17382,7 @@ function renderChannelPointsPopover() {
         refreshActiveChannelInteractions();
       }
     } catch (err) {
-      diagLog('POINTS', `[${state.chatChannelLogin}] Échec échange « ${r.title} »: ${err}`, 'WARN');
+      diagLog('POINTS', `[${state.chatChannelLogin}] Redeem failed « ${r.title} »: ${err}`, 'WARN');
       showToast(`${err}`);
     } finally {
       state.cpRedeeming = false;
@@ -17423,9 +17424,9 @@ async function refreshGlobalDrops(channelLogin = '', force = false) {
             await invoke('claim_drop_reward', { dropInstanceId: d.drop_instance_id });
             d.is_claimed = true;
             showToast(t('toast_drop_auto_claimed', { title: d.title || d.campaign_name || 'Drop' }));
-            diagLog('POINTS', `[drops] Auto-réclamation OK : ${d.title || d.drop_instance_id}`);
+            diagLog('POINTS', `[drops] Automatic claim OK : ${d.title || d.drop_instance_id}`);
           } catch (claimErr) {
-            diagLog('POINTS', `[drops] Auto-réclamation échouée (${d.drop_instance_id}) : ${claimErr}`, 'WARN');
+            diagLog('POINTS', `[drops] Automatic claim failed (${d.drop_instance_id}) : ${claimErr}`, 'WARN');
           }
         }
       }
@@ -18243,7 +18244,7 @@ function renderViewerCard(info, m, expandedBadges) {
       badges.length
         ? `<div class="vc-body">
             <div>
-              <div class="vc-badges-title">Badges</div>
+              <div class="vc-badges-title">${escapeHtml(T('Badges'))}</div>
               <div class="vc-badges-grid">
                 ${visibleBadges
                   .map(
@@ -18926,7 +18927,7 @@ function syncChatOverlayVisuals() {
     panel.classList.remove('has-cov-font');
   }
   const fontValEl = $('covFontVal');
-  if (fontValEl) fontValEl.textContent = covFs >= 10 ? `${Math.round(covFs)}px` : 'Auto';
+  if (fontValEl) fontValEl.textContent = covFs >= 10 ? `${Math.round(covFs)}px` : T('Automatic');
 
   document.querySelectorAll('#covBgSwatches [data-cov-bg]').forEach((sw) => {
     sw.classList.toggle('active', String(sw.dataset.covBg || '').toLowerCase() === bgHex);
@@ -19501,7 +19502,7 @@ function formatModDuration(secs) {
   const s = Math.max(1, Math.round(Number(secs) || 0));
   if (s < 60) return `${s}s`;
   if (s % 3600 === 0) return `${s / 3600}h`;
-  if (s < 3600 && s % 60 === 0) return `${s / 60} min`;
+  if (s < 3600 && s % 60 === 0) return t('sleep_min_opt', { n: s / 60 });
   if (s >= 3600) {
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
@@ -21255,9 +21256,9 @@ function renderChatSettingsDrawer(preserveScroll = true) {
         </div>
         <div class="segmented" style="width:100%">
           <button type="button" class="seg-btn ${curPos === 'Right' ? 'active' : ''}" data-cs-pos="Right" style="flex:1">${escapeHtml(t('pos_right'))}</button>
-          <button type="button" class="seg-btn ${curPos === 'Left' ? 'active' : ''}" data-cs-pos="Left" style="flex:1">${escapeHtml(t('pos_left'))}</button>
+          <button type="button" class="seg-btn ${curPos === 'Left' ? 'active' : ''}" data-cs-pos="Left" style="flex:1">${escapeHtml(T('Left'))}</button>
           <button type="button" class="seg-btn ${curPos === 'Bottom' ? 'active' : ''}" data-cs-pos="Bottom" style="flex:1">${escapeHtml(t('pos_bottom'))}</button>
-          <button type="button" class="seg-btn ${curPos === 'Hidden' ? 'active' : ''}" data-cs-pos="Hidden" style="flex:1">${escapeHtml(t('pos_hidden'))}</button>
+          <button type="button" class="seg-btn ${curPos === 'Hidden' ? 'active' : ''}" data-cs-pos="Hidden" style="flex:1">${escapeHtml(T('Hidden'))}</button>
         </div>
       </div>
       <div class="cs-row">
@@ -21333,10 +21334,10 @@ function renderChatSettingsDrawer(preserveScroll = true) {
         </div>
         <select id="csSlowSelect" class="pro-select small">
           <option value="0" ${cc.slow_rate_per_sec === 0 ? 'selected' : ''}>${escapeHtml(t('cs_unlimited'))}</option>
-          <option value="6" ${cc.slow_rate_per_sec === 6 ? 'selected' : ''}>6 msg/s</option>
-          <option value="4" ${cc.slow_rate_per_sec === 4 ? 'selected' : ''}>4 msg/s</option>
-          <option value="2" ${cc.slow_rate_per_sec === 2 ? 'selected' : ''}>2 msg/s</option>
-          <option value="1" ${cc.slow_rate_per_sec === 1 ? 'selected' : ''}>1 msg/s</option>
+          <option value="6" ${cc.slow_rate_per_sec === 6 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 6 }))}</option>
+          <option value="4" ${cc.slow_rate_per_sec === 4 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 4 }))}</option>
+          <option value="2" ${cc.slow_rate_per_sec === 2 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 2 }))}</option>
+          <option value="1" ${cc.slow_rate_per_sec === 1 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 1 }))}</option>
         </select>
       </div>
     </div>
@@ -22062,7 +22063,7 @@ function updateEmotePickerFooter(item) {
       <div class="ep-footer-meta">
         <div class="ep-footer-name-row">
           <span class="ep-footer-code">:${escapeHtml(item.name)}:</span>
-          <span class="chat-ac-prov p-emoji">Emoji</span>
+          <span class="chat-ac-prov p-emoji">${escapeHtml(T('Emoji'))}</span>
         </div>
         <div class="ep-footer-sub">${escapeHtml(t('ep_from_classic_emojis'))}</div>
       </div>`;
@@ -23037,7 +23038,7 @@ function renderSettingsPane() {
           escapeHtml(t('set_accent')),
           escapeHtml(t('set_accent_desc')),
           `<div class="swatch-row">
-            ${accents.map(([k, hex]) => `<button class="swatch ${c.ui.accent === k ? 'active' : ''}" data-set-accent="${k}" style="background:${hex}" title="${k}"></button>`).join('')}
+            ${accents.map(([k, hex]) => `<button class="swatch ${c.ui.accent === k ? 'active' : ''}" data-set-accent="${k}" style="background:${hex}" title="${escapeHtml(T({ Violet: 'Green', Cyan: 'Sky blue', Rose: 'Pink' }[k] || k))}"></button>`).join('')}
             <label class="swatch-custom-wrap ${c.ui.accent === 'Custom' ? 'active' : ''}" title="${escapeHtml(t('set_accent'))} (${escapeHtml(customHex)})">
               <span class="swatch-custom-inner" style="background:${escapeHtml(customHex)}"></span>
               <input id="inpCustomAccent" class="swatch-custom-input" type="color" value="${escapeHtml(customHex)}" />
@@ -23680,7 +23681,7 @@ function renderSettingsPane() {
       if (out) {
         if (res.checking) {
           out.className = 'proxy-test-res';
-          out.textContent = 'Ping…';
+          out.textContent = T('Testing…');
         } else if (res.ok) {
           const ms = Number(res.ms) || 0;
           out.className = `proxy-test-res ${ms > 900 ? 'warn' : 'ok'}`;
@@ -23737,7 +23738,7 @@ function renderSettingsPane() {
             const dot = $(`hlsDot-${idx}`);
             const out = $(`proxyTestRes-${idx}`);
             if (dot) dot.className = 'proxy-dot cool';
-            if (out) { out.className = 'proxy-test-res warn'; out.textContent = 'Cooldown 10m'; }
+            if (out) { out.className = 'proxy-test-res warn'; out.textContent = T('Paused for 10 minutes'); }
           } else {
             pingSingleHls(idx, false);
           }
@@ -24504,9 +24505,9 @@ function renderSettingsPane() {
           escapeHtml(t('set_ch_pos_desc')),
           `<div class="segmented">
             <button class="seg-btn ${c.chat.placement === 'Right' ? 'active' : ''}" data-chat-pos="Right">${escapeHtml(t('pos_right'))}</button>
-            <button class="seg-btn ${c.chat.placement === 'Left' ? 'active' : ''}" data-chat-pos="Left">${escapeHtml(t('pos_left'))}</button>
+            <button class="seg-btn ${c.chat.placement === 'Left' ? 'active' : ''}" data-chat-pos="Left">${escapeHtml(T('Left'))}</button>
             <button class="seg-btn ${c.chat.placement === 'Bottom' ? 'active' : ''}" data-chat-pos="Bottom">${escapeHtml(t('pos_bottom'))}</button>
-            <button class="seg-btn ${c.chat.placement === 'Hidden' ? 'active' : ''}" data-chat-pos="Hidden">${escapeHtml(t('pos_hidden'))}</button>
+            <button class="seg-btn ${c.chat.placement === 'Hidden' ? 'active' : ''}" data-chat-pos="Hidden">${escapeHtml(T('Hidden'))}</button>
           </div>`,
           'ch_pos'
         )}
@@ -24629,10 +24630,10 @@ function renderSettingsPane() {
           escapeHtml(t('cs_slow_sub')),
           `<select id="setChatSlowRate" class="pro-select small">
             <option value="0" ${c.chat.slow_rate_per_sec === 0 ? 'selected' : ''}>${escapeHtml(t('cs_unlimited'))}</option>
-            <option value="6" ${c.chat.slow_rate_per_sec === 6 ? 'selected' : ''}>6 msg/s</option>
-            <option value="4" ${c.chat.slow_rate_per_sec === 4 ? 'selected' : ''}>4 msg/s</option>
-            <option value="2" ${c.chat.slow_rate_per_sec === 2 ? 'selected' : ''}>2 msg/s</option>
-            <option value="1" ${c.chat.slow_rate_per_sec === 1 ? 'selected' : ''}>1 msg/s</option>
+            <option value="6" ${c.chat.slow_rate_per_sec === 6 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 6 }))}</option>
+            <option value="4" ${c.chat.slow_rate_per_sec === 4 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 4 }))}</option>
+            <option value="2" ${c.chat.slow_rate_per_sec === 2 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 2 }))}</option>
+            <option value="1" ${c.chat.slow_rate_per_sec === 1 ? 'selected' : ''}>${escapeHtml(T('{n} messages per second', { n: 1 }))}</option>
           </select>`,
           'ch_slow'
         )}
@@ -25430,7 +25431,7 @@ function getDiscordLiveContext(useSampleFallback = false) {
       isVod: false,
       streamer: 'Streamer',
       login: 'streamer',
-      title: 'Just Chatting · Live Chill & React',
+      title: t('live_now'),
       game: 'Just Chatting',
       viewers: '12.4K',
       mode: t('drpc_mode_live'),
@@ -27891,7 +27892,7 @@ async function syncAdblockStatus(force = false) {
   const qBtn = $('btnHudQuality');
   if (qBtn && !state.isChannelOffline && !state.tabVisualHidden) {
     if (state.audioOnlyMode) {
-      if (qBtn.textContent !== 'Audio') qBtn.textContent = 'Audio';
+      if (qBtn.textContent !== t('set_sub_audio')) qBtn.textContent = t('set_sub_audio');
       if (!qBtn.classList.contains('is-audio')) qBtn.classList.add('is-audio');
       if (qBtn.classList.contains('low-res')) qBtn.classList.remove('low-res');
     } else if (activeVideo && activeVideo.videoHeight > 0) {
@@ -29287,7 +29288,7 @@ function bindTauriEvents() {
   if (!IS_TAB_WINDOW) {
     listen('ui-zoom-changed', (ev) => {
       const pct = Math.round(Number(ev.payload?.percent) || 100);
-      showToast(`Zoom ${pct}%`);
+      showToast(`${T('Zoom')} ${pct}%`);
     });
 
 
@@ -30524,7 +30525,7 @@ function bindEvents() {
     const v = $('mainVideo');
     const ch = state.activeStream?.channel_login || 'aucun';
     const q = $('btnHudQuality')?.textContent || '-';
-    const info = `=== MARQUEUR BUG === chaîne=${ch} mode=${state.config?.adblock_mode} q=${q} t=${(v?.currentTime || 0).toFixed(1)}s dvr=${state.isInLiveDvrPlayback} backup=${state.swapBackupActive}`;
+    const info = `=== BUG MARK === channel=${ch} mode=${state.config?.adblock_mode} q=${q} t=${(v?.currentTime || 0).toFixed(1)}s dvr=${state.isInLiveDvrPlayback} backup=${state.swapBackupActive}`;
     diagLog('APP', info, 'MARK');
     setTimeout(() => pollDiagLogs(false), 120);
     showToast(t('toast_logs_marked'));
@@ -30590,7 +30591,7 @@ function bindEvents() {
           if (state.liveVodActive && pausedDurSecs >= 15) {
             state.liveVodManualRewind = true;
           }
-          diagLog('PAUSE', `[${ch}] Reprise DVR/VOD après ${pausedDurSecs.toFixed(1)}s (t=${video.currentTime.toFixed(1)}s)`);
+          diagLog('PAUSE', `[${ch}] DVR/VOD resumed after ${pausedDurSecs.toFixed(1)}s (t=${video.currentTime.toFixed(1)}s)`);
           video.play().catch(() => {});
           return;
         }
@@ -30631,7 +30632,7 @@ function bindEvents() {
           video.play().catch(() => {});
           syncMiniPlayPauseBtn();
         } else if (state.liveDvrInfo?.available && typeof targetUptime === 'number' && pausedDurSecs >= 15) {
-          diagLog('PAUSE', `[${ch}] Hors fenêtre RAM (${pausedDurSecs.toFixed(1)}s) -> bascule DVR t=${Math.round(targetUptime)}s`);
+          diagLog('PAUSE', `[${ch}] Outside the RAM window (${pausedDurSecs.toFixed(1)}s) -> switching to DVR t=${Math.round(targetUptime)}s`);
           await seekLiveDvrTo(targetUptime);
         } else {
           setHlsLiveTimeShiftLock(false);
@@ -31813,7 +31814,7 @@ function bindEvents() {
     invoke('pip_set_title', { title: chName }).catch(() => {});
     syncPipUi();
     if (IS_TAB_WINDOW) notifyTabMetaToParent();
-    diagLog('HLS', `[pip] Fenêtre PiP Electron 0ms ouverte (${chName}${isAuto ? ', auto' : ''})`);
+    diagLog('HLS', `[pip] Electron PiP window opened (${chName}${isAuto ? ', auto' : ''})`);
     return true;
   };
 
@@ -31875,7 +31876,7 @@ function bindEvents() {
         },
       });
     } catch (err) {
-      diagLog('HLS', `[pip] Échec fenêtre flottante Tauri (${err})`, 'ERROR');
+      diagLog('HLS', `[pip] Floating window failed (${err})`, 'ERROR');
       restoreMainFromExternalPip(true, -1);
       showToast(t('toast_pip_open_err', { err }));
     }
@@ -33585,7 +33586,7 @@ async function openChatViewersPanel(forceRefresh = false) {
     state.chatViewersChannel = login;
     state.chatViewersFetchedAt = Date.now();
   } catch (err) {
-    diagLog('CHAT', `[${login}] Erreur liste spectateurs: ${err}`, 'WARN');
+    diagLog('CHAT', `[${login}] Viewer list error: ${err}`, 'WARN');
     state.chatViewersData = null;
   } finally {
     state.chatViewersLoading = false;
@@ -34646,8 +34647,15 @@ function formatUpdateBytes(bytes) {
   return `${b} B`;
 }
 
+// The notes are English first, then "## العربية" after a line: each reader gets one of the two
+function ownReleaseNotes(raw) {
+  const [first, arabic] = String(raw || '').split(/\r?\n-{3,}\s*\r?\n\s*##\s+العربية[^\n]*\n/);
+  if (!arabic) return first.trim();
+  return (getAppLanguage() === 'ar' ? arabic : first.replace(/^\*\*العربية[^\n]*\n/, '')).trim();
+}
+
 function renderUpdateReleaseNotesHtml(raw) {
-  const txt = String(raw || '').trim();
+  const txt = ownReleaseNotes(raw);
   if (!txt) return `<p>${escapeHtml(t('upd_no_notes'))}</p>`;
   const fmtInline = (line) =>
     escapeHtml(line)

@@ -163,6 +163,7 @@ html[dir='rtl'] .sy-stage > .sy-chat, html[dir='rtl'] .sy-off, html[dir='rtl'] .
 .sy-views button svg { display: block; }
 .sy-gap { display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 11.5px; opacity: .65; direction: ltr; font-variant-numeric: tabular-nums; }
 .sy-gap::before, .sy-gap::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .4; }
+.sy-refused { direction: inherit; }
 
 /* with whom, under the title */
 .with-whom { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; margin: 3px 0 1px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600; text-align: start; cursor: pointer; }
@@ -183,6 +184,7 @@ html[dir='rtl'] .sy-stage > .sy-chat, html[dir='rtl'] .sy-off, html[dir='rtl'] .
 .head-tools .sy-input { width: 220px; }
 /* names keep their own direction, so the end is cut and not the beginning */
 .game-name, .card-title, .card-game, .card-channel-name, .search-ac-name { unicode-bidi: plaintext; text-align: left; }
+html[dir='rtl'] .follow-game { unicode-bidi: plaintext; text-align: right; }
 html[dir='rtl'] .game-name, html[dir='rtl'] .card-title, html[dir='rtl'] .card-game, html[dir='rtl'] .card-channel-name, html[dir='rtl'] .search-ac-name { text-align: right; }
 
 .tg-highlights-strip { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }

@@ -25,7 +25,7 @@ form input { flex: 1; min-width: 0; font: inherit; color: inherit; padding: 13px
 <body>
 <div id="off" hidden></div>
 <div id="title" dir="auto">Streamlign</div>
-<div id="time" hidden><input type="range" min="0" max="1000" value="0" aria-label="Position"><span dir="ltr"></span></div>
+<div id="time" hidden><input dir="ltr" type="range" min="0" max="1000" value="0" aria-label="Position"><span dir="ltr"></span></div>
 <div class="row" dir="ltr"><button data-do="skip" data-arg="-60">−60</button><button data-do="skip" data-arg="-10">−10</button><button data-do="play" id="play">⏯</button><button data-do="skip" data-arg="10">+10</button><button data-do="skip" data-arg="60">+60</button></div>
 <div id="pad"><i></i><button data-do="key" data-arg="ArrowUp" aria-label="Up">▲</button><i></i><button data-do="key" data-arg="ArrowLeft" aria-label="Left">◀</button><button class="ok" data-do="key" data-arg="Enter">OK</button><button data-do="key" data-arg="ArrowRight" aria-label="Right">▶</button><i></i><button data-do="key" data-arg="ArrowDown" aria-label="Down">▼</button><i></i></div>
 <div class="row"><button data-do="key" data-arg="Back" data-w="back">Back</button><button data-do="page" data-arg="home" data-w="home">Home</button><button data-do="page" data-arg="following" data-w="following">Following</button></div>
@@ -43,9 +43,10 @@ async function ask(what, arg) {
     show(j);
   } catch (_) { if (++lost > 1) { $('#off').hidden = false; $('#off').textContent = away; } }
 }
+const hintSide = () => { const i = $('form input'); i.dir = i.value ? 'auto' : document.documentElement.dir || 'ltr'; };   // an empty field follows the page, a filled one its text
 function show(j) {
   $('#off').hidden = true;
-  if (j.texts) { document.documentElement.lang = j.lang; document.documentElement.dir = j.dir; away = j.texts.away; document.querySelectorAll('[data-w]').forEach((n) => { const x = j.texts[n.dataset.w]; if (n.tagName === 'INPUT') n.placeholder = x; else n.textContent = x; }); }
+  if (j.texts) { document.documentElement.lang = j.lang; document.documentElement.dir = j.dir; away = j.texts.away; hintSide(); document.querySelectorAll('[data-w]').forEach((n) => { const x = j.texts[n.dataset.w]; if (n.tagName === 'INPUT') n.placeholder = x; else n.textContent = x; }); }
   if (j.title != null) { last = j; $('#title').textContent = j.title || 'Streamlign'; }
   $('#play').textContent = last?.on ? '❚❚' : '▶';
   const t = $('#time'), i = t.firstElementChild;
@@ -61,7 +62,8 @@ document.querySelectorAll('[data-do]').forEach((b) => {
 const slide = $('#time input');
 slide.oninput = () => { sliding = true; if (last) slide.nextElementSibling.textContent = `${span((slide.value / 1000) * last.length)} / ${span(last.length)}`; };
 slide.onchange = () => { sliding = false; if (last) ask('seek', (slide.value / 1000) * last.length); };
-$('form').onsubmit = (e) => { e.preventDefault(); const i = $('form input'), text = i.value.trim(); if (text) ask('text', text); i.value = ''; i.blur(); };
+$('form input').oninput = hintSide;
+$('form').onsubmit = (e) => { e.preventDefault(); const i = $('form input'), text = i.value.trim(); if (text) ask('text', text); i.value = ''; hintSide(); i.blur(); };
 ask('hello');
 setInterval(() => { if (!document.hidden) ask(lost ? 'hello' : 'state'); }, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ask('hello'); });

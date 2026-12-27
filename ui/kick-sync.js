@@ -1134,9 +1134,20 @@ class Chat {
       this.upTo = this.next ? this.upTo + 30000 : (p.file + 30) * 1000;
       for (const c of j.comments) this.queue.push({ ...c, seg });
       this.next = { seg, cursor: j.next_cursor, end: !j.has_next_page };
-      this.failed = 0;
-    } catch (_) { this.failed = performance.now(); }
+      this.failed = this.fails = 0;
+      this.refused?.remove();
+    } catch (_) {                 // each further try waits longer: asking often makes Kick refuse for longer
+      if (mine === this.turn) { this.failed = performance.now(); this.fails = (this.fails || 0) + 1; this.sayRefused(p); }
+    }
     if (mine === this.turn) { this.busy = false; if (!this.failed && !this.owner.closed) this.tick(this.owner.T); }
+  }
+
+  sayRefused(p) {
+    if (this.fails < 2 || this.box._flow || !p.seg || this.box.querySelector('.sy-refused')) return;
+    const row = this.refused = el(`<div class="sy-gap sy-refused">${esc(tr('Kick is not giving the chat right now. Trying again soon.'))}</div>`);
+    row._chat = this;
+    row._m = { id: '', offset_ms: p.file * 1000, seg: p.seg, gap: true };
+    place(this.box, row, this.clockOf(row._m));
   }
 
   tick(T) {
@@ -1171,7 +1182,7 @@ class Chat {
     trim(this.box);
     if (n && stick) this.box.scrollTop = this.box.scrollHeight;
     const last = this.queue.at(-1);
-    if (!this.busy && p.seg && (!this.next || !last || last.offset_ms < (p.file + 15) * 1000) && performance.now() - (this.failed || -1e9) > 4000) this.more(T);
+    if (!this.busy && p.seg && (!this.next || !last || last.offset_ms < (p.file + 15) * 1000) && performance.now() - (this.failed || -1e9) > Math.min(30000, 4000 * 2 ** ((this.fails || 1) - 1))) this.more(T);
   }
 }
 

@@ -287,7 +287,6 @@ export function setup(given) {
   drawRecord();
   press('btnPeaks', showPeaks);
   press('btnQuick', (m) => m.append(el(`<b class="kx-title">${esc(T('Ready messages'))}</b>`), quickPanel({ write: app.write, now: app.written }, closeMenu)));
-  $('btnQuick').title = T('Ready messages');
   press('btnClear', showClear);
   onTooSlow(app.showToast);
   onChange((n) => { const p = app.state.config?.player; if (p && Boolean(p.enhanced_sharpness) !== n > 0) { p.enhanced_sharpness = n > 0; app.persist(); } });
