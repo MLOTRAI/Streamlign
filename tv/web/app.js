@@ -764,7 +764,7 @@ class Recorder {
     const n = step(), act = (k) => () => { p.acts[k](); this.draw(); }, live = p.decks.some((x) => x.segs.some((q) => q.live));
     this.bar.keys({
       lead: PHONE ? [{ id: 'leave', icon: 'leave', name: T('Back'), run: closeSync }] : [],
-      who: this.many ? [...p.decks.map((x, i) => ({ name: x.info.name, color: COLORS[i], on: p.ear === i || p.ear === -1, run: () => { p.listen(i); this.draw(); } }))] : [],
+      who: this.many ? [...p.decks.map((x, i) => ({ name: x.info.name, color: COLORS[i], on: p.ear === i || p.ear === -1, run: () => { p.listen(i); this.draw(); }, off: !p.mine.includes(x) }))].filter((x) => !x.off) : [],
       mid: [
         !PHONE && { id: 'far', icon: 'far', name: T('1 minute back'), short: '−1:00', run: act('back60') },
         { id: 'back', icon: 'back', n, name: T('Back {n} s', { n }), run: act('back10') },
@@ -819,6 +819,9 @@ class Recorder {
         { icon: 'moon', name: t('ps_sleep_timer'), value: sleepLeft(), keep: true, run: sleepDialog },
       ] },
       this.many && { title: T('Streams'), items: [
+        ...p.decks.map((d, i) => ({ icon: 'person', name: d.info.name, sw: p.mine.includes(d), run: () => { p.setHidden(i, p.mine.includes(d)); this.draw(); } })),
+        { icon: 'live', name: T('Hide streams that are offline'), sw: p.hideOff, run: () => p.setHideOff(!p.hideOff) },
+        !PHONE && { icon: 'layout', name: T('Fill the whole screen'), sw: p.fill, run: () => p.setFill(!p.fill) },
         { icon: 'volume', name: T('All sounds'), sw: p.ear === -1, run: () => p.listen(p.ear === -1 ? 0 : -1) },
         { icon: 'live', name: T('Loudest'), sw: Boolean(p.loudest), run: () => p.automatic(!p.loudest) },
         { icon: 'wave', name: T('Match by sound'), run: this.open('align') },
@@ -1510,7 +1513,7 @@ if (PHONE) {
     if (document.body.classList.contains('idle')) wake(); else document.body.classList.add('idle');
   }, true);
   const fit = () => {
-    const on = playing(), n = live?.tiles?.length || (recorder && recorder.p.layout !== 'one' ? recorder.p.decks.length : 1);
+    const on = playing(), n = live?.tiles?.length || (recorder && recorder.p.layout !== 'one' ? recorder.p.shown.length : 1);
     document.documentElement.style.setProperty('--wall', `${Math.min(innerWidth * 0.5625 * n, innerHeight * 0.62)}px`);
     Device.wide(on && flat());
     Device.awake(on);
@@ -1518,6 +1521,7 @@ if (PHONE) {
   new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(fit).observe($('#view-live'), { childList: true, subtree: true });
   addEventListener('resize', () => { fit(); if (playing()) wake(); });
+  addEventListener('sy-shown', fit);
   fit();
 }
 window.__tv = { remoteDo, enterRoom, lookAgain, banner, openLink, moveDialog, go, openClips, fromBeginning, openLive, openRecording, get live() { return live; }, invoke };

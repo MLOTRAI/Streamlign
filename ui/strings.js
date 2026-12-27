@@ -403,6 +403,12 @@ Paused for 10 minutes
 Ads
 Switching
 Kick is not giving the chat right now. Trying again soon.
+Hide {name}
+Hide streams that are offline
+Fill the whole screen
+The edges of the pictures may be cut
+One stream has to stay
+{name} is offline at this moment
 `);
 
 const PACKS = {
@@ -805,6 +811,12 @@ OK: مشاهدة · اضغط OK مطولًا: خيارات أخرى
 الإعلانات
 التبديل
 لا يعطي Kick الدردشة الآن. ستُعاد المحاولة قريبًا.
+إخفاء {name}
+إخفاء المتوقفين عن البث
+ملء الشاشة كلها
+قد تُقص أطراف الصورة
+يجب أن يبقى بث واحد
+{name} متوقف عن البث في هذه اللحظة
 `,
 fr: `
 Regarder ensemble
@@ -1205,6 +1217,12 @@ En pause pendant 10 minutes
 Publicités
 Basculement
 Kick ne donne pas le chat pour le moment. Nouvel essai bientôt.
+Masquer {name}
+Masquer les streams hors ligne
+Remplir tout l’écran
+Les bords des images peuvent être coupés
+Un stream doit rester
+{name} est hors ligne à ce moment
 `,
 de: `
 Gemeinsam ansehen
@@ -1605,6 +1623,12 @@ Wird getestet…
 Werbung
 Umschalten
 Kick liefert den Chat gerade nicht. Neuer Versuch in Kürze.
+{name} ausblenden
+Streams ausblenden, die offline sind
+Ganzen Bildschirm füllen
+Die Bildränder können abgeschnitten werden
+Ein Stream muss bleiben
+{name} ist in diesem Moment offline
 `,
 es: `
 Ver juntos
@@ -2005,6 +2029,12 @@ En pausa 10 minutos
 Anuncios
 Cambio
 Kick no entrega el chat ahora mismo. Se reintentará pronto.
+Ocultar a {name}
+Ocultar los directos desconectados
+Llenar toda la pantalla
+Los bordes de las imágenes pueden cortarse
+Tiene que quedar un directo
+{name} no está en directo en este momento
 `,
 it: `
 Guarda insieme
@@ -2405,6 +2435,12 @@ In pausa per 10 minuti
 Pubblicità
 Passaggio
 Kick non fornisce la chat in questo momento. Nuovo tentativo a breve.
+Nascondi {name}
+Nascondi le dirette offline
+Riempi tutto lo schermo
+I bordi delle immagini possono essere tagliati
+Deve restare una diretta
+{name} è offline in questo momento
 `,
 'pt-BR': `
 Assistir juntos
@@ -2805,6 +2841,12 @@ Em pausa por 10 minutos
 Anúncios
 Troca
 O Kick não está enviando o chat agora. Nova tentativa em breve.
+Ocultar {name}
+Ocultar lives que estão offline
+Preencher a tela inteira
+As bordas das imagens podem ser cortadas
+Uma live precisa ficar
+{name} está offline neste momento
 `,
 ru: `
 Смотреть вместе
@@ -3205,6 +3247,12 @@ OK: смотреть · удерживать OK: другие действия
 Реклама
 Переключение
 Kick сейчас не отдаёт чат. Скоро попробуем снова.
+Скрыть {name}
+Скрывать трансляции не в эфире
+Заполнить весь экран
+Края изображений могут быть обрезаны
+Одна трансляция должна остаться
+{name} сейчас не в эфире
 `,
 pl: `
 Oglądaj razem
@@ -3605,6 +3653,12 @@ Wstrzymane na 10 minut
 Reklamy
 Przełączanie
 Kick nie udostępnia teraz czatu. Wkrótce kolejna próba.
+Ukryj {name}
+Ukrywaj transmisje offline
+Wypełnij cały ekran
+Krawędzie obrazu mogą zostać przycięte
+Jedna transmisja musi zostać
+{name} jest w tym momencie offline
 `,
 tr: `
 Birlikte izle
@@ -4005,6 +4059,12 @@ Deneniyor…
 Reklamlar
 Geçiş
 Kick şu anda sohbeti vermiyor. Yakında yeniden denenecek.
+{name} yayınını gizle
+Çevrimdışı yayınları gizle
+Tüm ekranı doldur
+Görüntülerin kenarları kesilebilir
+Bir yayın kalmalı
+{name} bu anda çevrimdışı
 `,
 gl: `
 Ver xuntos
@@ -4405,6 +4465,12 @@ En pausa 10 minutos
 Anuncios
 Cambio
 Kick non entrega o chat agora mesmo. Volverase intentar en breve.
+Ocultar {name}
+Ocultar os directos desconectados
+Encher toda a pantalla
+Os bordos das imaxes poden cortarse
+Ten que quedar un directo
+{name} non está en directo neste momento
 `,
 id: `
 Tonton bersama
@@ -4805,6 +4871,12 @@ Dijeda 10 menit
 Iklan
 Peralihan
 Kick sedang tidak memberikan obrolan. Akan dicoba lagi sebentar lagi.
+Sembunyikan {name}
+Sembunyikan siaran yang offline
+Penuhi seluruh layar
+Tepi gambar mungkin terpotong
+Satu siaran harus tetap ada
+{name} sedang offline pada saat ini
 `,
 ja: `
 同時視聴
@@ -5205,6 +5277,12 @@ OK：視聴 · OK長押し：その他の操作
 広告
 切り替え
 Kickがチャットを返していません。まもなく再試行します。
+{name}を隠す
+オフラインの配信を隠す
+画面全体に広げる
+映像の端が切れることがあります
+配信を1つは残してください
+{name}はこの時点でオフラインです
 `,
 'zh-CN': `
 同步观看
@@ -5605,6 +5683,12 @@ OK：观看 · 长按 OK：更多选项
 广告
 切换
 Kick 暂时不提供聊天内容，稍后会重试。
+隐藏 {name}
+隐藏已下播的直播
+填满整个屏幕
+画面边缘可能会被裁剪
+必须保留一个直播
+{name} 此刻不在直播
 `,
 'zh-TW': `
 同步觀看
@@ -6005,6 +6089,12 @@ OK：觀看 · 長按 OK：更多選項
 廣告
 切換
 Kick 暫時不提供聊天內容，稍後會重試。
+隱藏 {name}
+隱藏已離線的直播
+填滿整個螢幕
+畫面邊緣可能會被裁切
+必須保留一個直播
+{name} 此刻不在直播中
 `,
 };
 

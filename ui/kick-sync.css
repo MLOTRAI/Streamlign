@@ -81,6 +81,27 @@
 .sy-pics button:hover { border-color: var(--accent-light); }
 .sy-pics .sy-shots img, .sy-pics .sy-shots span { width: 0; flex: 1; }
 .sy-full .topbar, .sy-full .sidebar, .sy-full .sy-top { display: none !important; }
+/* the streams have the whole screen, the controls lie over them and leave when the mouse rests */
+.sy-full .sy-player { position: fixed; inset: 0; z-index: 60; height: auto; background: #000; }
+.sy-full .sy-panel { position: absolute; inset: auto 0 0; z-index: 8; padding: 44px 18px 14px; color: #fff; background: linear-gradient(transparent, rgba(6, 8, 10, .82) 38%, rgba(6, 8, 10, .94)); transition: opacity .2s; }
+.sy-full .sy-line { color: #fff; }
+.sy-full .sy-calm .sy-panel { opacity: 0; pointer-events: none; }
+.sy-full .sy-name, .sy-full .sy-hide { transition: opacity .2s; }
+.sy-full .sy-calm .sy-name, .sy-full .sy-calm .sy-hide { opacity: 0 !important; }
+.sy-full .sy-calm, .sy-full .sy-calm .sy-tile { cursor: none; }
+.sy-fill .sy-tile video { object-fit: cover; }
+html:not(.sy-full) [data-do='fill'] { display: none; }
+.sy-hide { position: absolute; top: 8px; left: 8px; z-index: 4; display: grid; place-content: center; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: rgba(0, 0, 0, .62); color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.sy-tile:hover .sy-hide, .sy-hide:focus-visible { opacity: 1; }
+.sy-hide:hover { background: rgba(0, 0, 0, .85); }
+.sy-group > button.sy-gone { opacity: .5; }
+.sy-group > button.sy-struck { text-decoration: line-through; }
+.sy-who { display: grid; gap: 2px; }
+.sy-who label { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; }
+.sy-who label:hover { background: rgba(128, 140, 150, .14); }
+.sy-who input { width: 17px; height: 17px; accent-color: var(--accent); }
+.sy-who i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.sy-who hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid rgba(128, 140, 150, .22); }
 
 /* parts of the original program that have no counterpart on Kick */
 #btnTopDrops, #btnTopWhispers, #dropsPopover, #whispersPopover, #btnWatchAdblock, #watchAdblockPopover, #adblockOverlayPill, #btnChannelPoints, #watchDropsBadge { display: none !important; }

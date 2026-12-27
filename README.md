@@ -58,6 +58,7 @@ Later versions come by themselves: the program offers them, and one button insta
 
 **Picture and sound**
 - Layouts: grid, one large, one only, and three with chats around the videos.
+- Hide a stream, or let those that are offline hide by themselves. In full screen the streams cover the whole screen and the controls leave (Windows).
 - Clearer picture: the graphics card enlarges and sharpens low-quality streams.
 - Zoom into the picture, take a picture of one video or all of them, make quiet streams up to twice as loud.
 - Captions where Kick makes them. Kick does not recognise Arabic speech yet.
