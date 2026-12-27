@@ -2677,7 +2677,8 @@ async function openSharedFor(s) {
   box.id = 'watchShared';
   box.className = 'sy-dialog sh-dialog';
   box.setAttribute('role', 'dialog');
-  box.innerHTML = `<div class="sy-dhead"><b>${T('Watch with those who were live at the same time')}</b><button type="button" class="btn secondary">${T('Close')}</button></div><div></div>`;
+  box.innerHTML = `<div class="sy-dhead"><b>${T('Watch with those who were live at the same time')}</b><button type="button" class="btn secondary" title="${T('Close')}">${T('Close')}</button></div><div></div>`;
+  box.dataset.icon = 'friends';
   box.querySelector('button').onclick = () => box.remove();
   document.body.append(box);
   new SharedPanel(box.lastElementChild, { ...sharedDeps, watch: (streams) => {

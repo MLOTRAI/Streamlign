@@ -409,19 +409,19 @@ class Player {
       <div class="sy-panel">
         <div class="sy-line" dir="ltr" tabindex="0" role="slider" aria-label="${tr('Position')}"><canvas></canvas><div class="sy-tip" hidden></div></div>
         <div class="sy-keys"><div class="sy-group" dir="ltr">
-          <button data-do="back60" title="${tr('1 minute back')} (Shift + ←)">‹‹ 1:00</button><button data-do="back10" ></button>
-          <button data-do="play" class="sy-play" title="Space"></button>
-          <button data-do="on10" ></button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00 ››</button><button data-do="live" hidden>${tr('Back to live')}</button><span class="sy-time"></span></div>
-          <div class="sy-group sy-ears"></div><div class="sy-group"><button data-do="who">${tr('Streams')}</button></div>
-          <input type="range" class="sy-loud" min="0" max="${this.loudMost}" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div>
+          <button data-do="back60" title="${tr('1 minute back')} (Shift + ←)">1:00</button><button data-do="back10" ></button>
+          <button data-do="play" class="sy-play"></button>
+          <button data-do="on10" ></button><button data-do="on60" title="${tr('1 minute forward')} (Shift + →)">1:00</button><button data-do="live" title="${tr('Back to live')}" hidden>${tr('Back to live')}</button><span class="sy-time"></span></div>
+          <div class="sy-group sy-ears"></div><div class="sy-group"><button data-do="who" title="${tr('Streams')}">${tr('Streams')}</button>
+          <i class="sy-vol" data-icon="louder" aria-hidden="true"></i><input type="range" class="sy-loud" min="0" max="${this.loudMost}" value="${this.loud}" aria-label="${tr('Volume')}" title="${tr('Volume')}"></div></div>
         <div class="sy-keys"><div class="sy-group sy-views" role="group"></div>
-          <div class="sy-group"><button data-do="chat" title="C">${tr('Chat')}</button><span class="sy-place"></span></div>
+          <div class="sy-group"><button data-do="chat" title="${tr('Chat')} (C)">${tr('Chat')}</button><span class="sy-place"></span></div>
           <div class="sy-group"><button data-do="align" title="${tr('Compares the sound around this moment and corrects the difference')}">${tr('Match by sound')}</button>
-          <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')} ▾</button><div class="sy-more" role="menu" hidden>
+          <span class="sy-tools"><button data-more aria-haspopup="menu" aria-expanded="false">${tr('More')}</button><div class="sy-more" role="menu" hidden>
             <button data-do="fine">${tr('Adjust by hand')}</button><button data-do="go">${tr('Go to time')}</button><button data-do="pictures">${tr('Find by pictures')}</button><button data-do="best">${tr('Strongest shared moment')}</button><button data-do="peaks">${tr('Chat peaks')}</button><button data-do="words">${tr('Search the whole chat')}</button><button data-do="loop">${tr('Repeat a part')}</button><button data-do="from" title="${tr('Hides everything before this moment. You can show it again later.')}"></button>
             <hr><button data-do="over">${tr('Chat over the video')}</button><button data-do="captions">${tr('Captions')}</button><button data-do="shot">${tr('Take a picture')}</button><button data-do="clear"></button><button data-do="zoom"></button><button data-do="louder"></button><button data-do="sound" aria-pressed="false">${tr('Audio only')}</button><button data-do="step"></button>${rafiq.sleepDialog ? `<button data-do="sleep">${esc(t('ps_sleep_timer'))}</button>` : ''}<hr><button data-do="friends">${tr('Watch with friends')}</button><button data-do="share">${tr('Copy a link to this moment')}</button><button data-do="mark" title="M">${tr('Add mark')}</button><button data-do="marks">${tr('Marks')}</button><hr><button data-do="film">${tr('Video of the best moments')}</button><button data-do="save">${tr('Download clip')}</button></div></span></div>
           <div class="sy-group"><select class="pro-select small sy-q" aria-label="${tr('Quality')}" title="${tr('Quality')}"></select><select class="pro-select small sy-r" aria-label="${tr('Speed')}" title="${tr('Speed')}">${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
-          <button data-do="fill" title="${tr('The edges of the pictures may be cut')}">${tr('Fill the whole screen')}</button><button data-do="full" title="F">${tr('Full screen')}</button></div></div>
+          <button data-do="fill" title="${tr('The edges of the pictures may be cut')}">${tr('Fill the whole screen')}</button><button data-do="full" title="${tr('Full screen')} (F)">${tr('Full screen')}</button></div></div>
       </div></div>`;
     const q = (s) => root.querySelector(s);
     this.box = q('.sy-player');
@@ -610,7 +610,8 @@ class Player {
     if (!q('.sy-time')) return;
     q('.sy-time').textContent = `${clock((this.T - this.start) / 1000)} / ${clock((this.end - this.start) / 1000)}`;
     q('.sy-time').title = tr('Real time: {time}', { time: hour(this.T) });
-    q('.sy-play').textContent = this.playing ? tr('Pause') : tr('Play');
+    const play = q('.sy-play'), word = this.playing ? tr('Pause') : tr('Play');
+    if (play.textContent !== word) { play.textContent = word; play.title = `${word} (Space)`; play.classList.toggle('is-on', this.playing); }
     q('.sy-state').textContent = this.note || (this.playing && this.held && waiting ? tr('Waiting for the streams to load…') : this.playing && this.worst > 0.12 ? tr('Correcting the sync…') : '');
     q('[data-do="from"]').textContent = this.from ? tr('Show the beginning') : tr('Start here');
     this.paint();
@@ -1018,9 +1019,9 @@ class Player {
 
   showStep() {
     const q = (n) => root.querySelector(`[data-do="${n}"]`), n = step();
-    q('back10').textContent = `‹ ${n}`;
+    q('back10').textContent = n;
     q('back10').title = `${tr('Back {n} s', { n })} (←)`;
-    q('on10').textContent = `${n} ›`;
+    q('on10').textContent = n;
     q('on10').title = `${tr('Forward {n} s', { n })} (→)`;
     q('step').textContent = tr('Skip buttons: {n} s', { n });
   }
@@ -1137,7 +1138,9 @@ class Player {
 
   dialog(title, body, wide, onClose) {
     this.closeDialog?.();
-    const d = el(`<div class="sy-dialog${wide ? ' wide' : ''}" role="dialog" aria-label="${esc(title)}"><div class="sy-dhead"><b>${esc(title)}</b><button class="btn secondary">${tr('Close')}</button></div></div>`);
+    const d = el(`<div class="sy-dialog${wide ? ' wide' : ''}" role="dialog" aria-label="${esc(title)}"><div class="sy-dhead"><b>${esc(title)}</b><button class="btn secondary" title="${tr('Close')}">${tr('Close')}</button></div></div>`);
+    const from = [...root.querySelectorAll('[data-do]')].find((b) => b.textContent === title);
+    if (from) d.dataset.icon = from.dataset.do;
     d.append(body);
     const close = () => { d.remove(); this.closeDialog = null; onClose?.(); };
     d.querySelector('.sy-dhead button').onclick = close;
