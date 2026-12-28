@@ -1,5 +1,6 @@
 // The desktop program's Kick code (electron/kick.js, electron/kick-sync.js) runs here unchanged.
 // This file gives it the few parts of Node and Electron it asks for.
+import './care.js';
 import * as strings from './strings.js';
 import kickCode from './desktop-kick.js';
 import syncCode from './desktop-kick-sync.js';

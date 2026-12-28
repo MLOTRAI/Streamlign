@@ -14,6 +14,7 @@ import { readLink, newPairs, pack, take } from './kick-find.js';
 import { qrPicture } from './kick-qr.js';
 import { move, focusFirst, focusOn } from './remote.js';
 import { icon, dialog, row, sheet, choose, Bar } from './parts.js';
+import { onFull, report, trust, pause as careOff } from './care.js';
 
 const PHONE = Device.phone();
 const $ = (s, from = document) => from.querySelector(s);
@@ -494,6 +495,7 @@ function showSettings() {
       [`Streamlign ${Device.version()}`, [
         flip('refresh', t('set_sys_auto_update'), auto, (on) => localStorage.setItem('updates', on ? 'on' : 'off')),
         { icon: 'search', name: t('about_check_update'), run: () => lookForUpdate(true) },
+        { icon: 'gauge', name: T('Playback report'), run: () => { const d = dialog(T('Playback report')); $('.box', d).append(...report().map((x) => el(`<pre class="care" dir="ltr">${esc(x)}</pre>`)), d._shut = el(`<button>${esc(T('Close'))}</button>`)); d._shut.onclick = () => d._close(); d._shut.focus(); } },
       ]],
     ];
   };
@@ -955,11 +957,11 @@ class Live {
   async play(tile, tries = 0) {
     const off = $('.sy-off', tile.box), again = () => { tile.watch.wait(); if (!this.closed && tile.box.isConnected && tries < 6) setTimeout(() => this.play(tile, tries + 1), 1500 * (tries + 1)); };
     tile.hls?.destroy();
-    const h = (tile.hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: stutter() === 'live' ? 9 : Infinity, maxBufferLength: 20, backBufferLength: this.tiles.length > 1 ? 45 : 100, abrEwmaDefaultEstimate: 8e6 }));
+    const h = (tile.hls = new window.Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: stutter() === 'live' ? 9 : Infinity, maxBufferLength: 20, backBufferLength: this.tiles.length > 1 ? 45 : 100, abrEwmaDefaultEstimate: 8e6 }));
     tile.video.onplaying = () => { off.hidden = true; tries = 0; };
     h.on(Hls.Events.MANIFEST_PARSED, () => { this.level(tile); tile.video.play().catch(() => {}); });
     h.on(Hls.Events.ERROR, (_e, d) => {
-      if (d.details === Hls.ErrorDetails.BUFFER_FULL_ERROR) h.config.backBufferLength = 25;        // a device with little memory
+      if (d.details === Hls.ErrorDetails.BUFFER_FULL_ERROR) h.wish = 6;        // a device with little memory
       if (!d.fatal || tile.hls !== h) return;
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { h.recoverMediaError(); return; }
       invoke('fetch_channel_live_status', { login: tile.login }).then((s) => { if (s) again(); else { off.hidden = false; off.textContent = T('This stream has ended'); } }, again);
@@ -1002,7 +1004,7 @@ class Live {
   heights() { return [...new Set((this.tiles[this.ear].hls?.levels || []).map((l) => l.height))].sort((a, b) => b - a); }
   get wish() { const h = pref(this.tiles[this.ear].login).height, all = this.heights(); return h ? all.find((x) => x <= h) || all.at(-1) || 0 : 0; }
   get volume() { return pref(this.tiles[this.ear].login).volume ?? 100; }
-  quality() { const x = this.tiles[this.ear]; choose(T('Quality'), [[0, T('Automatic quality')], ...this.heights().map((h) => [h, `${h}p`])], this.wish, (h) => { setPref(x.login, { height: h }); this.fresh(x); }); }
+  quality() { const x = this.tiles[this.ear]; choose(T('Quality'), [[0, T('Automatic quality')], ...this.heights().map((h) => [h, `${h}p`])], this.wish, (h) => { trust(); setPref(x.login, { height: h }); this.fresh(x); }); }
   loudness() { const x = this.tiles[this.ear]; choose(T('Volume'), [200, 150, 100, 80, 60, 40, 20, 10].map((v) => [v, `${v}%`]), this.volume, (v) => { setPref(x.login, { volume: v }); this.level(x); }); }
 
   onlySound() { this.soundOnly = !this.soundOnly; this.box.classList.toggle('sy-sound', this.soundOnly); this.tiles.forEach((x) => this.fresh(x)); this.draw(); }
@@ -1023,7 +1025,7 @@ class Live {
     for (const x of this.tiles) {
       if (!x.hls) continue;
       x.hls.config.liveMaxLatencyDurationCount = Infinity;
-      x.hls.config.maxBufferLength = x.hls.config.maxMaxBufferLength = this.replay.total + 40;
+      x.hls.replay = this.replay.total + 20;
       x.video.currentTime -= Math.min(seconds, Math.max(0, reach(x) - 1));
       x.video.play().catch(() => {});
     }
@@ -1040,7 +1042,8 @@ class Live {
     for (const x of this.tiles) {
       if (!x.hls) continue;
       x.watch.moved();
-      Object.assign(x.hls.config, { liveMaxLatencyDurationCount: stutter() === 'live' ? 9 : Infinity, maxBufferLength: 20, maxMaxBufferLength: 60 });
+      Object.assign(x.hls.config, { liveMaxLatencyDurationCount: stutter() === 'live' ? 9 : Infinity });
+      x.hls.replay = 0;
       if (x.hls.liveSyncPosition) x.video.currentTime = x.hls.liveSyncPosition;
       x.video.play().catch(() => {});
     }
@@ -1189,6 +1192,15 @@ class Live {
   }
 }
 
+// Memory is running out: only the stream that is heard stays, and in the end none.
+onFull(() => {
+  const p = window.__rafiqSync?.player, on = p?.decks.filter((d) => d.on) || [];
+  if (live?.tiles.length > 1 && live.remove) { const keep = live.tiles[live.ear]; live.tiles.filter((x) => x !== keep).forEach((x) => live.remove(x)); showToast(T('Little memory left on this device: only {name} goes on', { name: keep.name })); return; }
+  if (on.length > 1) { on.filter((d) => d.i !== p.ear).forEach((d) => p.setHidden(d.i, true)); showToast(T('Little memory left on this device: only {name} goes on', { name: p.decks[p.ear].info.name })); return; }
+  if (live) live.tiles.forEach((x) => x.video.pause()); else p?.play(false);
+  showToast(T('Playback paused: this device has too little memory left'));
+});
+
 function openLive(streams) {
   live?.close();
   document.querySelectorAll('.over').forEach((d) => d.remove());
@@ -1236,7 +1248,7 @@ class Clips {
     const skip = () => { showToast(T('This clip could not be played')); if (this.i === i && i < this.list.length - 1) this.show(i + 1); };
     if (!url) { skip(); return; }
     if (!/\.m3u8/.test(url)) { this.video.onerror = skip; this.video.src = url; this.video.play().catch(() => {}); return; }
-    const h = (this.hls = new Hls({ maxBufferLength: 30 }));
+    const h = (this.hls = new window.Hls({ maxBufferLength: 30 }));
     h.on(Hls.Events.MANIFEST_PARSED, () => { h.currentLevel = levelFor(h.levels, pref(c.broadcaster_login).height); this.video.play().catch(() => {}); });
     h.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal && this.hls === h) skip(); });
     h.loadSource(url);
@@ -1463,7 +1475,7 @@ window.tvKey = (k) => {
   return true;
 };
 startChat(invoke);
-window.tvHidden = () => { kick.flush(); hush(); const p = window.__rafiqSync?.player; if (p?.room) p.room.away = true; if (p?.playing) p.play(false); live?.tiles.forEach((x) => x.video.pause()); };
+window.tvHidden = () => { careOff(); kick.flush(); hush(); const p = window.__rafiqSync?.player; if (p?.room) p.room.away = true; if (p?.playing) p.play(false); live?.tiles.forEach((x) => x.video.pause()); };
 
 // ------------------------------------------------------------------ start
 

@@ -258,3 +258,4 @@ html:not([dir='rtl']) .sy-dialog { inset: 0 0 0 auto; border-width: 0 0 0 1px; }
 .single .sy-chat > select, .single .sy-chat .ac-bar { display: none; }
 html:not([dir='rtl']) .text b, html:not([dir='rtl']) .lv-under b, html:not([dir='rtl']) .bar-info b { text-align: left; }
 html[dir='rtl'] .text b, html[dir='rtl'] .bar-info b { text-align: right; }
+.care { margin: 0 0 14px; padding: 12px 16px; border-radius: 10px; background: #0b0e11; font: 17px/1.55 monospace; white-space: pre-wrap; }

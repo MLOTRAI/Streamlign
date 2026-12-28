@@ -155,7 +155,7 @@ Faster: press **Watch together** under any stream or video, or "Same time as …
 
 **Why does saving a video ask for ffmpeg?** It is the free tool that joins and cuts videos. If you do not have it, one button in the program gets it (115 MB).
 
-**Was it tested on real phones and TVs?** So far on an emulator only. If something looks wrong on your device, please [tell me](https://github.com/MLOTRAI/Streamlign/issues/new/choose).
+**Was it tested on real phones and TVs?** Mostly on an emulator. On one real TV version 1.11.0 froze after about five minutes; 1.11.1 is meant to fix that and still has to be confirmed there. If something looks wrong on your device, please [tell me](https://github.com/MLOTRAI/Streamlign/issues/new/choose).
 
 ## Privacy
 

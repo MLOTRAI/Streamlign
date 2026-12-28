@@ -18,7 +18,7 @@ export function setPref(login, change) {
 
 // The level to use for a wished height: that one, else the next smaller one. -1 lets the player choose.
 export function levelFor(levels, height) {
-  if (!height || !levels?.length) return -1;
+  if (!height || !levels?.length || height > (window.__most?.(true) ?? Infinity)) return -1;
   const fits = levels.map((l, i) => [l.height, i]).filter(([h]) => h <= height).sort((a, b) => b[0] - a[0]);
   return fits.length ? fits[0][1] : lowest(levels);
 }

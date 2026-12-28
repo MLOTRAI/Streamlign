@@ -29,7 +29,7 @@ TEXT = {
         trust='Before you install',
         qa=[('Windows may warn you', 'The installer is not signed, because a certificate costs money. All of the code is public, and GitHub shows the SHA-256 of every file so you can check yours.'),
             ('Nothing is collected about you', f'There is no server of ours. The other services it talks to, and when, are listed in the <a href="{REPO}#privacy">privacy part</a> of the project page.'),
-            ('Phones and TVs', f'So far it was tested on an emulator only. If something looks wrong on your device, <a href="{REPO}/issues/new/choose">please tell us</a>.'),
+            ('Phones and TVs', f'So far it was tested mostly on an emulator. If something looks wrong on your device, <a href="{REPO}/issues/new/choose">please tell us</a>.'),
             ('15 languages', 'Among them English, Arabic, Spanish, French, German, Turkish, Portuguese and Japanese.')],
         foot='An unofficial, open source program (AGPL-3.0), based on XtraPlus Desktop. Not affiliated with Kick.'),
     'ar': dict(
@@ -54,7 +54,7 @@ TEXT = {
         trust='قبل التثبيت',
         qa=[('قد يحذّرك ويندوز', 'المثبّت غير موقّع لأن شهادة التوقيع مكلفة. الكود كله منشور، ويعرض GitHub بصمة SHA-256 لكل ملف لتتحقق من ملفك.'),
             ('لا نجمع عنك شيئًا', f'ليس لدينا خادم. الخدمات الأخرى التي يتصل بها البرنامج، ومتى يتصل بها، مذكورة في <a href="{REPO}/blob/main/docs/README.ar.md">صفحة المشروع</a>.'),
-            ('الهاتف والتلفاز', f'جُرّب حتى الآن على محاكٍ فقط. إن لاحظت خللًا على جهازك <a href="{REPO}/issues/new/choose">فأخبرنا</a>.'),
+            ('الهاتف والتلفاز', f'جُرّب حتى الآن على محاكٍ في الغالب. إن لاحظت خللًا على جهازك <a href="{REPO}/issues/new/choose">فأخبرنا</a>.'),
             ('15 لغة', 'منها العربية والإنجليزية والإسبانية والفرنسية والألمانية والتركية والبرتغالية واليابانية.')],
         foot='برنامج غير رسمي ومفتوح المصدر (AGPL-3.0)، مبني على XtraPlus Desktop. لا علاقة له بشركة Kick.'),
 }

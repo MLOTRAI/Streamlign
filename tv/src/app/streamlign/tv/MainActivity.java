@@ -101,6 +101,8 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
         WebView.setWebContentsDebuggingEnabled(debug());
+        // when memory runs out the system may end the page, which then begins again, rather than take the television down with it
+        if (!phone) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, false);
         web.addJavascriptInterface(new Bridge(), "Device");
         web.setWebViewClient(new Client());
         android.widget.FrameLayout room = new android.widget.FrameLayout(this);
@@ -137,6 +139,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() { workers.shutdownNow(); writer.shutdownNow(); cut(); if (voice != null) voice.shutdown(); web.destroy(); super.onDestroy(); }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (web != null && (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL)) web.evaluateJavascript("window.tvMemory && tvMemory()", null);
+    }
 
     // keys that a page does not receive by itself
     @Override
@@ -295,6 +304,17 @@ public class MainActivity extends Activity {
         public void share(String text) {
             runOnUiThread(() -> { try { startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null)); } catch (Exception ignored) { } });
         }
+
+        /** Megabytes of memory: in the device, free now, and the amount at which the system begins to close programs. */
+        @JavascriptInterface
+        public String memory() {
+            android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+            ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+            return "{\"total\":" + (m.totalMem >> 20) + ",\"free\":" + (m.availMem >> 20) + ",\"floor\":" + (m.threshold >> 20) + ",\"low\":" + m.lowMemory + "}";
+        }
+
+        @JavascriptInterface
+        public String model() { return android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.HARDWARE; }
 
         @JavascriptInterface
         public String version() {

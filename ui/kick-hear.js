@@ -46,10 +46,10 @@ export function takeSound(bytes) {
 }
 
 // pieces: [{ url, at }], `at` being the second at which a piece begins, counted from the wanted moment
-async function hear(pieces, seconds) {
+async function hear(pieces, seconds, lines = 3) {
   const out = new Int16Array(Math.ceil(seconds * RATE)), GROUP = 6;
   let next = 0, bad = 0;
-  await Promise.all([0, 1, 2].map(async () => {
+  await Promise.all(Array.from({ length: lines }, async () => {
     while (next < pieces.length) {
       const group = pieces.slice(next, (next += GROUP));
       const got = await Promise.all(group.map(async (p) => {
@@ -74,7 +74,9 @@ async function hear(pieces, seconds) {
 // How late each stream is at true time `wall`: [{ lag, sure } | null], in seconds. `most`: seconds of sound to compare.
 export async function matchSound(invoke, { streams, wall, most = 420 }) {
   const { seconds, on, pieces } = await invoke('sync_sound', { streams, wall, most });
-  const pcm = await Promise.all(pieces.map((p) => hear(p, seconds)));
+  // a television takes one stream after the other: together they need too much memory at once
+  const pcm = [];
+  if (window.__most) for (const p of pieces) pcm.push(await hear(p, seconds, 1)); else pcm.push(...(await Promise.all(pieces.map((p) => hear(p, seconds)))));
   const lags = await new Promise((ok, no) => {
     const w = new Worker(new URL('./kick-align.js', import.meta.url));
     w.onmessage = (e) => { w.terminate(); ok(e.data); };

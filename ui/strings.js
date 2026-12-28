@@ -415,6 +415,9 @@ Timed out
 Show removed messages
 Only {name}
 Back to all streams
+Playback report
+Little memory left on this device: only {name} goes on
+Playback paused: this device has too little memory left
 `);
 
 const PACKS = {
@@ -829,6 +832,9 @@ OK: مشاهدة · اضغط OK مطولًا: خيارات أخرى
 إظهار الرسائل المحذوفة
 {name} فقط
 العودة إلى كل البثوث
+تقرير التشغيل
+بقي القليل من الذاكرة في هذا الجهاز: يستمر {name} وحده
+توقف التشغيل مؤقتًا: لم يبق في هذا الجهاز ما يكفي من الذاكرة
 `,
 fr: `
 Regarder ensemble
@@ -1241,6 +1247,9 @@ Exclu temporairement
 Afficher les messages supprimés
 {name} seulement
 Revenir à tous les streams
+Rapport de lecture
+Il reste peu de mémoire sur cet appareil : seul {name} continue
+Lecture en pause : il reste trop peu de mémoire sur cet appareil
 `,
 de: `
 Gemeinsam ansehen
@@ -1653,6 +1662,9 @@ Vorübergehend gesperrt
 Gelöschte Nachrichten anzeigen
 Nur {name}
 Zurück zu allen Streams
+Wiedergabebericht
+Auf diesem Gerät ist kaum noch Speicher frei: nur {name} läuft weiter
+Wiedergabe angehalten: Auf diesem Gerät ist zu wenig Speicher frei
 `,
 es: `
 Ver juntos
@@ -2065,6 +2077,9 @@ Suspendido temporalmente
 Mostrar mensajes eliminados
 Solo {name}
 Volver a todos los directos
+Informe de reproducción
+Queda poca memoria en este dispositivo: solo continúa {name}
+Reproducción en pausa: queda muy poca memoria en este dispositivo
 `,
 it: `
 Guarda insieme
@@ -2477,6 +2492,9 @@ Sospeso temporaneamente
 Mostra i messaggi eliminati
 Solo {name}
 Torna a tutte le dirette
+Rapporto di riproduzione
+Poca memoria rimasta su questo dispositivo: continua solo {name}
+Riproduzione in pausa: su questo dispositivo resta troppo poca memoria
 `,
 'pt-BR': `
 Assistir juntos
@@ -2889,6 +2907,9 @@ Suspenso temporariamente
 Mostrar mensagens apagadas
 Só {name}
 Voltar a todas as lives
+Relatório de reprodução
+Pouca memória livre neste aparelho: só {name} continua
+Reprodução pausada: há muito pouca memória livre neste aparelho
 `,
 ru: `
 Смотреть вместе
@@ -3301,6 +3322,9 @@ Kick сейчас не отдаёт чат. Скоро попробуем сно
 Показывать удалённые сообщения
 Только {name}
 Назад ко всем трансляциям
+Отчёт о воспроизведении
+На устройстве мало памяти: продолжается только {name}
+Воспроизведение приостановлено: на устройстве слишком мало памяти
 `,
 pl: `
 Oglądaj razem
@@ -3713,6 +3737,9 @@ Czasowo wykluczony
 Pokazuj usunięte wiadomości
 Tylko {name}
 Wróć do wszystkich transmisji
+Raport odtwarzania
+Mało pamięci na tym urządzeniu: dalej działa tylko {name}
+Odtwarzanie wstrzymane: na tym urządzeniu jest za mało pamięci
 `,
 tr: `
 Birlikte izle
@@ -4125,6 +4152,9 @@ Geçici olarak susturuldu
 Silinen mesajları göster
 Yalnızca {name}
 Tüm yayınlara dön
+Oynatma raporu
+Bu cihazda az bellek kaldı: yalnızca {name} devam ediyor
+Oynatma duraklatıldı: bu cihazda çok az bellek kaldı
 `,
 gl: `
 Ver xuntos
@@ -4537,6 +4567,9 @@ Suspendido temporalmente
 Amosar as mensaxes eliminadas
 Só {name}
 Volver a todos os directos
+Informe de reprodución
+Queda pouca memoria neste dispositivo: só continúa {name}
+Reprodución en pausa: queda moi pouca memoria neste dispositivo
 `,
 id: `
 Tonton bersama
@@ -4949,6 +4982,9 @@ Dibisukan sementara
 Tampilkan pesan yang dihapus
 Hanya {name}
 Kembali ke semua siaran
+Laporan pemutaran
+Memori perangkat ini tinggal sedikit: hanya {name} yang berlanjut
+Pemutaran dijeda: memori perangkat ini terlalu sedikit
 `,
 ja: `
 同時視聴
@@ -5361,6 +5397,9 @@ BAN済み
 削除されたメッセージを表示
 {name} のみ
 すべての配信に戻る
+再生レポート
+この端末のメモリが残りわずかです。{name} だけを続けます
+再生を一時停止しました。この端末のメモリが足りません
 `,
 'zh-CN': `
 同步观看
@@ -5773,6 +5812,9 @@ Kick 暂时不提供聊天内容，稍后会重试。
 显示已删除的消息
 仅看 {name}
 返回所有直播
+播放报告
+此设备剩余内存不多：仅继续播放 {name}
+播放已暂停：此设备剩余内存过少
 `,
 'zh-TW': `
 同步觀看
@@ -6185,6 +6227,9 @@ Kick 暫時不提供聊天內容，稍後會重試。
 顯示已刪除的訊息
 只看 {name}
 返回所有直播
+播放報告
+此裝置剩餘記憶體不多：僅繼續播放 {name}
+播放已暫停：此裝置剩餘記憶體過少
 `,
 };
 
